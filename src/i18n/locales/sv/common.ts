@@ -44,6 +44,15 @@ export const common: Localized<typeof en> = {
       "BudgetArk kunde inte läsa sina sparade data på den här enheten. Det kan hända när telefonen har väldigt lite ledigt utrymme. Dina data har inte ändrats - att frigöra utrymme brukar lösa det.",
     retry: "Försök igen",
   },
+  crashScreen: {
+    title: "Något gick fel",
+    body:
+      "BudgetArk stötte på ett fel och stoppade den här skärmen. Dina data är säkra - inget har ändrats eller raderats. Försök igen för att läsa in skärmen på nytt.",
+    loopBody:
+      "Det här händer om och om igen. Att starta om appen brukar lösa det. Dina data är säkra.",
+    retry: "Försök igen",
+    restart: "Starta om appen",
+  },
   /** components/LoadErrorBanner - a tab whose storage read failed. */
   loadError: {
     message:

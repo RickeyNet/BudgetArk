@@ -7,6 +7,15 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.11.3",
+    title: "Steady Start",
+    releasedAt: "2026-12-01",
+    highlights: [
+      "A fresh install no longer freezes when an update arrives during the welcome tour. Right after onboarding, the app checked for updates straight away, and an Update Ready message popping up while the tour moved between tabs could lock the screen. The app now waits until you finish or skip the tour before it checks for updates or shows the Update Ready, What's New or new-feature messages. If you leave the tour partway, they wait until you next return to the app.",
+      "If something goes wrong while a screen is drawing, BudgetArk shows a \"Something went wrong\" screen instead of closing. Tap Try Again to reload, or Restart App if it keeps happening. Your data is never changed by a crash.",
+    ],
+  },
+  {
     version: "1.11.2",
     title: "Nothing Fails Quietly",
     releasedAt: "2026-11-10",
@@ -26,7 +35,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       "Deleting a Bridge account takes two steps. Delete used to sit beside Cancel and Save and acted on a single tap. It is now a quiet link below them, and it asks first - naming the account, how many holdings go with it, and that the deletion reaches a paired partner. Afterwards an Undo button appears for a few seconds, just like deleting a debt or a budget entry, and brings the account and its holdings back. And if the delete can't be saved, you're told so instead of being left looking at an editor that did nothing.",
       "The 'Open the calculator' buttons in lessons open the calculator. In the four lessons that point to a Charts tool, the button only closed the lesson. It now takes you to the Charts tab with the right calculator opened and scrolled into view.",
       "The debt due prompt's mute button says what it does. 'Not yet this month' sounded like 'I still need to pay' but actually silenced the reminder for the month; it now reads 'Don't remind me this month'. It works exactly as before.",
-      "A fresh install no longer freezes when an update arrives during the welcome tour. New users could get the release notes or an Update Ready message on top of the tour right after onboarding, and an update arriving while the tour moved between tabs could lock the screen. The app now waits until you finish or skip the tour before it checks for updates or shows any of these messages. If you leave the tour partway, they wait until you next return to the app.",
+      "A fresh install no longer opens What's New over the welcome tour. New users saw the release notes pop up on top of the Bridge tour right after onboarding; they now start with the tour alone.",
       "Buttons and checkmarks on the accent color are readable in every theme. White text on the accent color was hard to read in eight of the fifteen themes - Forest Gold and Lighthouse worst of all - starting with the Next button on the very first onboarding screen. Every button, chip, badge and checkmark that sits on the accent color now uses each theme's own button text color. The red and amber confirm buttons - Delete, Reset, Unpair, Replace - got the same treatment: their labels were faint in most themes and are now dark or light to suit each theme's red and amber. Green buttons - Merge, Save, confirm payment - follow the same rule.",
       "The clock, signal and battery icons at the top of the screen are visible in the light themes. They stayed white on Ark Parchment, Rose, Chart Room, Harbor Dawn and Ledger, where they all but disappeared; they now turn dark on light themes and stay light on dark ones, switching as soon as you change theme.",
       "Colored text is readable on cards in every theme. Green, amber, red and teal figures - and links in the accent color - were too pale to read in Rose, and the red was too dim in Slate, Easy, Synthwave, Coral and Forest Gold. Those colors are now deeper in the light themes and brighter in the dark ones. Rose changes the most: its pastels are now richer tones. Neon Purple's accent is a shade lighter.",

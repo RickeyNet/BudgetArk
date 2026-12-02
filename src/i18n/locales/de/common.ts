@@ -44,6 +44,15 @@ export const common: Localized<typeof en> = {
       "BudgetArk konnte seine gespeicherten Daten auf diesem Gerät nicht lesen. Das kann passieren, wenn kaum noch freier Speicher da ist. Deine Daten wurden nicht verändert - meist hilft es, etwas Platz zu schaffen.",
     retry: "Erneut versuchen",
   },
+  crashScreen: {
+    title: "Etwas ist schiefgelaufen",
+    body:
+      "BudgetArk hat einen Fehler festgestellt und diesen Bildschirm angehalten. Deine Daten sind sicher - nichts wurde geändert oder gelöscht. Versuche es erneut, um den Bildschirm neu zu laden.",
+    loopBody:
+      "Das passiert wiederholt. Ein Neustart der App behebt es meistens. Deine Daten sind sicher.",
+    retry: "Erneut versuchen",
+    restart: "App neu starten",
+  },
   /** components/LoadErrorBanner - a tab whose storage read failed. */
   loadError: {
     message:

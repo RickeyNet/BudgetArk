@@ -100,6 +100,11 @@ import {
   type FirstRunHold,
 } from "./src/utils/firstRunHold";
 import { UpdateCheckProvider } from "./src/components/UpdateCheckContext";
+import {
+  AppErrorBoundary,
+  BareCrashFallback,
+  ThemedCrashFallback,
+} from "./src/components/AppErrorBoundary";
 
 const FlagSecureModule = Platform.OS === "android" ? NativeModules.FlagSecureModule : null;
 const ScreenGuardModule = Platform.OS === "ios" ? NativeModules.ScreenGuardModule : null;
@@ -888,6 +893,10 @@ export default function App(): React.JSX.Element {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
+        {/* Crash screen, two layers (see components/AppErrorBoundary). This
+            bare one only catches a crash in the language / theme providers
+            themselves; the themed one below handles everything else. */}
+        <AppErrorBoundary Fallback={BareCrashFallback}>
         {/* Language sits above everything visual: it depends on nothing and
             every screen (onboarding included) must render in the chosen
             language. See src/i18n/LanguageProvider.tsx. */}
@@ -896,6 +905,7 @@ export default function App(): React.JSX.Element {
           <SurfaceStyleProvider>
             <ThemeProvider>
               <DensityProvider>
+                <AppErrorBoundary Fallback={ThemedCrashFallback}>
                 <CurrencyProvider>
                   <CoachmarksProvider>
                     <CoachmarkAnchorProvider>
@@ -918,11 +928,13 @@ export default function App(): React.JSX.Element {
                     </CoachmarkAnchorProvider>
                   </CoachmarksProvider>
                 </CurrencyProvider>
+                </AppErrorBoundary>
               </DensityProvider>
             </ThemeProvider>
           </SurfaceStyleProvider>
         </BackgroundEffectsProvider>
         </LanguageProvider>
+        </AppErrorBoundary>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

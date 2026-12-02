@@ -44,6 +44,16 @@ export const common = {
       "BudgetArk couldn't read its saved data on this device. This can happen when the phone is very low on free storage. Your data has not been changed - freeing up space usually fixes it.",
     retry: "Try Again",
   },
+  /** components/AppErrorBoundary - a render crash caught instead of closing the app. */
+  crashScreen: {
+    title: "Something went wrong",
+    body:
+      "BudgetArk hit an error and stopped this screen. Your data is safe - nothing was changed or deleted. Try again to reload the screen.",
+    loopBody:
+      "This keeps happening. Restarting the app usually clears it. Your data is safe.",
+    retry: "Try Again",
+    restart: "Restart App",
+  },
   /** components/LoadErrorBanner - a tab whose storage read failed. */
   loadError: {
     message:
