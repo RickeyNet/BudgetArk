@@ -153,6 +153,8 @@ export const budgetInbox: Localized<typeof en> = {
     syncAutoApproved_other: "{{count}} Umsätze wurden durch deine Regeln automatisch freigegeben.",
     alreadyLogged:
       "Schon im Schulden-Tab - passt zur Zahlung über {{amount}} vom {{date}}. Nichts wurde doppelt gezählt.",
+    replacedEstimate:
+      "Die am {{date}} bestätigte Mindestzahlung über {{estimate}} wurde durch die {{amount}} laut Bank ersetzt. Die Zahlung wird nur einmal gezählt.",
   },
   errors: {
     restore: "Dieser Umsatz konnte nicht wiederhergestellt werden.",

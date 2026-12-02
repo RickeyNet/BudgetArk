@@ -153,6 +153,8 @@ export const budgetInbox: Localized<typeof en> = {
     syncAutoApproved_other: "{{count}} transaktioner godkändes automatiskt av dina regler.",
     alreadyLogged:
       "Finns redan på fliken Skulder - matchad mot betalningen på {{amount}} som loggades {{date}}. Inget räknades dubbelt.",
+    replacedEstimate:
+      "Minimibeloppet på {{estimate}} som du bekräftade {{date}} ersattes med {{amount}} som banken visar. Betalningen räknas en gång.",
   },
   errors: {
     restore: "Kunde inte återställa den här transaktionen.",

@@ -8,6 +8,7 @@ import {
   overdueDebtDuesThisMonth,
   debtsDueTodayNeedingPrompt,
   debtsDueOrOverdueNeedingPrompt,
+  hasEarlyPaymentForDueDate,
 } from "../debtDueCalendar";
 import { getMonthKey } from "../budgetMonths";
 import { makeDebt, makePayment } from "../../__tests__/fixtures";
@@ -291,5 +292,39 @@ describe("debtsDueOrOverdueNeedingPrompt", () => {
       "small-overdue",
       "due-today",
     ]);
+  });
+});
+
+describe("early payments in the prior month (no second prompt for one payment)", () => {
+  // Due on the 1st; paid (or posted by the bank) on 29 May.
+  const early = (date: string) => payment({ id: "early", date });
+
+  it("does not prompt when the payment landed within the window before the due date", () => {
+    const result = debtsDueOrOverdueNeedingPrompt(
+      [debt({ paymentDueDay: 1 })],
+      [early("2026-05-29T12:00:00.000Z")],
+      {},
+      new Date(2026, 5, 3)
+    );
+    expect(result).toEqual([]);
+  });
+
+  it("still prompts when the prior-month payment is outside the window", () => {
+    const result = debtsDueOrOverdueNeedingPrompt(
+      [debt({ paymentDueDay: 10 })],
+      [early("2026-05-29T12:00:00.000Z")],
+      {},
+      new Date(2026, 5, 12)
+    );
+    expect(result.map((d) => d.id)).toEqual(["d1"]);
+  });
+
+  it("hasEarlyPaymentForDueDate ignores other debts and deleted rows", () => {
+    const due = new Date(2026, 5, 1);
+    expect(hasEarlyPaymentForDueDate("d1", [early("2026-05-29T12:00:00.000Z")], due)).toBe(true);
+    expect(hasEarlyPaymentForDueDate("d2", [early("2026-05-29T12:00:00.000Z")], due)).toBe(false);
+    expect(
+      hasEarlyPaymentForDueDate("d1", [{ ...early("2026-05-29T12:00:00.000Z"), deletedAt: "x" }], due)
+    ).toBe(false);
   });
 });

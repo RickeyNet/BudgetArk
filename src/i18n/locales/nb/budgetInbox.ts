@@ -153,6 +153,8 @@ export const budgetInbox: Localized<typeof en> = {
     syncAutoApproved_other: "{{count}} transaksjoner ble automatisk godkjent av reglene dine.",
     alreadyLogged:
       "Finnes allerede på Gjeld-fanen - matchet mot betalingen på {{amount}} som ble logget {{date}}. Ingenting ble telt dobbelt.",
+    replacedEstimate:
+      "Minimumsbeløpet på {{estimate}} du bekreftet {{date}} ble erstattet med {{amount}} som banken viser. Betalingen telles én gang.",
   },
   errors: {
     restore: "Kunne ikke gjenopprette denne transaksjonen.",

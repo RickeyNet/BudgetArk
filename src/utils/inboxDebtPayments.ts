@@ -20,6 +20,8 @@
 
 import CryptoJS from "crypto-js";
 import type { Debt, Payment } from "../types";
+import { MINIMUM_DUE_PAYMENT_ID_PREFIX } from "./debtPaymentDedupe";
+import { paymentMonthKey } from "./debtDueCalendar";
 
 /**
  * Debt pills share the bill picker with recurring-entry pills, so their ids
@@ -159,3 +161,46 @@ export const findAlreadyLoggedPayment = (
   nearbyManualPayments(payments, debtId, postedAt, windowDays).find(
     (payment) => Math.abs(payment.amount - amount) <= AMOUNT_EPSILON
   );
+
+/**
+ * The due-day prompt's payment ("did you pay the minimum?" → yes) that a
+ * bank row on the same debt should REPLACE rather than add to. The prompt
+ * logs the debt's configured minimum as a stand-in for a payment the user
+ * says they made; the bank row is that payment's real amount and date.
+ * `findAlreadyLoggedPayment` only catches the copy when the two agree to
+ * the cent, so any gap - paid a bit over the minimum, a minimum that's out
+ * of date, a fee - used to log the payment twice and silently run the
+ * balance down (user report: a car loan showing $160 owed instead of
+ * $1,600).
+ *
+ * Matches a live `duemin:` payment on `debtId` that is either dated within
+ * the window of `postedAt` or was logged for the same calendar month the
+ * bank posted in (the user can answer the prompt days after the transfer
+ * cleared). Only prompt rows qualify: a payment typed on the Debts tab is
+ * a real amount the user entered, so a differing bank row next to it may
+ * be a second payment and keeps the existing behavior.
+ */
+export const findPromptPaymentToReplace = (
+  payments: readonly Payment[],
+  debtId: string,
+  postedAt: string,
+  windowDays: number = PAYMENT_MATCH_WINDOW_DAYS
+): Payment | undefined => {
+  const postedMonth = Number.isFinite(Date.parse(postedAt))
+    ? paymentMonthKey(postedAt)
+    : undefined;
+  return payments
+    .filter(
+      (payment) =>
+        payment.debtId === debtId &&
+        !payment.deletedAt &&
+        payment.id.startsWith(MINIMUM_DUE_PAYMENT_ID_PREFIX) &&
+        Number.isFinite(Date.parse(payment.date)) &&
+        (daysBetween(payment.date, postedAt) <= windowDays ||
+          // duemin:<debtId>:<YYYY-MM> - the month the prompt was answered for.
+          (postedMonth !== undefined && payment.id.endsWith(`:${postedMonth}`)))
+    )
+    .sort(
+      (a, b) => daysBetween(a.date, postedAt) - daysBetween(b.date, postedAt)
+    )[0];
+};

@@ -169,6 +169,8 @@ export const budgetInbox: LocalizedPlural<typeof en> = {
     syncAutoApproved_other: "{{count}} операции автоматически подтверждено твоими правилами.",
     alreadyLogged:
       "Уже есть на вкладке «Долги» - совпадает с платежом {{amount}}, записанным {{date}}. Ничего не посчитано дважды.",
+    replacedEstimate:
+      "Минимальный платёж {{estimate}}, подтверждённый {{date}}, заменён суммой {{amount}} из банка. Платёж учтён один раз.",
   },
   errors: {
     restore: "Не удалось восстановить эту операцию.",

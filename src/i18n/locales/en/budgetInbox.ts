@@ -152,6 +152,8 @@ export const budgetInbox = {
     syncAutoApproved_other: "{{count}} transactions were auto-approved by your rules.",
     alreadyLogged:
       "Already on the Debts tab - matched to the {{amount}} payment logged {{date}}. Nothing was counted twice.",
+    replacedEstimate:
+      "Replaced the {{estimate}} minimum you confirmed {{date}} with the {{amount}} your bank shows. The payment is counted once.",
   },
   errors: {
     restore: "Couldn't restore this transaction.",

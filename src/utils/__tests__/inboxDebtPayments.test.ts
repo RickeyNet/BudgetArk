@@ -18,6 +18,7 @@ import {
   debtIdFromOption,
   debtOptionId,
   findAlreadyLoggedPayment,
+  findPromptPaymentToReplace,
   inboxPaymentId,
   isInboxPaymentId,
   nearbyManualPayments,
@@ -187,5 +188,47 @@ describe("due-day reminder overlap guard", () => {
     ).toEqual(["m-near", promptLogged.id, "m-far"]);
     // Unparseable dates are skipped rather than matched.
     expect(nearbyManualPayments([{ ...nearer, date: "not a date" }], "visa", POSTED)).toEqual([]);
+  });
+});
+
+describe("findPromptPaymentToReplace (bank row supersedes the due prompt's estimate)", () => {
+  const promptLogged = makePayment({
+    id: minimumDuePaymentId("car", "2026-09"),
+    debtId: "car",
+    amount: 380,
+    date: "2026-09-03T14:00:00.000Z",
+  });
+
+  it("matches the prompt row whatever the bank amount, within the window", () => {
+    expect(
+      findPromptPaymentToReplace([promptLogged], "car", "2026-09-06T12:00:00.000Z")?.id
+    ).toBe(promptLogged.id);
+    // Window reaches back across a month boundary too.
+    const lateAug = makePayment({ ...promptLogged, id: minimumDuePaymentId("car", "2026-08"), date: "2026-08-30T14:00:00.000Z" });
+    expect(
+      findPromptPaymentToReplace([lateAug], "car", "2026-09-02T12:00:00.000Z")?.id
+    ).toBe(lateAug.id);
+  });
+
+  it("matches the same month's prompt row even when answered long after the posting", () => {
+    // Bank posted the 1st; the prompt was answered on the 20th.
+    const answeredLate = { ...promptLogged, date: "2026-09-20T14:00:00.000Z" };
+    expect(
+      findPromptPaymentToReplace([answeredLate], "car", "2026-09-01T12:00:00.000Z")?.id
+    ).toBe(promptLogged.id);
+  });
+
+  it("never matches a hand-logged or bank-logged row, another debt, a deleted row, or a far-off month", () => {
+    const handLogged = makePayment({ id: "manual-1", debtId: "car", amount: 380, date: "2026-09-04T12:00:00.000Z" });
+    const bankLogged = makePayment({ id: inboxPaymentId("tx-1"), debtId: "car", amount: 380, date: "2026-09-04T12:00:00.000Z" });
+    const posted = "2026-09-06T12:00:00.000Z";
+    expect(findPromptPaymentToReplace([handLogged, bankLogged], "car", posted)).toBeUndefined();
+    expect(findPromptPaymentToReplace([promptLogged], "visa", posted)).toBeUndefined();
+    expect(
+      findPromptPaymentToReplace([{ ...promptLogged, deletedAt: posted }], "car", posted)
+    ).toBeUndefined();
+    // July's prompt is neither nearby nor for September.
+    const july = makePayment({ ...promptLogged, id: minimumDuePaymentId("car", "2026-07"), date: "2026-07-03T14:00:00.000Z" });
+    expect(findPromptPaymentToReplace([july], "car", posted)).toBeUndefined();
   });
 });

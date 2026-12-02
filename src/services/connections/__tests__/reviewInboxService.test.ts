@@ -107,6 +107,8 @@ const ledgerNow = (): IngestLedger => read(LEDGER_KEY, {});
 const skippedNow = (): SkippedTransaction[] => read(SKIPPED_KEY, []);
 const rulesNow = (): MerchantRule[] => read(RULES_KEY, []);
 const entriesNow = () => read(ENTRIES_KEY, [] as any[]);
+const livePayments = (): Payment[] =>
+  read<Payment[]>(PAYMENTS_KEY, []).filter((p) => !p.deletedAt);
 
 beforeEach(() => {
   mockStore = new Map();
@@ -1382,10 +1384,13 @@ describe("due-day reminder overlap (one real payment, logged once)", () => {
     const result = await applyPendingPaymentToDebt("tx-bank-copy", "visa", { rememberRule: true });
 
     expect(result?.alreadyLogged?.id).toBe(minimumDuePaymentId("visa", "2026-09"));
+    expect(result?.replacedEstimate).toBeNull();
     expect(result?.paidOff).toBeNull();
-    // Balance untouched, still exactly one payment.
+    // Balance untouched, still exactly one live payment - now the bank's
+    // record (the prompt row is swapped out so a later bank row that month
+    // can never replace it a second time).
     expect(read<Debt[]>(DEBTS_KEY, [])[0].balance).toBe(950);
-    expect(read<Payment[]>(PAYMENTS_KEY, [])).toHaveLength(1);
+    expect(livePayments().map((p) => p.id)).toEqual([inboxPaymentId("tx-bank-copy")]);
     // The row is done (ledger + inbox) and the rule was still remembered.
     expect(read<IngestLedger>(LEDGER_KEY, {})["tx-bank-copy"]).toMatchObject({ status: "dismissed" });
     expect(inboxNow()).toEqual([]);
@@ -1403,8 +1408,76 @@ describe("due-day reminder overlap (one real payment, logged once)", () => {
     expect(await autoApproveInboxByRules()).toBe(1);
 
     expect(read<Debt[]>(DEBTS_KEY, [])[0].balance).toBe(950);
-    expect(read<Payment[]>(PAYMENTS_KEY, [])).toHaveLength(1);
+    expect(livePayments()).toHaveLength(1);
     expect(inboxNow()).toEqual([]);
+  });
+
+  it("logging a different bank amount replaces the prompt's minimum instead of adding to it (user report)", async () => {
+    // Prompt logged the $50 minimum (1000 → 950); the bank says $300 left.
+    // Old behavior: a second payment, balance 650 - the double count.
+    seedPromptLogged();
+    seed(INBOX_KEY, [bankCopy({ amount: -300 })]);
+
+    const result = await applyPendingPaymentToDebt("tx-bank-copy", "visa");
+
+    expect(result?.replacedEstimate?.id).toBe(minimumDuePaymentId("visa", "2026-09"));
+    expect(result?.alreadyLogged).toBeNull();
+    expect(read<Debt[]>(DEBTS_KEY, [])[0].balance).toBe(700);
+    expect(livePayments().map((p) => [p.id, p.amount])).toEqual([
+      [inboxPaymentId("tx-bank-copy"), 300],
+    ]);
+    expect(inboxNow()).toEqual([]);
+  });
+
+  it("replaces the prompt row for the same month even when the prompt was answered weeks after the posting", async () => {
+    seed(DEBTS_KEY, [makeDebt({ id: "visa", balance: 950, originalBalance: 1000, minPayment: 50 })]);
+    seed(PAYMENTS_KEY, [
+      makePayment({
+        id: minimumDuePaymentId("visa", "2026-09"),
+        debtId: "visa",
+        amount: 50,
+        appliedAmount: 50,
+        date: "2026-09-25T14:00:00.000Z",
+      }),
+    ]);
+    seed(INBOX_KEY, [bankCopy({ amount: -55, postedAt: "2026-09-02T12:00:00.000Z" })]);
+
+    await applyPendingPaymentToDebt("tx-bank-copy", "visa");
+
+    expect(read<Debt[]>(DEBTS_KEY, [])[0].balance).toBe(945);
+    expect(livePayments()).toHaveLength(1);
+  });
+
+  it("a second bank payment in the month after an exact match is logged, not swapped for the first", async () => {
+    seedPromptLogged();
+    seed(INBOX_KEY, [
+      bankCopy(),
+      bankCopy({ id: "tx-extra", amount: -200, postedAt: "2026-09-08T12:00:00.000Z" }),
+    ]);
+
+    await applyPendingPaymentToDebt("tx-bank-copy", "visa");
+    const second = await applyPendingPaymentToDebt("tx-extra", "visa");
+
+    expect(second?.replacedEstimate).toBeNull();
+    // 1000 - 50 - 200: both real payments counted, each once.
+    expect(read<Debt[]>(DEBTS_KEY, [])[0].balance).toBe(750);
+    expect(livePayments().map((p) => p.id).sort()).toEqual(
+      [inboxPaymentId("tx-bank-copy"), inboxPaymentId("tx-extra")].sort(),
+    );
+  });
+
+  it("a differing bank row next to a hand-logged payment is still a separate payment", async () => {
+    seed(DEBTS_KEY, [makeDebt({ id: "visa", balance: 950, originalBalance: 1000, minPayment: 50 })]);
+    seed(PAYMENTS_KEY, [
+      makePayment({ id: "manual-1", debtId: "visa", amount: 50, appliedAmount: 50, date: "2026-09-03T14:00:00.000Z" }),
+    ]);
+    seed(INBOX_KEY, [bankCopy({ amount: -300 })]);
+
+    const result = await applyPendingPaymentToDebt("tx-bank-copy", "visa");
+
+    expect(result?.replacedEstimate).toBeNull();
+    expect(read<Debt[]>(DEBTS_KEY, [])[0].balance).toBe(650);
+    expect(livePayments()).toHaveLength(2);
   });
 
   it("the auto sweep leaves a row alone when a nearby hand-logged payment has a different amount", async () => {

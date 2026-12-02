@@ -52,6 +52,45 @@ export const hasPaymentInMonth = (
     (p) => p.debtId === debtId && paymentMonthKey(p.date) === monthKey
   );
 
+/**
+ * How many days before a due date a payment still counts toward it. A
+ * payment made (or posted by the bank) a few days early can land in the
+ * PREVIOUS calendar month - paid Jan 29 for a Feb 1 due date - and the
+ * month check alone would then ask "did you pay?" again; a yes logged the
+ * same payment twice. Mirrors the inbox's PAYMENT_MATCH_WINDOW_DAYS
+ * (utils/inboxDebtPayments), kept local so this module stays a leaf.
+ */
+export const EARLY_PAYMENT_WINDOW_DAYS = 7;
+
+/**
+ * True when a payment on `debtId` is dated in the `windowDays` before the
+ * due date (inclusive) - early payments that fall in the prior month.
+ * Payments on or after the due date in the same month are already covered
+ * by `hasPaymentInMonth`.
+ */
+export const hasEarlyPaymentForDueDate = (
+  debtId: string,
+  payments: readonly Payment[],
+  dueDate: Date,
+  windowDays: number = EARLY_PAYMENT_WINDOW_DAYS
+): boolean => {
+  const dueEnd = new Date(
+    dueDate.getFullYear(),
+    dueDate.getMonth(),
+    dueDate.getDate() + 1
+  ).getTime();
+  const windowStart = new Date(
+    dueDate.getFullYear(),
+    dueDate.getMonth(),
+    dueDate.getDate() - windowDays
+  ).getTime();
+  return payments.some((p) => {
+    if (p.debtId !== debtId || p.deletedAt) return false;
+    const time = Date.parse(p.date);
+    return Number.isFinite(time) && time >= windowStart && time < dueEnd;
+  });
+};
+
 const isDebtDueOnDate = (
   debt: Debt,
   cursor: Date,
@@ -192,6 +231,14 @@ export const debtsDueOrOverdueNeedingPrompt = (
     );
     if (dueDay > today) continue; // not due yet this month
     if (hasPaymentInMonth(debt.id, payments, monthKey)) continue;
+    if (
+      hasEarlyPaymentForDueDate(
+        debt.id,
+        payments,
+        new Date(start.getFullYear(), start.getMonth(), dueDay)
+      )
+    )
+      continue;
     if (dismissed[dismissalKey(debt.id, monthKey)]) continue;
     seen.add(debt.id);
     matched.push({ debt, dueDay });

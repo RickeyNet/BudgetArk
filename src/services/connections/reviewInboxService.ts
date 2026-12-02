@@ -34,9 +34,15 @@ import { entryMonthKey, isBillCandidate } from "../../utils/billFulfillment";
 import { isEntryActiveInMonth } from "../../utils/recurrence";
 import { getLinks } from "../../storage/externalAccountLinksStorage";
 import { getSavingsGoals, updateSavingsGoal } from "../../storage/savingsGoalStorage";
-import { getDebts, getPayments, recordPayment } from "../../storage/debtStorage";
+import {
+  deletePayment,
+  getDebts,
+  getPayments,
+  recordPayment,
+} from "../../storage/debtStorage";
 import {
   findAlreadyLoggedPayment,
+  findPromptPaymentToReplace,
   inboxPaymentId,
   nearbyManualPayments,
 } from "../../utils/inboxDebtPayments";
@@ -528,6 +534,14 @@ export interface PendingDebtPaymentResult {
    * is the payment it was matched to. See findAlreadyLoggedPayment.
    */
   alreadyLogged: Payment | null;
+  /**
+   * Set when the row replaced the due-day prompt's payment for a
+   * DIFFERENT amount: the prompt's estimate was reversed and the bank's
+   * real amount logged in its place. This is the replaced (now deleted)
+   * prompt payment, so the UI can say what changed. See
+   * findPromptPaymentToReplace.
+   */
+  replacedEstimate: Payment | null;
 }
 
 export interface PendingDebtPaymentOptions {
@@ -561,8 +575,19 @@ export interface PendingDebtPaymentOptions {
  * non-bank payment on the debt with the same amount within a few days of
  * the posting date IS that payment - the row is retired (ledger + inbox)
  * with no second Payment and no balance change, and `alreadyLogged` names
- * the match so the UI can say so. Returns null when the item or debt no
- * longer exists.
+ * the match so the UI can say so.
+ *
+ * The due-day prompt's payment is handled more strongly: it is only the
+ * debt's configured minimum standing in for a payment the user said they
+ * made, so the bank row - the real amount and date - REPLACES it whatever
+ * the amounts (findPromptPaymentToReplace). The prompt row is reversed
+ * through deletePayment (balance restored by exactly what it applied) and
+ * the bank's payment logged in its place. Same amount → `alreadyLogged`,
+ * as before, with a net-zero balance change; different amount →
+ * `replacedEstimate`. Replacing even on an exact match matters: left in
+ * place, a matched prompt row could be replaced again by a second bank
+ * row that month, dropping the first payment. Returns null when the item
+ * or debt no longer exists.
  */
 export const applyPendingPaymentToDebt = async (
   pendingId: string,
@@ -579,22 +604,40 @@ export const applyPendingPaymentToDebt = async (
   if (!before) return null;
 
   const now = new Date().toISOString();
-  const alreadyLogged = findAlreadyLoggedPayment(
+  const promptEstimate = findPromptPaymentToReplace(
     existingPayments,
     debtId,
-    amount,
     item.postedAt,
   );
+  const alreadyLogged = promptEstimate
+    ? null
+    : findAlreadyLoggedPayment(existingPayments, debtId, amount, item.postedAt);
   if (alreadyLogged) {
     await recordLedgerEntries({ [item.id]: ledgerEntryFor(item, "dismissed") });
     await removePendingTransaction(item.id);
     if (opts.rememberRule && item.merchant) {
       await rememberDebtRule(item.merchant, debtId, now);
     }
-    return { debts, payments: existingPayments, paidOff: null, alreadyLogged };
+    return {
+      debts,
+      payments: existingPayments,
+      paidOff: null,
+      alreadyLogged,
+      replacedEstimate: null,
+    };
   }
 
   await recordLedgerEntries({ [item.id]: ledgerEntryFor(item, "dismissed") });
+  // Reverse the prompt's estimate before logging the real payment. A crash
+  // between the two leaves the row in the inbox with the estimate gone and
+  // the balance restored, so a retry simply logs the bank payment.
+  let balanceBefore = before.balance;
+  if (promptEstimate) {
+    const reverted = await deletePayment(promptEstimate.id);
+    balanceBefore =
+      reverted.debts.find((candidate) => candidate.id === debtId)?.balance ??
+      balanceBefore;
+  }
   const result = await recordPayment({
     id: inboxPaymentId(item.id),
     debtId,
@@ -612,12 +655,19 @@ export const applyPendingPaymentToDebt = async (
   }
 
   const after = result.debts.find((candidate) => candidate.id === debtId);
-  const paidOff = before.balance > 0 && after && after.balance <= 0 ? after : null;
+  const sameAmount =
+    promptEstimate !== undefined &&
+    Math.abs(promptEstimate.amount - amount) < 0.011;
+  // A same-amount swap changes nothing on the balance - not a new payoff.
+  const paidOff =
+    !sameAmount && balanceBefore > 0 && after && after.balance <= 0 ? after : null;
   return {
     debts: result.debts,
     payments: result.payments,
     paidOff,
-    alreadyLogged: null,
+    // An exact match reads to the user as before: already logged.
+    alreadyLogged: sameAmount ? promptEstimate : null,
+    replacedEstimate: promptEstimate && !sameAmount ? promptEstimate : null,
   };
 };
 

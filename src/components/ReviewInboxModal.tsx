@@ -642,6 +642,16 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
               date: formatPaymentDay(result.alreadyLogged.date, i18n.language),
             }),
           );
+        } else if (result?.replacedEstimate) {
+          // The bank's real amount replaced the due prompt's minimum - say
+          // so, since the debt's balance moved by the difference.
+          setActionNotice(
+            t("budget.inbox.notices.replacedEstimate", {
+              estimate: formatCurrency(result.replacedEstimate.amount),
+              amount: formatCurrency(Math.abs(item.amount)),
+              date: formatPaymentDay(result.replacedEstimate.date, i18n.language),
+            }),
+          );
         } else if (result) {
           // Same win the Debt tab counts for a logged payment.
           const nudge = await noteWin(
