@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { useCoachmarks } from "./CoachmarksProvider";
 import Spotlight from "./Spotlight";
@@ -19,7 +19,8 @@ import { useValueChanged } from "../hooks/useValueChanged";
  * Returns a React node the screen renders near its root.
  */
 export const useTabCoachmark = (tabId: CoachmarkTabId): React.ReactNode => {
-  const { ready, hasSeen, skippedAll, markSeen, skipAll, advanceGuidedTour } = useCoachmarks();
+  const { ready, hasSeen, skippedAll, markSeen, skipAll, advanceGuidedTour, setTourVisible } =
+    useCoachmarks();
   const isFocused = useIsFocused();
   // `useNavigation<any>` because tab navigators don't share a typed param
   // list with the coachmark module - coercing here is cleaner than threading
@@ -57,6 +58,15 @@ export const useTabCoachmark = (tabId: CoachmarkTabId): React.ReactNode => {
   if (!isFocused && active) {
     setActive(false);
   }
+
+  // Tell the provider while this overlay is up, so App.tsx keeps the OTA
+  // "Update Ready" dialog and other pop-ups from presenting over the tour
+  // (see utils/firstRunHold). The cleanup also covers unmounting mid-tour.
+  useEffect(() => {
+    if (!active) return;
+    setTourVisible(tabId, true);
+    return () => setTourVisible(tabId, false);
+  }, [active, tabId, setTourVisible]);
 
   const handleNext = useCallback(() => {
     if (stepIndex >= totalSteps - 1) {

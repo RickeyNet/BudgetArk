@@ -92,10 +92,20 @@ import {
   summarizeHighlight,
 } from "./src/utils/updateReleaseNotes";
 import { createUpdateChecker, type UpdateCheckOutcome } from "./src/utils/updateCheck";
+import {
+  firstRunHoldAfterOnboarding,
+  isQuietForPrompts,
+  releaseHoldForTour,
+  releaseHoldOnResume,
+  type FirstRunHold,
+} from "./src/utils/firstRunHold";
 import { UpdateCheckProvider } from "./src/components/UpdateCheckContext";
 
 const FlagSecureModule = Platform.OS === "android" ? NativeModules.FlagSecureModule : null;
 const ScreenGuardModule = Platform.OS === "ios" ? NativeModules.ScreenGuardModule : null;
+
+/** How long the screen must stay quiet before an app-level pop-up presents. */
+const PROMPT_SETTLE_MS = 600;
 
 type UpdatePrompt = {
   message: string;
@@ -120,7 +130,12 @@ type UpdatePrompt = {
 const AppContent: React.FC = () => {
   const { colors, themeId, backgroundEffectsEnabled } = useTheme();
   const { t } = useTranslation();
-  const { startGuidedTour, skipAll: skipAllCoachmarks } = useCoachmarks();
+  const {
+    startGuidedTour,
+    skipAll: skipAllCoachmarks,
+    guidedTourActive,
+    tourVisible,
+  } = useCoachmarks();
   const navigationRef = useMemo(() => createNavigationContainerRef<RootTabParamList>(), []);
   const [isOnboardingComplete, setIsOnboardingComplete] = useState<boolean | null>(null);
   const [pendingUpdate, setPendingUpdate] = useState<UpdatePrompt | null>(null);
@@ -129,6 +144,53 @@ const AppContent: React.FC = () => {
   const [isCheckingUpdates, setIsCheckingUpdates] = useState(false);
   const canCheckUpdates = !__DEV__ && Updates.isEnabled;
   const latestRelease = RELEASE_NOTES[0];
+
+  /**
+   * First-run quiet period (see utils/firstRunHold). After onboarding the
+   * automatic OTA check and every app-level pop-up wait for the guided
+   * walkthrough to end: an "Update Ready" dialog presented while the tour
+   * switched tabs froze a fresh install (the iOS mid-navigation Modal
+   * failure). Render-time release, same pattern as useValueChanged.
+   */
+  const [firstRunHold, setFirstRunHold] = useState<FirstRunHold>(null);
+  const releasedHold = releaseHoldForTour(firstRunHold, { guidedTourActive, tourVisible });
+  if (releasedHold !== firstRunHold) setFirstRunHold(releasedHold);
+
+  const quietForPrompts = isQuietForPrompts({
+    onboardingComplete: isOnboardingComplete,
+    hold: firstRunHold,
+    tourVisible,
+  });
+
+  /**
+   * Pop-ups present only once the screen has stayed quiet for a moment and
+   * any running navigation/animation has finished. The delay covers the
+   * frame or two between one tab's coachmark hiding and the next one's
+   * showing, and runAfterInteractions keeps a Modal from presenting
+   * mid-navigation. Dropping back to "not settled" is immediate.
+   */
+  const [promptsSettled, setPromptsSettled] = useState(false);
+  if (!quietForPrompts && promptsSettled) setPromptsSettled(false);
+  useEffect(() => {
+    if (!quietForPrompts) return;
+    let task: { cancel: () => void } | null = null;
+    const timer = setTimeout(() => {
+      task = InteractionManager.runAfterInteractions(() => setPromptsSettled(true));
+    }, PROMPT_SETTLE_MS);
+    return () => {
+      clearTimeout(timer);
+      task?.cancel();
+    };
+  }, [quietForPrompts]);
+
+  /** Coming back to the foreground ends any first-run hold (caps an abandoned tour). */
+  useEffect(() => {
+    if (firstRunHold === null) return;
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") setFirstRunHold((hold) => releaseHoldOnResume(hold));
+    });
+    return () => subscription.remove();
+  }, [firstRunHold]);
 
   /**
    * A thrown read here means the user record EXISTS but couldn't be read
@@ -240,6 +302,9 @@ const AppContent: React.FC = () => {
     } else if (!options?.openArkSetup) {
       startGuidedTour(["DebtTracker", "Budget", "Utilities", "Profile"]);
     }
+    // Set in the same batch as the flag below, so the update check effect
+    // never sees onboarding complete without the hold.
+    setFirstRunHold(firstRunHoldAfterOnboarding(options));
     setIsOnboardingComplete(true);
   }, [skipAllCoachmarks, startGuidedTour]);
 
@@ -285,7 +350,7 @@ const AppContent: React.FC = () => {
   );
 
   const runAutoUpdateCheck = useCallback(async () => {
-    if (isOnboardingComplete !== true) return;
+    if (!quietForPrompts) return;
     const outcome = await checkForUpdates("auto");
     if (__DEV__) {
       if (outcome.status === "rejected") console.warn("Blocked OTA downgrade");
@@ -297,7 +362,7 @@ const AppContent: React.FC = () => {
         console.error("Auto update check failed:", outcome.message);
       }
     }
-  }, [checkForUpdates, isOnboardingComplete]);
+  }, [checkForUpdates, quietForPrompts]);
 
   const updateCheck = useMemo(
     () => ({
@@ -308,7 +373,9 @@ const AppContent: React.FC = () => {
   );
 
   useEffect(() => {
-    if (isOnboardingComplete !== true || !canCheckUpdates) return;
+    // Held through onboarding and the guided walkthrough (quietForPrompts):
+    // the check starts once the tour has ended, not underneath it.
+    if (!quietForPrompts || !canCheckUpdates) return;
 
     // Deferred past the first paint: the check (and a possible background
     // bundle download) is network + disk work that shouldn't compete with
@@ -327,7 +394,7 @@ const AppContent: React.FC = () => {
       task.cancel();
       subscription.remove();
     };
-  }, [canCheckUpdates, isOnboardingComplete, runAutoUpdateCheck]);
+  }, [canCheckUpdates, quietForPrompts, runAutoUpdateCheck]);
 
   /** Apply screen-capture prevention based on privacy mode preference */
   useEffect(() => {
@@ -609,6 +676,7 @@ const AppContent: React.FC = () => {
           fade modals never stack (one would end up hidden on iOS). */}
       <DebtDueReminderHost
         paused={
+          !promptsSettled ||
           pendingUpdate !== null ||
           showReleaseNotesPrompt ||
           spotlightQueue !== null
@@ -628,7 +696,7 @@ const AppContent: React.FC = () => {
       <QuickAddLinkHost navigationRef={navigationRef} />
 
       <Modal
-        visible={pendingUpdate !== null}
+        visible={pendingUpdate !== null && promptsSettled}
         animationType="fade"
         transparent
         onRequestClose={() => setPendingUpdate(null)}
@@ -747,7 +815,7 @@ const AppContent: React.FC = () => {
           "what's new" prompt on top of (or under) the "Update Ready" dialog.
           The update prompt wins; this one shows once it clears. */}
       <Modal
-        visible={showReleaseNotesPrompt && pendingUpdate === null}
+        visible={showReleaseNotesPrompt && pendingUpdate === null && promptsSettled}
         animationType="fade"
         transparent
         onRequestClose={handleDismissReleaseNotesPrompt}
@@ -798,7 +866,7 @@ const AppContent: React.FC = () => {
           sets both), and defers to the "Update Ready" dialog the same way
           the release-notes prompt does. */}
       <FeatureSpotlightModal
-        visible={spotlightQueue !== null && pendingUpdate === null}
+        visible={spotlightQueue !== null && pendingUpdate === null && promptsSettled}
         spotlights={spotlightQueue ?? []}
         onDone={handleSpotlightDone}
         onCtaPress={handleSpotlightCta}

@@ -35,6 +35,17 @@ type CoachmarksContextValue = Readonly<{
    * user to the next tab.
    */
   advanceGuidedTour: () => CoachmarkTabId | null;
+  /**
+   * True from startGuidedTour until the chain runs out of tabs (or the user
+   * skips the tour). App.tsx holds its pop-ups - the OTA "Update Ready"
+   * dialog above all - until this and tourVisible are both false, so no
+   * Modal presents while the tour is switching tabs (see utils/firstRunHold).
+   */
+  guidedTourActive: boolean;
+  /** True while any tab's coachmark overlay is on screen. */
+  tourVisible: boolean;
+  /** useTabCoachmark reports its overlay showing / hiding through this. */
+  setTourVisible: (tabId: string, visible: boolean) => void;
 }>;
 
 const CoachmarksContext = createContext<CoachmarksContextValue | null>(null);
@@ -46,6 +57,8 @@ export const CoachmarksProvider: React.FC<React.PropsWithChildren> = ({ children
   // Held in a ref because advanceGuidedTour needs to read+mutate synchronously
   // (it returns the popped value to the caller in the same tick).
   const guidedQueueRef = useRef<CoachmarkTabId[]>([]);
+  const [guidedTourActive, setGuidedTourActive] = useState(false);
+  const [visibleTabs, setVisibleTabs] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     let cancelled = false;
@@ -88,6 +101,7 @@ export const CoachmarksProvider: React.FC<React.PropsWithChildren> = ({ children
   const skipAll = useCallback(async () => {
     setSkippedAll(true);
     guidedQueueRef.current = [];
+    setGuidedTourActive(false);
     await persist({ seenTabs, skippedAll: true });
   }, [persist, seenTabs]);
 
@@ -96,21 +110,38 @@ export const CoachmarksProvider: React.FC<React.PropsWithChildren> = ({ children
     setSeenTabs(new Set());
     setSkippedAll(false);
     guidedQueueRef.current = [];
+    setGuidedTourActive(false);
   }, []);
 
   const hasSeen = useCallback((tabId: string) => seenTabs.has(tabId), [seenTabs]);
 
   const startGuidedTour = useCallback((queue: readonly CoachmarkTabId[]) => {
     guidedQueueRef.current = [...queue];
+    setGuidedTourActive(true);
   }, []);
 
   const advanceGuidedTour = useCallback((): CoachmarkTabId | null => {
     const queue = guidedQueueRef.current;
-    if (queue.length === 0) return null;
+    if (queue.length === 0) {
+      setGuidedTourActive(false);
+      return null;
+    }
     const head = queue[0];
     guidedQueueRef.current = queue.slice(1);
     return head;
   }, []);
+
+  const setTourVisible = useCallback((tabId: string, visible: boolean) => {
+    setVisibleTabs((prev) => {
+      if (prev.has(tabId) === visible) return prev;
+      const next = new Set(prev);
+      if (visible) next.add(tabId);
+      else next.delete(tabId);
+      return next;
+    });
+  }, []);
+
+  const tourVisible = visibleTabs.size > 0;
 
   const value = useMemo<CoachmarksContextValue>(
     () => ({
@@ -123,8 +154,24 @@ export const CoachmarksProvider: React.FC<React.PropsWithChildren> = ({ children
       replay,
       startGuidedTour,
       advanceGuidedTour,
+      guidedTourActive,
+      tourVisible,
+      setTourVisible,
     }),
-    [ready, seenTabs, skippedAll, hasSeen, markSeen, skipAll, replay, startGuidedTour, advanceGuidedTour]
+    [
+      ready,
+      seenTabs,
+      skippedAll,
+      hasSeen,
+      markSeen,
+      skipAll,
+      replay,
+      startGuidedTour,
+      advanceGuidedTour,
+      guidedTourActive,
+      tourVisible,
+      setTourVisible,
+    ]
   );
 
   return <CoachmarksContext.Provider value={value}>{children}</CoachmarksContext.Provider>;
