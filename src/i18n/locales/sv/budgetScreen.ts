@@ -23,7 +23,7 @@ export const budgetScreen: Localized<typeof en> = {
   },
   insights: {
     title: "Insikter",
-    hint: "Trender, förändringar, sviter, jämförelser",
+    hint: "Trender, förändringar, sviter och ditt år i sammandrag",
   },
   summary: {
     income: "Inkomst",

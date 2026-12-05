@@ -95,11 +95,6 @@ export const bridgeScreen = {
     title: "Ship's Log",
     earned: "{{count}}/{{total}} earned",
   },
-  annualReport: {
-    a11y: "Open your annual financial report",
-    title: "Annual Report",
-    subtitle: "Your {{year}} year in review",
-  },
   assetModal: {
     editTitle: "Edit Account",
     addTitle: "Add Account",

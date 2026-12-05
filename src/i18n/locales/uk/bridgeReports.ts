@@ -12,8 +12,6 @@ import type { bridgeReports as en } from "../en/bridgeReports";
 export const bridgeReports: LocalizedPlural<typeof en> = {
   annual: {
     title: "Річний звіт",
-    subtitle: "Твій {{year}} рік у цифрах",
-    closeA11y: "Закрити річний звіт",
     empty: {
       title: "За {{year}} нічого не записано",
       body: "Додавай записи бюджету, платежі за боргами або рахунки - і звіт за {{year}} заповниться сам.",
@@ -48,7 +46,7 @@ export const bridgeReports: LocalizedPlural<typeof en> = {
       showAll: "Показати всі категорії ({{count}})",
       showTop: "Показати лише топ-5",
       rowMeta: "{{share}}% витрат · {{average}}/міс.",
-      hint: "Натисніть на категорію, щоб побачити, з чого вона складається.",
+      hint: "Натисни на категорію, щоб побачити, з чого вона складається.",
       openA11y: "Показати склад категорії {{category}}",
     },
     detail: {
@@ -57,12 +55,12 @@ export const bridgeReports: LocalizedPlural<typeof en> = {
       recurring: "Регулярні",
       oneOff: "Разові",
       groupsTitle: "На що пішло",
-      groupsHint: "Записи згруповано за назвою. Натисніть на групу, щоб побачити всі її записи.",
+      groupsHint: "Записи згруповано за назвою. Натисни на групу, щоб побачити всі її записи.",
       noDescription: "Без опису",
       groupMeta: "{{count}}× · {{share}}%",
       openGroupA11y: "Показати записи: {{name}}, {{amount}}",
       entriesTitle: "Записи",
-      entriesHint: "Натисніть на запис, щоб змінити його на вкладці «Бюджет».",
+      entriesHint: "Натисни на запис, щоб змінити його на вкладці «Бюджет».",
       refund: "Повернення",
       openEntryA11y: "Змінити: {{name}}, {{amount}}",
       empty: "За {{year}} рік у цій категорії нічого не враховано.",

@@ -6,9 +6,15 @@
  * from utils/budgetInsights. Opening it counts toward the monthly-review
  * achievement (BudgetScreen records the open), which is why it is a
  * distinct surface rather than a Budget-tab section.
+ *
+ * This is the Budget tab's "Insights" sheet, and a Month / Year switch
+ * under its header swaps the monthly recap for the full-year report
+ * (AnnualReportView) - one place for both instead of a separate report on
+ * another tab. The Year body is rendered inside this Modal's own
+ * ScrollView on purpose: a second Modal is the iOS silent-present failure.
  */
 
-import React, { useMemo } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   Modal,
   ScrollView,
@@ -23,13 +29,25 @@ import { categoryLabel } from "../i18n/categoryLabel";
 import { useCurrency } from "../currency/CurrencyProvider";
 import type { ThemeColors } from "../theme/themes";
 import SparklineChart from "./SparklineChart";
+import AnnualReportView, {
+  type AnnualReportViewHandle,
+} from "./AnnualReportView";
 import type { MonthlyReviewData } from "../utils/budgetInsights";
 
 interface MonthlyReviewModalProps {
   visible: boolean;
   onClose: () => void;
   data: MonthlyReviewData | null;
+  /**
+   * Called with a budget entry's id when the user taps it in the Year
+   * tab's category breakdown. The host closes this sheet and opens the
+   * entry's edit sheet.
+   */
+  onOpenEntry?: (entryId: string) => void;
 }
+
+type InsightsPeriod = "month" | "year";
+const PERIODS: readonly InsightsPeriod[] = ["month", "year"];
 
 // Cache keyed by language too - a language switch must not serve the
 // previous language's month names.
@@ -66,13 +84,45 @@ const MonthlyReviewModal: React.FC<MonthlyReviewModalProps> = ({
   visible,
   onClose,
   data,
+  onOpenEntry,
 }) => {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
   const { formatCurrency } = useCurrency();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
+  // Kept across opens while the Budget tab stays mounted, so someone who
+  // lives in the Year view comes back to it.
+  const [period, setPeriod] = useState<InsightsPeriod>("month");
+  // True while the Year tab shows a category breakdown page, which brings
+  // its own Back header - this sheet's header and switch step aside.
+  const [yearInDetail, setYearInDetail] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const yearRef = useRef<AnnualReportViewHandle>(null);
+
+  const scrollToTop = useCallback(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
+
+  const selectPeriod = useCallback(
+    (next: InsightsPeriod) => {
+      setPeriod(next);
+      setYearInDetail(false);
+      scrollToTop();
+    },
+    [scrollToTop]
+  );
+
+  // Android back: step out of a breakdown page before closing the sheet.
+  const handleRequestClose = useCallback(() => {
+    if (period === "year" && yearRef.current?.goBack()) return;
+    onClose();
+  }, [onClose, period]);
+
   if (!data) return null;
+
+  const showYear = period === "year";
+  const inDetail = showYear && yearInDetail;
 
   const locale = i18n.language;
   const comparisonWord = (key: "new" | "stopped" | "flat"): string =>
@@ -126,25 +176,72 @@ const MonthlyReviewModal: React.FC<MonthlyReviewModalProps> = ({
       visible={visible}
       animationType="slide"
       transparent={false}
-      onRequestClose={onClose}
+      onRequestClose={handleRequestClose}
     >
       <View style={styles.screen}>
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Header */}
-          <View style={styles.header}>
-            <View>
-              <Text style={styles.title}>{t("budget.tools.monthlyReview.title")}</Text>
-              <Text style={styles.subtitle}>{currentMonth}</Text>
-            </View>
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-              <Text style={styles.closeBtnText}>{t("common.done")}</Text>
-            </TouchableOpacity>
-          </View>
+          {inDetail ? (
+            // The breakdown page's own header starts lower than this
+            // sheet's; keep it clear of the status bar.
+            <View style={styles.detailSpacer} />
+          ) : (
+            <>
+              {/* Header */}
+              <View style={styles.header}>
+                <View style={styles.headerTextBlock}>
+                  <Text style={styles.title}>{t("budget.screen.insights.title")}</Text>
+                  <Text style={styles.subtitle}>
+                    {showYear ? t("bridge.reports.annual.title") : currentMonth}
+                  </Text>
+                </View>
+                <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
+                  <Text style={styles.closeBtnText}>{t("common.done")}</Text>
+                </TouchableOpacity>
+              </View>
 
-          {isEmpty ? (
+              {/* Month / Year switch */}
+              <View style={styles.periodRow} accessibilityRole="tablist">
+                {PERIODS.map((p) => {
+                  const selected = p === period;
+                  return (
+                    <TouchableOpacity
+                      key={p}
+                      style={[
+                        styles.periodBtn,
+                        selected ? styles.periodBtnSelected : null,
+                      ]}
+                      onPress={() => selectPeriod(p)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected }}
+                    >
+                      <Text
+                        style={[
+                          styles.periodBtnText,
+                          selected ? styles.periodBtnTextSelected : null,
+                        ]}
+                      >
+                        {t(`budget.tools.monthlyReview.period.${p}`)}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </>
+          )}
+
+          {showYear ? (
+            <AnnualReportView
+              ref={yearRef}
+              active={visible}
+              onOpenEntry={onOpenEntry}
+              onDetailChange={setYearInDetail}
+              onScrollToTop={scrollToTop}
+            />
+          ) : isEmpty ? (
             <View style={styles.emptyCard}>
               <Text style={styles.emptyTitle}>{t("budget.tools.monthlyReview.emptyTitle")}</Text>
               <Text style={styles.emptySubtext}>{t("budget.tools.monthlyReview.emptyBody")}</Text>
@@ -451,6 +548,39 @@ const makeStyles = (colors: ThemeColors) =>
     subtitle: {
       fontSize: 14,
       color: colors.textMuted,
+    },
+    headerTextBlock: {
+      flex: 1,
+      marginRight: 12,
+    },
+    detailSpacer: {
+      height: 40,
+    },
+    periodRow: {
+      flexDirection: "row",
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      borderRadius: 12,
+      padding: 4,
+      marginBottom: 16,
+    },
+    periodBtn: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 8,
+      borderRadius: 9,
+    },
+    periodBtnSelected: {
+      backgroundColor: colors.accent,
+    },
+    periodBtnText: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.textDim,
+    },
+    periodBtnTextSelected: {
+      color: colors.accentButtonText,
     },
     closeBtn: {
       marginTop: 4,

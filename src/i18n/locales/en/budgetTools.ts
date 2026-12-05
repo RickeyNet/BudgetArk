@@ -91,7 +91,10 @@ export const budgetTools = {
     },
   },
   monthlyReview: {
-    title: "Monthly Review",
+    period: {
+      month: "Month",
+      year: "Year",
+    },
     emptyTitle: "Not enough data yet",
     emptyBody: "Add budget entries for at least 2 months to see trends, category changes, and streaks.",
     vsAverage: {

@@ -13,6 +13,19 @@ import type { Localized } from "../types";
 import type { dataSpotlights as en } from "../en/dataSpotlights";
 
 export const dataSpotlights: Localized<typeof en> = {
+  "yearly-insights": {
+    title: "Hele året ditt, rett i Innsikt",
+    blurb: "Innsikt i Budsjett-fanen har nå en bryter for Måned / År, så årsoversikten ligger rett ved siden av månedstrendene dine. Under År kan du trykke på en kategori for å se hva den består av: faste og enkeltstående utgifter, hvert abonnement og hver butikk ved navn, og hver postering bak dem.",
+    cta: "Åpne Budsjett-fanen",
+    guide: {
+      where: "Budsjett-fanen → Innsikt → År",
+      step1: "Åpne Budsjett-fanen, trykk på Innsikt og bytt fra Måned til År. Velg et år øverst.",
+      step2: "Les året på et øyeblikk: nedbetalt gjeld, penger satt til side, endring i nettoformue, sparerate, kontantstrøm og måneder innenfor budsjettet.",
+      step3: "Rull til kategoriene. Hver av dem viser sin andel av utgiftene dine og månedssnittet. Trykk på Vis alle kategorier for å se flere enn topp 5.",
+      step4: "Trykk på en kategori for å se faste og enkeltstående utgifter og posteringene gruppert etter navn, som hvert abonnement eller hver butikk, med sum og antall.",
+      step5: "Trykk på et navn for å liste opp hver postering bak det, og trykk på en postering for å redigere den. Del sammendrag deler fortsatt bare summer, aldri navn.",
+    },
+  },
   "feature-guide": {
     title: "Hver funksjon, ett trykk unna",
     blurb:

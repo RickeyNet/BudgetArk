@@ -7,13 +7,21 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.11.4",
+    title: "Inside Every Category",
+    releasedAt: "2026-12-05",
+    highlights: [
+      "Your year in review now lives inside Insights on the Budget tab. Tap Insights and switch between Month and Year at the top - the yearly report is no longer a separate card on the Bridge tab. Year shows debt paid, money set aside, net worth change, savings rate, cash flow, months under budget and your spending by month, for any year you have data for.",
+      "The Year view shows what each category is made of. Tap any spending category to see its total split into recurring and one-time spending, then grouped by name - so Tech shows each subscription and each store on its own line with how much it came to and how many times. Tap a name to see every entry behind it, and tap an entry to edit it. Every category is listed now, not only the top five, each with its share of your spending and its monthly average. The Share summary button still shares totals only.",
+    ],
+  },
+  {
     version: "1.11.3",
     title: "Steady Start",
     releasedAt: "2026-12-01",
     highlights: [
       "A fresh install no longer freezes when an update arrives during the welcome tour. Right after onboarding, the app checked for updates straight away, and an Update Ready message popping up while the tour moved between tabs could lock the screen. The app now waits until you finish or skip the tour before it checks for updates or shows the Update Ready, What's New or new-feature messages. If you leave the tour partway, they wait until you next return to the app.",
       "If something goes wrong while a screen is drawing, BudgetArk shows a \"Something went wrong\" screen instead of closing. Tap Try Again to reload, or Restart App if it keeps happening. Your data is never changed by a crash.",
-      "The Annual Report shows what each category is made of. Tap any spending category to see its total split into recurring and one-time spending, then grouped by name - so Tech shows each subscription and each store on its own line with how much it came to and how many times. Tap a name to see every entry behind it, and tap an entry to edit it in the Budget tab. The report also lists every category now, not only the top five, each with its share of your spending and its monthly average. The Share summary button still shares totals only.",
     ],
   },
   {

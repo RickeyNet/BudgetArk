@@ -23,7 +23,7 @@ export const budgetScreen = {
   },
   insights: {
     title: "Insights",
-    hint: "Trends, changes, streaks, comparisons",
+    hint: "Trends, changes, streaks, and your year in review",
   },
   summary: {
     income: "Income",

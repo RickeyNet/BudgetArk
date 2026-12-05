@@ -125,6 +125,26 @@ export type FeatureSpotlight = {
 
 export const FEATURE_SPOTLIGHTS: readonly FeatureSpotlight[] = [
   {
+    // The yearly report moved from a Bridge card into the Budget tab's
+    // Insights sheet (Month / Year switch) and gained category breakdowns.
+    // Pure JS - debuts via OTA, no runtime requirement.
+    id: "yearly-insights",
+    sinceVersion: "1.11.4",
+    icon: "🔎",
+    get title() {
+      return t("data.spotlights.yearly-insights.title");
+    },
+    get blurb() {
+      return t("data.spotlights.yearly-insights.blurb");
+    },
+    cta: {
+      get label() {
+        return t("data.spotlights.yearly-insights.cta");
+      },
+      kind: "budget",
+    },
+  },
+  {
     // The guide itself debuts like any other feature: one slide pointing at
     // the Help card, so existing users learn the directory exists.
     id: "feature-guide",

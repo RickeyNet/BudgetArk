@@ -1,24 +1,38 @@
 /**
- * BudgetArk - Annual Financial Report
- * File: src/components/AnnualReportModal.tsx
+ * BudgetArk - Annual Financial Report (Year view of Insights)
+ * File: src/components/AnnualReportView.tsx
  *
- * Full-screen modal summarizing one calendar year: debt paid, money set
- * aside, net-worth change, top spending category, and months under budget.
- * Year is selectable (any year that has data). A "Share summary" button
- * sends an aggregates-only text recap via the OS share sheet - no PII.
+ * One calendar year at a glance: debt paid, money set aside, net-worth
+ * change, cash flow, months under budget, every spending category, and the
+ * monthly trend. Year is selectable (any year that has data). A "Share
+ * summary" button sends an aggregates-only text recap via the OS share
+ * sheet - no PII.
+ *
+ * This used to be its own modal behind a card on the Bridge tab, which made
+ * the year feel like a separate report from the month. It is now the body
+ * of the Insights sheet's "Year" tab (MonthlyReviewModal), so month and
+ * year sit behind one switch. It renders CONTENT ONLY - no Modal, no
+ * ScrollView - because the host owns both; a second Modal is the iOS
+ * silent-present failure.
  *
  * Tapping a spending category swaps the body for its breakdown
  * (AnnualCategoryDetail): what the category is made of, then the entries
- * behind each name. Those pages live inside this same Modal on purpose -
- * a second Modal is the iOS silent-present failure.
+ * behind each name. The host hides its own header while a breakdown page
+ * is showing (`onDetailChange`) and routes Android back through `goBack`.
  *
- * Loads its own storage on open (mirrors AchievementsScreen), so the host
- * screen only has to toggle `visible`.
+ * Loads its own storage whenever it becomes `active`, so the host only has
+ * to mount it.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useState,
+} from "react";
 import {
-  Modal,
   ScrollView,
   Share,
   StyleSheet,
@@ -26,7 +40,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "../i18n/categoryLabel";
 import { useTheme } from "../theme/ThemeProvider";
@@ -48,14 +61,26 @@ import {
   type AnnualReportData,
 } from "../utils/annualReport";
 
-interface AnnualReportModalProps {
-  visible: boolean;
-  onClose: () => void;
+interface AnnualReportViewProps {
+  /** True while the Year tab is on screen; each activation reloads storage. */
+  active: boolean;
   /**
    * Called with a budget entry's id when the user taps it in a category
-   * breakdown. The host closes this modal and opens the entry for editing.
+   * breakdown. The host closes its modal and opens the entry for editing.
    */
   onOpenEntry?: (entryId: string) => void;
+  /** Fires when a breakdown page replaces (true) or returns to (false) the report. */
+  onDetailChange?: (inDetail: boolean) => void;
+  /** Scrolls the host's ScrollView to the top - each page starts there. */
+  onScrollToTop?: () => void;
+}
+
+export interface AnnualReportViewHandle {
+  /**
+   * Steps back one breakdown page. Returns false when already on the
+   * report, so the host knows to close instead (Android back).
+   */
+  goBack: () => boolean;
 }
 
 /** Which page of the report is showing. */
@@ -65,16 +90,14 @@ type ReportView =
 
 const REPORT_VIEW: ReportView = { kind: "report" };
 
-const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
-  visible,
-  onClose,
-  onOpenEntry,
-}) => {
+const AnnualReportView = forwardRef<
+  AnnualReportViewHandle,
+  AnnualReportViewProps
+>(({ active, onOpenEntry, onDetailChange, onScrollToTop }, ref) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { tokens } = useDensity();
   const { formatCurrency } = useCurrency();
-  const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeStyles(colors, tokens), [colors, tokens]);
 
   const [years, setYears] = useState<number[]>([new Date().getFullYear()]);
@@ -88,13 +111,16 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
   const [entries, setEntries] = useState<BudgetEntry[]>([]);
   const [view, setView] = useState<ReportView>(REPORT_VIEW);
   const [showAllCategories, setShowAllCategories] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
 
-  // Each page starts at its top; the report page is the same ScrollView.
-  const goTo = useCallback((next: ReportView) => {
-    setView(next);
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, []);
+  // Each page starts at its top; every page shares the host's ScrollView.
+  const goTo = useCallback(
+    (next: ReportView) => {
+      setView(next);
+      onDetailChange?.(next.kind !== "report");
+      onScrollToTop?.();
+    },
+    [onDetailChange, onScrollToTop]
+  );
 
   const handleBack = useCallback(() => {
     if (view.kind === "category" && view.groupKey != null) {
@@ -104,11 +130,17 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
     }
   }, [goTo, view]);
 
-  // Android back / iOS swipe: step back a page before closing the report.
-  const handleRequestClose = useCallback(() => {
-    if (view.kind === "report") onClose();
-    else handleBack();
-  }, [handleBack, onClose, view.kind]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      goBack: () => {
+        if (view.kind === "report") return false;
+        handleBack();
+        return true;
+      },
+    }),
+    [handleBack, view.kind]
+  );
 
   const breakdown = useMemo(
     () =>
@@ -118,9 +150,10 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
     [entries, selectedYear, view]
   );
 
-  // Load all source data once per open, recompute the selected year locally.
+  // Load all source data once per activation, recompute the selected year
+  // locally.
   useEffect(() => {
-    if (!visible) return;
+    if (!active) return;
     let cancelled = false;
 
     (async () => {
@@ -141,8 +174,10 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
         setYears(availableYears);
         setSelectedYear(year);
         setEntries(entries);
-        // Every open starts on the report page, never a stale breakdown.
+        // Every activation starts on the report page, never a stale
+        // breakdown.
         setView(REPORT_VIEW);
+        onDetailChange?.(false);
         setReport(
           buildAnnualReport(year, { entries, payments, snapshots, limitsByMonth })
         );
@@ -161,7 +196,7 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
     // selectedYear is intentionally excluded - year switches recompute via
     // handleSelectYear below without re-reading storage.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visible]);
+  }, [active]);
 
   const handleSelectYear = useCallback(async (year: number) => {
     setSelectedYear(year);
@@ -203,52 +238,25 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
   const chartData = report?.monthlySpending ?? [];
   const hasChart = chartData.some((p) => p.value > 0);
 
-  return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent={false}
-      onRequestClose={handleRequestClose}
-    >
-      <View style={[styles.screen, { paddingTop: insets.top }]}>
-        <ScrollView
-          ref={scrollRef}
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: insets.bottom + 40 },
-          ]}
-          showsVerticalScrollIndicator={false}
-        >
-          {view.kind === "category" && breakdown ? (
-            <AnnualCategoryDetail
-              breakdown={breakdown}
-              groupKey={view.groupKey}
-              onBack={handleBack}
-              onSelectGroup={(groupKey) =>
-                goTo({ kind: "category", category: view.category, groupKey })
-              }
-              onOpenEntry={onOpenEntry}
-            />
-          ) : (
-          <>
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.headerTextBlock}>
-              <Text style={styles.title}>{t("bridge.reports.annual.title")}</Text>
-              <Text style={styles.subtitle}>{t("bridge.reports.annual.subtitle", { year: selectedYear })}</Text>
-            </View>
-            <TouchableOpacity
-              style={styles.closeBtn}
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel={t("bridge.reports.annual.closeA11y")}
-            >
-              <Text style={styles.closeBtnText}>{t("common.done")}</Text>
-            </TouchableOpacity>
-          </View>
+  if (view.kind === "category" && breakdown) {
+    return (
+      <AnnualCategoryDetail
+        breakdown={breakdown}
+        groupKey={view.groupKey}
+        onBack={handleBack}
+        onSelectGroup={(groupKey) =>
+          goTo({ kind: "category", category: view.category, groupKey })
+        }
+        onOpenEntry={onOpenEntry}
+      />
+    );
+  }
 
-          {/* Year picker */}
-          {years.length > 1 && (
+  return (
+    <>
+          {/* Year picker - shown even for a single year: it is the only
+              place this view names the year it is reporting. */}
+          {(
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -517,59 +525,14 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
               </Text>
             </>
           )}
-          </>
-          )}
-        </ScrollView>
-      </View>
-    </Modal>
+    </>
   );
-};
+});
+AnnualReportView.displayName = "AnnualReportView";
 
 const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
   const scale = (n: number) => Math.round(n * tokens.fontScale);
   return StyleSheet.create({
-    screen: {
-      flex: 1,
-      backgroundColor: colors.bg,
-    },
-    scrollContent: {
-      paddingHorizontal: tokens.pad,
-    },
-    header: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "flex-start",
-      paddingTop: 16,
-      paddingBottom: tokens.gap,
-    },
-    headerTextBlock: {
-      flex: 1,
-      marginRight: 12,
-    },
-    title: {
-      fontSize: scale(26),
-      fontWeight: "700",
-      color: colors.text,
-      marginBottom: 4,
-    },
-    subtitle: {
-      fontSize: scale(14),
-      color: colors.textMuted,
-    },
-    closeBtn: {
-      marginTop: 4,
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      borderRadius: tokens.radiusSm + 2,
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
-    },
-    closeBtnText: {
-      fontSize: scale(14),
-      fontWeight: "600",
-      color: colors.accent,
-    },
     yearRow: {
       gap: tokens.gapSm + 2,
       paddingBottom: tokens.gap,
@@ -768,4 +731,4 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
   });
 };
 
-export default React.memo(AnnualReportModal);
+export default AnnualReportView;

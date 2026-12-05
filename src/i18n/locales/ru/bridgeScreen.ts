@@ -109,11 +109,6 @@ export const bridgeScreen: LocalizedPlural<typeof en> = {
     title: "Судовой журнал",
     earned: "{{count}}/{{total}} получено",
   },
-  annualReport: {
-    a11y: "Открыть годовой финансовый отчёт",
-    title: "Годовой отчёт",
-    subtitle: "Твой {{year}} год в цифрах",
-  },
   assetModal: {
     editTitle: "Изменить счёт",
     addTitle: "Добавить счёт",

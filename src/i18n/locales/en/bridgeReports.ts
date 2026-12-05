@@ -2,7 +2,8 @@
  * BudgetArk - English strings: Bridge tab (reports)
  * File: src/i18n/locales/en/bridgeReports.ts
  *
- * Covers: AnnualReportModal, NetWorthHistoryCard, CashFlowChart, TrackingStripCard, Medal.
+ * Covers: AnnualReportView + AnnualCategoryDetail (the Year tab of the Budget
+ * tab's Insights sheet; the keys stay under bridge.reports.annual), NetWorthHistoryCard, CashFlowChart, TrackingStripCard, Medal.
  * The annual report's SHARE text is built by utils/annualReport and is not
  * in this tree yet.
  */
@@ -10,8 +11,6 @@
 export const bridgeReports = {
   annual: {
     title: "Annual Report",
-    subtitle: "Your {{year}} in review",
-    closeA11y: "Close annual report",
     empty: {
       title: "Nothing logged for {{year}}",
       body: "Add budget entries, record debt payments, or track accounts and your {{year}} report will fill in automatically.",

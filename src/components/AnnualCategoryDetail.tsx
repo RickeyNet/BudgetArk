@@ -12,7 +12,7 @@
  *   2. Group page    - every entry in one of those groups; tapping one
  *      hands its id to the host so it can be edited in the Budget tab.
  *
- * Deliberately rendered INSIDE AnnualReportModal's existing Modal rather
+ * Deliberately rendered INSIDE the Insights sheet's existing Modal rather
  * than as a second Modal: stacking or swapping Modals is the iOS
  * silent-present failure this codebase keeps hitting. Pure presentation -
  * all math lives in utils/annualReport (buildAnnualCategoryBreakdown).

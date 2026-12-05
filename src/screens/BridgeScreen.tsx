@@ -40,8 +40,6 @@ import TrackingStripCard from "../components/TrackingStripCard";
 import CashFlowChart, { type CashFlowPoint } from "../components/CashFlowChart";
 import Medal from "../components/Medal";
 import AchievementsScreen from "./AchievementsScreen";
-import AnnualReportModal from "../components/AnnualReportModal";
-import { usePresentAfterDismiss } from "../hooks/usePresentAfterDismiss";
 import { ACHIEVEMENT_DEFS } from "../data/achievementDefs";
 import { useAchievements } from "../achievements/AchievementsProvider";
 import {
@@ -289,8 +287,6 @@ const BridgeScreen: React.FC = () => {
   const [showEfContribModal, setShowEfContribModal] = useState(false);
   const [efContribAmount, setEfContribAmount] = useState("");
   const [showAchievements, setShowAchievements] = useState(false);
-  const [showAnnualReport, setShowAnnualReport] = useState(false);
-  const presentAfterDismiss = usePresentAfterDismiss();
   const {
     unlocked: achievementUnlocked,
     totalCount: totalAchievements,
@@ -1857,23 +1853,6 @@ const BridgeScreen: React.FC = () => {
         </View>
         <Text style={[styles.shipsLogChevron, { color: colors.accent }]}>›</Text>
       </TouchableOpacity>
-
-      <TouchableOpacity
-        style={styles.annualReportCard}
-        onPress={() => setShowAnnualReport(true)}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-        accessibilityLabel={t("bridge.screen.annualReport.a11y")}
-      >
-        <Text style={styles.annualReportGlyph}>📅</Text>
-        <View style={styles.annualReportTextBlock}>
-          <Text style={styles.annualReportTitle}>{t("bridge.screen.annualReport.title")}</Text>
-          <Text style={styles.annualReportSubtitle}>
-            {t("bridge.screen.annualReport.subtitle", { year: new Date().getFullYear() })}
-          </Text>
-        </View>
-        <Text style={[styles.shipsLogChevron, { color: colors.accent }]}>›</Text>
-      </TouchableOpacity>
     </View>
   );
 
@@ -2269,20 +2248,6 @@ const BridgeScreen: React.FC = () => {
           void refreshAchievements();
         }}
       />
-      <AnnualReportModal
-        visible={showAnnualReport}
-        onClose={() => setShowAnnualReport(false)}
-        onOpenEntry={(entryId) => {
-          // Cross-tab hop: wait out this modal's dismiss animation, then
-          // BudgetScreen consumes searchEntryId on focus and opens the
-          // entry's edit sheet (deferred there past the tab transition).
-          setShowAnnualReport(false);
-          presentAfterDismiss(() =>
-            navigation.navigate("Budget", { searchEntryId: entryId })
-          );
-        }}
-      />
-
       {coachmark}
     </View>
   );
@@ -2822,34 +2787,6 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
       fontSize: scale(28),
       fontWeight: "300",
       paddingHorizontal: 4,
-    },
-    annualReportCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
-      borderRadius: tokens.radius,
-      padding: tokens.pad,
-      marginBottom: tokens.gap,
-      gap: tokens.gapSm + 4,
-    },
-    annualReportGlyph: {
-      fontSize: scale(30),
-    },
-    annualReportTextBlock: {
-      flex: 1,
-      marginLeft: 6,
-    },
-    annualReportTitle: {
-      fontSize: scale(16),
-      fontWeight: "700",
-      color: colors.text,
-    },
-    annualReportSubtitle: {
-      fontSize: scale(12),
-      color: colors.textDim,
-      marginTop: 2,
     },
   });
 };

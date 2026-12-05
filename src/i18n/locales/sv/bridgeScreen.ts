@@ -97,11 +97,6 @@ export const bridgeScreen: Localized<typeof en> = {
     title: "Loggbok",
     earned: "{{count}}/{{total}} intjänade",
   },
-  annualReport: {
-    a11y: "Öppna din årsrapport",
-    title: "Årsrapport",
-    subtitle: "Ditt år {{year}} i återblick",
-  },
   assetModal: {
     editTitle: "Redigera konto",
     addTitle: "Lägg till konto",

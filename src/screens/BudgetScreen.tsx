@@ -2076,6 +2076,13 @@ const BudgetScreen: React.FC = () => {
         visible={showReviewModal}
         onClose={() => setShowReviewModal(false)}
         data={reviewData}
+        onOpenEntry={(entryId) => {
+          // An entry tapped in the Year tab's category breakdown: wait out
+          // the sheet's dismiss animation before presenting the edit sheet
+          // (iOS doesn't reliably handle dismiss-then-present in a frame).
+          setShowReviewModal(false);
+          presentAfterDismiss(() => handleEditEntry(entryId));
+        }}
       />
 
       {showSearch && searchNow !== null && (

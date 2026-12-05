@@ -24,7 +24,7 @@ export const budgetScreen: LocalizedPlural<typeof en> = {
   },
   insights: {
     title: "Аналитика",
-    hint: "Тренды, изменения, серии, сравнения",
+    hint: "Тренды, изменения, серии и итоги года",
   },
   summary: {
     income: "Доход",

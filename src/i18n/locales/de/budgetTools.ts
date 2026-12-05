@@ -93,7 +93,10 @@ export const budgetTools: Localized<typeof en> = {
     },
   },
   monthlyReview: {
-    title: "Monatsrückblick",
+    period: {
+      month: "Monat",
+      year: "Jahr",
+    },
     emptyTitle: "Noch nicht genug Daten",
     emptyBody: "Erfasse mindestens 2 Monate lang Buchungen, um Trends, Kategorieänderungen und Serien zu sehen.",
     vsAverage: {

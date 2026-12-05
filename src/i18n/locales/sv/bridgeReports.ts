@@ -12,8 +12,6 @@ import type { bridgeReports as en } from "../en/bridgeReports";
 export const bridgeReports: Localized<typeof en> = {
   annual: {
     title: "Årsrapport",
-    subtitle: "Ditt {{year}} i återblick",
-    closeA11y: "Stäng årsrapporten",
     empty: {
       title: "Inget loggat för {{year}}",
       body: "Lägg till budgetposter, logga skuldbetalningar eller följ konton så fylls din rapport för {{year}} i automatiskt.",

@@ -93,7 +93,10 @@ export const budgetTools: Localized<typeof en> = {
     },
   },
   monthlyReview: {
-    title: "Månadsöversikt",
+    period: {
+      month: "Månad",
+      year: "År",
+    },
     emptyTitle: "Inte tillräckligt med data än",
     emptyBody: "Lägg till budgetposter för minst 2 månader för att se trender, kategoriförändringar och sviter.",
     vsAverage: {

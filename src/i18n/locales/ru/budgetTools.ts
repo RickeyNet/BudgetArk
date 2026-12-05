@@ -93,7 +93,10 @@ export const budgetTools: LocalizedPlural<typeof en> = {
     },
   },
   monthlyReview: {
-    title: "Итоги месяца",
+    period: {
+      month: "Месяц",
+      year: "Год",
+    },
     emptyTitle: "Пока мало данных",
     emptyBody: "Добавь записи бюджета хотя бы за 2 месяца, чтобы увидеть тренды, изменения по категориям и серии.",
     vsAverage: {
