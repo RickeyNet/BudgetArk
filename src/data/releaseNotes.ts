@@ -13,6 +13,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     highlights: [
       "A fresh install no longer freezes when an update arrives during the welcome tour. Right after onboarding, the app checked for updates straight away, and an Update Ready message popping up while the tour moved between tabs could lock the screen. The app now waits until you finish or skip the tour before it checks for updates or shows the Update Ready, What's New or new-feature messages. If you leave the tour partway, they wait until you next return to the app.",
       "If something goes wrong while a screen is drawing, BudgetArk shows a \"Something went wrong\" screen instead of closing. Tap Try Again to reload, or Restart App if it keeps happening. Your data is never changed by a crash.",
+      "The Annual Report shows what each category is made of. Tap any spending category to see its total split into recurring and one-time spending, then grouped by name - so Tech shows each subscription and each store on its own line with how much it came to and how many times. Tap a name to see every entry behind it, and tap an entry to edit it in the Budget tab. The report also lists every category now, not only the top five, each with its share of your spending and its monthly average. The Share summary button still shares totals only.",
     ],
   },
   {

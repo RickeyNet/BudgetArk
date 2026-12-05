@@ -23,6 +23,7 @@ import {
 import { incomeTrackedBusinessIds, personalMonth } from "./businessProfit";
 import { t } from "../i18n/translate";
 import { isEarnedIncome, spendingAmount } from "./refunds";
+import { normalizeMerchant } from "../services/connections/merchant";
 
 /**
  * Categories that represent money moved *into* savings rather than spending.
@@ -38,6 +39,51 @@ export const RESERVE_CATEGORIES: ReadonlySet<BudgetCategory> = new Set<BudgetCat
 export interface AnnualCategorySpend {
   category: BudgetCategory;
   amount: number;
+  /** Percent (0-100) of the year's listed category spending. */
+  share: number;
+  /** amount / months counted so far in the year (12 for a past year). */
+  monthlyAverage: number;
+}
+
+/** One counted occurrence of an entry inside a category (see the breakdown). */
+export interface AnnualSpendLine {
+  entryId: string;
+  /** YYYY-MM the amount was counted in. */
+  monthKey: string;
+  /**
+   * ISO date of a one-off entry; null for a recurring entry's monthly
+   * occurrence, which has no date of its own beyond `monthKey`.
+   */
+  date: string | null;
+  description: string;
+  /** Negative for a refund (utils/refunds). */
+  amount: number;
+  /** A recurring entry's occurrence, or the actual charge logged for one. */
+  recurring: boolean;
+}
+
+/** Entries of one category that share a name (merchant / description). */
+export interface AnnualSpendGroup {
+  /** Stable grouping key; "" collects entries with no description. */
+  key: string;
+  /** Most-used description in the group; "" when there is none. */
+  label: string;
+  amount: number;
+  count: number;
+  /** Part of `amount` that came from recurring lines. */
+  recurringAmount: number;
+  /** Newest first. */
+  lines: AnnualSpendLine[];
+}
+
+export interface AnnualCategoryBreakdown {
+  category: string;
+  year: number;
+  amount: number;
+  recurringAmount: number;
+  oneOffAmount: number;
+  /** Highest amount first. */
+  groups: AnnualSpendGroup[];
 }
 
 export interface AnnualNetWorth {
@@ -65,6 +111,8 @@ export interface AnnualReportData {
   netWorth: AnnualNetWorth;
   /** Top spending categories (excludes reserve categories), highest first. */
   topCategories: AnnualCategorySpend[];
+  /** Every spending category with a positive total, highest first. */
+  categories: AnnualCategorySpend[];
   biggestCategory: AnnualCategorySpend | null;
   monthsUnderBudget: number;
   /** Months in the year that had any saved category limits to check against. */
@@ -88,6 +136,23 @@ const monthKeyFor = (year: number, monthIndex: number): string =>
 
 const yearOfDate = (iso: string): number => new Date(iso).getFullYear();
 
+/**
+ * Last 0-based month index that counts as "actuals" for `year`: the current
+ * month for the current year, 11 for a past year, -1 for a future one.
+ * Recurring entries "apply" to every future month too, so counting all 12
+ * reported money not yet earned/spent/saved as actuals - while debtPaid
+ * (real payment rows only) stayed honest, mixing projections and actuals in
+ * one card.
+ */
+const lastCountedMonthIndex = (year: number): number => {
+  const now = new Date();
+  return year === now.getFullYear()
+    ? now.getMonth()
+    : year > now.getFullYear()
+      ? -1
+      : 11;
+};
+
 /* ─── Per-month aggregation (year-scoped, recurring-aware) ─── */
 
 interface MonthAgg {
@@ -105,13 +170,9 @@ const buildMonthAggregates = (
     aggs[monthKeyFor(year, m)] = { income: 0, expenses: 0, byCategory: {} };
   }
 
-  // For the current year, stop at the current month. Recurring entries
-  // "apply" to every future month too, so counting all 12 reported money
-  // not yet earned/spent/saved as actuals - while debtPaid (real payment
-  // rows only) stayed honest, mixing projections and actuals in one card.
-  const now = new Date();
-  const lastMonthIndex =
-    year === now.getFullYear() ? now.getMonth() : year > now.getFullYear() ? -1 : 11;
+  // For the current year, stop at the current month (see
+  // lastCountedMonthIndex).
+  const lastMonthIndex = lastCountedMonthIndex(year);
 
   // Recurring entries repeat at their configured interval from the start
   // month onward; one-offs count only in their own month; a bill's actual
@@ -249,11 +310,18 @@ export const buildAnnualReport = (
     }
   }
 
-  const topCategories: AnnualCategorySpend[] = (
+  const positiveTotals = (
     Object.entries(categoryTotals) as [BudgetCategory, number][]
-  )
-    .map(([category, amount]) => ({ category, amount }))
-    .filter((c) => c.amount > 0)
+  ).filter(([, amount]) => amount > 0);
+  const listedSpending = positiveTotals.reduce((sum, [, amount]) => sum + amount, 0);
+  const monthsCounted = Math.max(1, lastCountedMonthIndex(year) + 1);
+  const topCategories: AnnualCategorySpend[] = positiveTotals
+    .map(([category, amount]) => ({
+      category,
+      amount,
+      share: (amount / listedSpending) * 100,
+      monthlyAverage: amount / monthsCounted,
+    }))
     .sort((a, b) => b.amount - a.amount);
 
   // Debt paid: payments dated within the calendar year.
@@ -308,11 +376,131 @@ export const buildAnnualReport = (
     paymentCount,
     netWorth,
     topCategories: topCategories.slice(0, 5),
+    categories: topCategories,
     biggestCategory: topCategories[0] ?? null,
     monthsUnderBudget,
     monthsWithLimits,
     monthlySpending,
     savingsRate,
+  };
+};
+
+/* ─── Category breakdown (what is inside one category) ─── */
+
+/**
+ * Grouping key for a line: the normalized name on the entry, so "COSTCO
+ * WHSE #1234" and "Costco Whse #0456" land together and a bank import
+ * renamed "Claude" joins a hand-typed "claude". Falls back to the raw
+ * text when normalization strips everything (a description that is only
+ * digits), then to the stored merchant key, then "" (no description).
+ */
+const spendGroupKey = (entry: BudgetEntry): string => {
+  const description = entry.description?.trim() ?? "";
+  return (
+    normalizeMerchant(description) ||
+    description.toUpperCase() ||
+    entry.merchant?.trim() ||
+    ""
+  );
+};
+
+/**
+ * Everything counted toward `category` in `year`, grouped by name, with a
+ * recurring vs one-time split. Walks the same months through the same
+ * `personalMonth` rule as `buildAnnualReport`, so the breakdown's total
+ * always equals the category's amount in the report.
+ *
+ * Unlike the share text this DOES carry entry descriptions - it is for the
+ * on-screen detail view only and must never be fed to
+ * `formatAnnualReportShareText`.
+ */
+export const buildAnnualCategoryBreakdown = (
+  year: number,
+  entries: BudgetEntry[],
+  category: string
+): AnnualCategoryBreakdown => {
+  interface GroupAcc extends AnnualSpendGroup {
+    labelCounts: Map<string, number>;
+  }
+  const groups = new Map<string, GroupAcc>();
+  let amount = 0;
+  let recurringAmount = 0;
+
+  const tracked = incomeTrackedBusinessIds(entries);
+  const lastMonthIndex = lastCountedMonthIndex(year);
+  for (let m = 0; m <= lastMonthIndex; m++) {
+    const monthKey = monthKeyFor(year, m);
+    for (const entry of personalMonth(entries, monthKey, tracked).entries) {
+      if (entry.category !== category) continue;
+      if (!Number.isFinite(entry.amount) || entry.amount <= 0) continue;
+      if (isEarnedIncome(entry)) continue;
+      const spent = spendingAmount(entry);
+      const recurring = !!entry.recurring || !!entry.fulfillsRecurringId;
+      const description = entry.description?.trim() ?? "";
+
+      const key = spendGroupKey(entry);
+      let group = groups.get(key);
+      if (!group) {
+        group = {
+          key,
+          label: "",
+          amount: 0,
+          count: 0,
+          recurringAmount: 0,
+          lines: [],
+          labelCounts: new Map(),
+        };
+        groups.set(key, group);
+      }
+      group.amount += spent;
+      group.count += 1;
+      if (recurring) group.recurringAmount += spent;
+      const labelText = description || (key ? entry.merchant?.trim() ?? "" : "");
+      if (labelText) {
+        group.labelCounts.set(labelText, (group.labelCounts.get(labelText) ?? 0) + 1);
+      }
+      group.lines.push({
+        entryId: entry.id,
+        monthKey,
+        date: entry.recurring ? null : entry.date,
+        description,
+        amount: spent,
+        recurring,
+      });
+
+      amount += spent;
+      if (recurring) recurringAmount += spent;
+    }
+  }
+
+  const sortKey = (line: AnnualSpendLine): string =>
+    `${line.monthKey}|${line.date ?? ""}`;
+  const result: AnnualSpendGroup[] = [...groups.values()]
+    .map(({ labelCounts, ...group }) => {
+      // Most-used spelling wins; Map order makes ties go to the first seen.
+      let label = "";
+      let best = 0;
+      for (const [text, count] of labelCounts) {
+        if (count > best) {
+          best = count;
+          label = text;
+        }
+      }
+      return {
+        ...group,
+        label,
+        lines: [...group.lines].sort((a, b) => sortKey(b).localeCompare(sortKey(a))),
+      };
+    })
+    .sort((a, b) => b.amount - a.amount || a.label.localeCompare(b.label));
+
+  return {
+    category,
+    year,
+    amount,
+    recurringAmount,
+    oneOffAmount: amount - recurringAmount,
+    groups: result,
   };
 };
 

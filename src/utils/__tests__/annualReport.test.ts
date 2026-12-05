@@ -1,5 +1,6 @@
 import {
   buildAnnualReport,
+  buildAnnualCategoryBreakdown,
   listReportYears,
   formatAnnualReportShareText,
   type AnnualReportInputs,
@@ -219,5 +220,123 @@ describe("formatAnnualReportShareText", () => {
     expect(text).not.toContain("Months under budget");
     expect(text).not.toContain("Top category");
     expect(text).not.toContain("Net worth");
+  });
+});
+
+describe("buildAnnualReport - full category list", () => {
+  it("lists every category with its share and monthly average", () => {
+    const r = buildAnnualReport(YEAR, {
+      ...baseInputs(),
+      entries: [
+        entry({ id: "a", category: "Food", amount: 900 }),
+        entry({ id: "b", category: "Tech", amount: 300 }),
+        entry({ id: "s", category: "Savings", amount: 5000 }), // reserve: not listed
+      ],
+    });
+    expect(r.categories).toEqual([
+      { category: "Food", amount: 900, share: 75, monthlyAverage: 75 },
+      { category: "Tech", amount: 300, share: 25, monthlyAverage: 25 },
+    ]);
+  });
+
+  it("keeps categories past the top five", () => {
+    const names = ["Food", "Tech", "Shopping", "Transport", "Health", "Entertainment", "Housing"];
+    const r = buildAnnualReport(YEAR, {
+      ...baseInputs(),
+      entries: names.map((category, i) =>
+        entry({ id: `c${i}`, category: category as BudgetEntry["category"], amount: 100 * (i + 1) })
+      ),
+    });
+    expect(r.topCategories).toHaveLength(5);
+    expect(r.categories).toHaveLength(7);
+  });
+});
+
+describe("buildAnnualCategoryBreakdown", () => {
+  const techEntries = (): BudgetEntry[] => [
+    // A monthly subscription that started in March: 10 months of 2025.
+    entry({ id: "claude", category: "Tech", amount: 20, description: "Claude", recurring: true, date: "2025-03-05T12:00:00" }),
+    // Bank imports of one store with noisy descriptions.
+    entry({ id: "bb1", category: "Tech", amount: 80, description: "BEST BUY #1234", date: "2025-04-02T12:00:00" }),
+    entry({ id: "bb2", category: "Tech", amount: 40, description: "Best Buy #0456", date: "2025-09-20T12:00:00" }),
+    entry({ id: "bb3", category: "Tech", amount: 10, description: "Best Buy #0456", date: "2025-10-01T12:00:00" }),
+    // No description at all.
+    entry({ id: "blank", category: "Tech", amount: 15, date: "2025-06-01T12:00:00" }),
+    // Other category / other year / income: never counted.
+    entry({ id: "food", category: "Food", amount: 999, description: "Claude", date: "2025-06-01T12:00:00" }),
+    entry({ id: "old", category: "Tech", amount: 999, description: "Old laptop", date: "2024-06-01T12:00:00" }),
+    entry({ id: "pay", type: "income", category: "Salary", amount: 5000, date: "2025-03-01T12:00:00" }),
+  ];
+
+  it("groups a category's spending by name, biggest first", () => {
+    const b = buildAnnualCategoryBreakdown(YEAR, techEntries(), "Tech");
+    expect(b.groups.map((g) => [g.label, g.amount, g.count])).toEqual([
+      ["Claude", 200, 10],
+      ["Best Buy #0456", 130, 3], // most-used spelling labels the group
+      ["", 15, 1],
+    ]);
+    expect(b.groups[2].key).toBe("");
+  });
+
+  it("splits recurring from one-time spending", () => {
+    const b = buildAnnualCategoryBreakdown(YEAR, techEntries(), "Tech");
+    expect(b.amount).toBe(345);
+    expect(b.recurringAmount).toBe(200);
+    expect(b.oneOffAmount).toBe(145);
+    expect(b.groups[0].recurringAmount).toBe(200);
+    expect(b.groups[1].recurringAmount).toBe(0);
+  });
+
+  it("matches the category total the report shows", () => {
+    const entries = techEntries();
+    const report = buildAnnualReport(YEAR, { ...baseInputs(), entries });
+    const tech = report.categories.find((c) => c.category === "Tech");
+    expect(tech?.amount).toBe(buildAnnualCategoryBreakdown(YEAR, entries, "Tech").amount);
+  });
+
+  it("lists a group's entries newest first, one line per recurring month", () => {
+    const b = buildAnnualCategoryBreakdown(YEAR, techEntries(), "Tech");
+    expect(b.groups[1].lines.map((l) => l.entryId)).toEqual(["bb3", "bb2", "bb1"]);
+    expect(b.groups[1].lines[0]).toMatchObject({
+      monthKey: "2025-10",
+      date: "2025-10-01T12:00:00",
+      recurring: false,
+    });
+    const claude = b.groups[0].lines;
+    expect(claude[0]).toMatchObject({ entryId: "claude", monthKey: "2025-12", date: null, recurring: true });
+    expect(claude[claude.length - 1].monthKey).toBe("2025-03");
+  });
+
+  it("counts the actual charge logged for a bill as recurring, replacing the estimate", () => {
+    const b = buildAnnualCategoryBreakdown(
+      YEAR,
+      [
+        entry({ id: "bill", category: "Tech", amount: 20, description: "Claude", recurring: true, date: "2025-11-05T12:00:00" }),
+        entry({ id: "actual", category: "Tech", amount: 23, description: "Claude", fulfillsRecurringId: "bill", date: "2025-12-06T12:00:00" }),
+      ],
+      "Tech"
+    );
+    // November estimate (20) + December actual (23), not 20 + 20 + 23.
+    expect(b.amount).toBe(43);
+    expect(b.recurringAmount).toBe(43);
+    expect(b.groups).toHaveLength(1);
+  });
+
+  it("nets a refund against its group", () => {
+    const b = buildAnnualCategoryBreakdown(
+      YEAR,
+      [
+        entry({ id: "buy", category: "Tech", amount: 100, description: "Best Buy" }),
+        entry({ id: "back", type: "income", refund: true, category: "Tech", amount: 30, description: "Best Buy", date: "2025-04-01T12:00:00" }),
+      ],
+      "Tech"
+    );
+    expect(b.amount).toBe(70);
+    expect(b.groups[0].lines.map((l) => l.amount)).toEqual([-30, 100]);
+  });
+
+  it("is empty for a category with no spending", () => {
+    const b = buildAnnualCategoryBreakdown(YEAR, techEntries(), "Pets");
+    expect(b).toMatchObject({ amount: 0, recurringAmount: 0, oneOffAmount: 0, groups: [] });
   });
 });

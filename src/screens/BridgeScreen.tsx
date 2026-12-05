@@ -41,6 +41,7 @@ import CashFlowChart, { type CashFlowPoint } from "../components/CashFlowChart";
 import Medal from "../components/Medal";
 import AchievementsScreen from "./AchievementsScreen";
 import AnnualReportModal from "../components/AnnualReportModal";
+import { usePresentAfterDismiss } from "../hooks/usePresentAfterDismiss";
 import { ACHIEVEMENT_DEFS } from "../data/achievementDefs";
 import { useAchievements } from "../achievements/AchievementsProvider";
 import {
@@ -289,6 +290,7 @@ const BridgeScreen: React.FC = () => {
   const [efContribAmount, setEfContribAmount] = useState("");
   const [showAchievements, setShowAchievements] = useState(false);
   const [showAnnualReport, setShowAnnualReport] = useState(false);
+  const presentAfterDismiss = usePresentAfterDismiss();
   const {
     unlocked: achievementUnlocked,
     totalCount: totalAchievements,
@@ -2270,6 +2272,15 @@ const BridgeScreen: React.FC = () => {
       <AnnualReportModal
         visible={showAnnualReport}
         onClose={() => setShowAnnualReport(false)}
+        onOpenEntry={(entryId) => {
+          // Cross-tab hop: wait out this modal's dismiss animation, then
+          // BudgetScreen consumes searchEntryId on focus and opens the
+          // entry's edit sheet (deferred there past the tab transition).
+          setShowAnnualReport(false);
+          presentAfterDismiss(() =>
+            navigation.navigate("Budget", { searchEntryId: entryId })
+          );
+        }}
       />
 
       {coachmark}

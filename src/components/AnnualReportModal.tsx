@@ -7,11 +7,16 @@
  * Year is selectable (any year that has data). A "Share summary" button
  * sends an aggregates-only text recap via the OS share sheet - no PII.
  *
+ * Tapping a spending category swaps the body for its breakdown
+ * (AnnualCategoryDetail): what the category is made of, then the entries
+ * behind each name. Those pages live inside this same Modal on purpose -
+ * a second Modal is the iOS silent-present failure.
+ *
  * Loads its own storage on open (mirrors AchievementsScreen), so the host
  * screen only has to toggle `visible`.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Modal,
   ScrollView,
@@ -30,11 +35,14 @@ import { useCurrency } from "../currency/CurrencyProvider";
 import type { ThemeColors } from "../theme/themes";
 import type { DensityTokens } from "../theme/density";
 import SparklineChart from "./SparklineChart";
+import AnnualCategoryDetail from "./AnnualCategoryDetail";
+import type { BudgetEntry } from "../types";
 import { getBudgetEntries, getAllLimitsByMonth } from "../storage/budgetStorage";
 import { getPayments } from "../storage/debtStorage";
 import { getNetWorthSnapshots } from "../storage/netWorthSnapshotStorage";
 import {
   buildAnnualReport,
+  buildAnnualCategoryBreakdown,
   listReportYears,
   formatAnnualReportShareText,
   type AnnualReportData,
@@ -43,11 +51,24 @@ import {
 interface AnnualReportModalProps {
   visible: boolean;
   onClose: () => void;
+  /**
+   * Called with a budget entry's id when the user taps it in a category
+   * breakdown. The host closes this modal and opens the entry for editing.
+   */
+  onOpenEntry?: (entryId: string) => void;
 }
+
+/** Which page of the report is showing. */
+type ReportView =
+  | { kind: "report" }
+  | { kind: "category"; category: string; groupKey: string | null };
+
+const REPORT_VIEW: ReportView = { kind: "report" };
 
 const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
   visible,
   onClose,
+  onOpenEntry,
 }) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -62,6 +83,40 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
   );
   const [report, setReport] = useState<AnnualReportData | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  // Kept so a category breakdown can be computed on tap without another
+  // storage read.
+  const [entries, setEntries] = useState<BudgetEntry[]>([]);
+  const [view, setView] = useState<ReportView>(REPORT_VIEW);
+  const [showAllCategories, setShowAllCategories] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+
+  // Each page starts at its top; the report page is the same ScrollView.
+  const goTo = useCallback((next: ReportView) => {
+    setView(next);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
+
+  const handleBack = useCallback(() => {
+    if (view.kind === "category" && view.groupKey != null) {
+      goTo({ kind: "category", category: view.category, groupKey: null });
+    } else {
+      goTo(REPORT_VIEW);
+    }
+  }, [goTo, view]);
+
+  // Android back / iOS swipe: step back a page before closing the report.
+  const handleRequestClose = useCallback(() => {
+    if (view.kind === "report") onClose();
+    else handleBack();
+  }, [handleBack, onClose, view.kind]);
+
+  const breakdown = useMemo(
+    () =>
+      view.kind === "category"
+        ? buildAnnualCategoryBreakdown(selectedYear, entries, view.category)
+        : null,
+    [entries, selectedYear, view]
+  );
 
   // Load all source data once per open, recompute the selected year locally.
   useEffect(() => {
@@ -85,6 +140,9 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
 
         setYears(availableYears);
         setSelectedYear(year);
+        setEntries(entries);
+        // Every open starts on the report page, never a stale breakdown.
+        setView(REPORT_VIEW);
         setReport(
           buildAnnualReport(year, { entries, payments, snapshots, limitsByMonth })
         );
@@ -114,6 +172,7 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
         getNetWorthSnapshots(),
         getAllLimitsByMonth(),
       ]);
+      setEntries(entries);
       setReport(
         buildAnnualReport(year, { entries, payments, snapshots, limitsByMonth })
       );
@@ -149,16 +208,29 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
       visible={visible}
       animationType="slide"
       transparent={false}
-      onRequestClose={onClose}
+      onRequestClose={handleRequestClose}
     >
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={[
             styles.scrollContent,
             { paddingBottom: insets.bottom + 40 },
           ]}
           showsVerticalScrollIndicator={false}
         >
+          {view.kind === "category" && breakdown ? (
+            <AnnualCategoryDetail
+              breakdown={breakdown}
+              groupKey={view.groupKey}
+              onBack={handleBack}
+              onSelectGroup={(groupKey) =>
+                goTo({ kind: "category", category: view.category, groupKey })
+              }
+              onOpenEntry={onOpenEntry}
+            />
+          ) : (
+          <>
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerTextBlock}>
@@ -334,24 +406,50 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
                 </View>
               )}
 
-              {/* Top spending categories */}
-              {report.topCategories.length > 0 && (
+              {/* Spending categories - each row opens its breakdown */}
+              {report.categories.length > 0 && (
                 <View style={styles.card}>
                   <Text style={styles.cardTitle}>{t("bridge.reports.annual.topCategories")}</Text>
-                  {report.topCategories.map((cat, i) => {
-                    const max = report.topCategories[0].amount || 1;
+                  {(showAllCategories
+                    ? report.categories
+                    : report.topCategories
+                  ).map((cat, i) => {
+                    const max = report.categories[0].amount || 1;
                     const pct = Math.max(4, (cat.amount / max) * 100);
+                    const label = categoryLabel(t, cat.category);
                     return (
-                      <View key={cat.category} style={styles.catRow}>
+                      <TouchableOpacity
+                        key={cat.category}
+                        style={styles.catRow}
+                        onPress={() =>
+                          goTo({
+                            kind: "category",
+                            category: cat.category,
+                            groupKey: null,
+                          })
+                        }
+                        accessibilityRole="button"
+                        accessibilityLabel={t(
+                          "bridge.reports.annual.categories.openA11y",
+                          { category: label }
+                        )}
+                      >
                         <View style={styles.catHeader}>
                           <Text style={styles.catName}>
                             {i === 0 ? "🏆 " : ""}
-                            {categoryLabel(t, cat.category)}
+                            {label}
                           </Text>
                           <Text style={styles.catAmount}>
                             {formatCurrency(cat.amount)}
                           </Text>
+                          <Text style={styles.catChevron}>›</Text>
                         </View>
+                        <Text style={styles.catMeta}>
+                          {t("bridge.reports.annual.categories.rowMeta", {
+                            share: Math.round(cat.share),
+                            average: formatCurrency(cat.monthlyAverage),
+                          })}
+                        </Text>
                         <View style={styles.catTrack}>
                           <View
                             style={[
@@ -364,9 +462,27 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
                             ]}
                           />
                         </View>
-                      </View>
+                      </TouchableOpacity>
                     );
                   })}
+                  {report.categories.length > report.topCategories.length && (
+                    <TouchableOpacity
+                      style={styles.catToggle}
+                      onPress={() => setShowAllCategories((v) => !v)}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.catToggleText}>
+                        {showAllCategories
+                          ? t("bridge.reports.annual.categories.showTop")
+                          : t("bridge.reports.annual.categories.showAll", {
+                              count: report.categories.length,
+                            })}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                  <Text style={styles.cardHint}>
+                    {t("bridge.reports.annual.categories.hint")}
+                  </Text>
                 </View>
               )}
 
@@ -400,6 +516,8 @@ const AnnualReportModal: React.FC<AnnualReportModalProps> = ({
                 {t("bridge.reports.annual.share.note")}
               </Text>
             </>
+          )}
+          </>
           )}
         </ScrollView>
       </View>
@@ -563,7 +681,27 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
     catHeader: {
       flexDirection: "row",
       justifyContent: "space-between",
+      alignItems: "center",
+    },
+    catChevron: {
+      fontSize: scale(18),
+      color: colors.textMuted,
+      marginLeft: 8,
+    },
+    catMeta: {
+      fontSize: scale(11),
+      color: colors.textMuted,
+      marginTop: 2,
       marginBottom: 5,
+    },
+    catToggle: {
+      alignSelf: "flex-start",
+      paddingVertical: 6,
+    },
+    catToggleText: {
+      fontSize: scale(13),
+      fontWeight: "600",
+      color: colors.accent,
     },
     catName: {
       fontSize: scale(13),
