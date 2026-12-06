@@ -25,8 +25,14 @@
  *    not satisfy it.
  */
 
-/** Month the terms below were last checked against the issuers' pages. */
-export const CARD_BENEFITS_CATALOG_AS_OF = "2026-06";
+/**
+ * Month the fees and amounts below were last checked (issuer pages where
+ * a search reached them, otherwise current reviews and news coverage).
+ * The statement wording in `creditPatterns` has NOT been checked against
+ * real statements - treat those as best guesses until a cardholder
+ * confirms a line. Comments on a product flag what could not be confirmed.
+ */
+export const CARD_BENEFITS_CATALOG_AS_OF = "2026-12";
 
 export type BenefitCadence = "monthly" | "quarterly" | "semiannual" | "annual";
 
@@ -111,7 +117,7 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
         basis: "calendar",
         tracking: "statementCredit",
         creditPatterns: ["edit credit"],
-        note: "Up to $250 per prepaid stay booked through The Edit by Chase Travel.",
+        note: "Up to $250 on each of two prepaid stays of two nights or more booked through The Edit by Chase Travel.",
       },
       {
         id: "dining",
@@ -157,17 +163,19 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
       {
         id: "doordash",
         name: "DoorDash credits",
-        amount: 25,
+        amount: 35,
         cadence: "monthly",
         basis: "calendar",
-        // Reported by a cardholder as posting on the statement (not only
-        // as in-app promos), so it is detected like the other credits.
+        // Reported by a cardholder as posting on the statement, so it is
+        // detected like the other credits. Coverage of the October 2026
+        // change ($25 -> $35 a month) describes it as a promo applied at
+        // DoorDash checkout instead - if that holds, switch to "manual".
         // The pattern needs the word "credit" on purpose: a plain
         // DoorDash refund also arrives as money back on the card.
         tracking: "statementCredit",
         creditPatterns: ["doordash credit", "dashpass credit"],
         merchantPatterns: ["doordash"],
-        note: "Up to $5 on a restaurant order and two $10 credits on other orders each month, once DashPass is activated.",
+        note: "$15 on any order and two $10 credits on non-restaurant orders each month, once DashPass is activated.",
         enrollmentRequired: true,
       },
       {
@@ -193,7 +201,7 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
       {
         id: "hotel",
         name: "Chase Travel hotel credit",
-        amount: 50,
+        amount: 100,
         cadence: "annual",
         basis: "cardYear",
         tracking: "statementCredit",
@@ -206,22 +214,11 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
         amount: 10,
         cadence: "monthly",
         basis: "calendar",
-        // Same wording rule as the Reserve's DoorDash benefit: "credit" is
-        // required so a plain DoorDash refund is not counted.
-        tracking: "statementCredit",
-        creditPatterns: ["doordash credit", "dashpass credit"],
-        merchantPatterns: ["doordash"],
+        // Unconfirmed after the June 2026 refresh, and described as a promo
+        // applied at DoorDash checkout - so it is marked by hand.
+        tracking: "manual",
         note: "On a non-restaurant DoorDash order each month, once DashPass is activated.",
         enrollmentRequired: true,
-      },
-      {
-        id: "anniversary-points",
-        name: "10% anniversary points boost",
-        amount: 0,
-        cadence: "annual",
-        basis: "cardYear",
-        tracking: "manual",
-        note: "Bonus points equal to 10% of the year's spending, added after each account anniversary.",
       },
     ],
   },
@@ -231,7 +228,9 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
     name: "Platinum Card",
     annualFee: 895,
     namePatterns: ["platinum card", "amex platinum"],
-    nameExcludes: ["delta", "business", "hilton", "bonvoy", "marriott"],
+    // "card" also sits inside "mastercard", so another network's
+    // "Platinum ... Mastercard" has to be ruled out explicitly.
+    nameExcludes: ["delta", "business", "hilton", "bonvoy", "marriott", "mastercard", "visa"],
     benefits: [
       {
         id: "hotel",
@@ -322,7 +321,7 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
       {
         id: "clear",
         name: "CLEAR Plus credit",
-        amount: 209,
+        amount: 219,
         cadence: "annual",
         basis: "calendar",
         tracking: "statementCredit",
@@ -338,17 +337,6 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
         tracking: "statementCredit",
         creditPatterns: ["walmart+ credit", "walmart plus credit"],
         merchantPatterns: ["walmart+", "walmart plus", "wmt plus"],
-      },
-      {
-        id: "saks",
-        name: "Saks credit",
-        amount: 50,
-        cadence: "semiannual",
-        basis: "calendar",
-        tracking: "statementCredit",
-        creditPatterns: ["saks credit", "saks platinum"],
-        merchantPatterns: ["saks"],
-        enrollmentRequired: true,
       },
       {
         id: "equinox",
@@ -380,7 +368,9 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
     name: "Gold Card",
     annualFee: 325,
     namePatterns: ["gold card", "amex gold"],
-    nameExcludes: ["delta", "business", "hilton", "bonvoy", "marriott"],
+    // "card" also sits inside "mastercard", so another network's
+    // "Platinum ... Mastercard" has to be ruled out explicitly.
+    nameExcludes: ["delta", "business", "hilton", "bonvoy", "marriott", "mastercard", "visa"],
     benefits: [
       {
         id: "dining",
@@ -392,12 +382,13 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
         creditPatterns: ["dining credit"],
         merchantPatterns: [
           "grubhub",
-          "cheesecake factory",
-          "goldbelly",
-          "wine.com",
+          "seamless",
+          "buffalo wild wings",
           "five guys",
+          "cheesecake factory",
+          "wonder",
         ],
-        note: "Grubhub, The Cheesecake Factory, Goldbelly, Wine.com and Five Guys.",
+        note: "Grubhub (including Seamless), Buffalo Wild Wings, Five Guys, The Cheesecake Factory and Wonder.",
         enrollmentRequired: true,
       },
       {
@@ -448,6 +439,17 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
         basis: "cardYear",
         tracking: "manual",
         note: "One night worth up to 35,000 points after each account anniversary. It expires a year after it is issued.",
+      },
+      {
+        id: "airline",
+        name: "Airline credit",
+        amount: 50,
+        cadence: "semiannual",
+        basis: "calendar",
+        tracking: "statementCredit",
+        creditPatterns: ["airline credit"],
+        note: "After the required airline spending in each half of the year. Purchases must be made directly with the airline.",
+        enrollmentRequired: true,
       },
       {
         id: "elite-nights",
@@ -675,7 +677,7 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
       {
         id: "clear",
         name: "CLEAR Plus credit",
-        amount: 209,
+        amount: 219,
         cadence: "annual",
         basis: "calendar",
         tracking: "statementCredit",
@@ -710,6 +712,15 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
         creditPatterns: ["hilton credit"],
         merchantPatterns: ["hilton"],
         note: "Purchases made directly with a Hilton property.",
+      },
+      {
+        id: "free-night",
+        name: "Free Night Reward",
+        amount: 0,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "Only after $15,000 of spending in a calendar year.",
       },
     ],
   },
@@ -816,6 +827,9 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
     ],
   },
   {
+    // Unconfirmed in the December 2026 check: the Hilton and Adobe amounts.
+    // Sources also list a $300 ChatGPT Business credit (cadence unknown,
+    // not added yet).
     id: "amex-business-platinum",
     issuer: "American Express",
     name: "Business Platinum Card",
@@ -880,7 +894,7 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
       {
         id: "clear",
         name: "CLEAR Plus credit",
-        amount: 209,
+        amount: 219,
         cadence: "annual",
         basis: "calendar",
         tracking: "statementCredit",
@@ -945,17 +959,18 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
     ],
   },
   {
+    // One August 2026 report says new applications are suspended.
     id: "amex-green",
     issuer: "American Express",
     name: "Green Card",
     annualFee: 150,
     namePatterns: ["green card", "amex green"],
-    nameExcludes: ["business"],
+    nameExcludes: ["business", "mastercard", "visa"],
     benefits: [
       {
         id: "clear",
         name: "CLEAR Plus credit",
-        amount: 209,
+        amount: 219,
         cadence: "annual",
         basis: "calendar",
         tracking: "statementCredit",
@@ -993,6 +1008,7 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
     ],
   },
   {
+    // Not confirmed in the December 2026 check (perks only, no dollars).
     id: "capital-one-venture",
     issuer: "Capital One",
     name: "Venture",
@@ -1240,18 +1256,6 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
         enrollmentRequired: true,
       },
       {
-        id: "doordash",
-        name: "DoorDash credits",
-        amount: 25,
-        cadence: "monthly",
-        basis: "calendar",
-        tracking: "statementCredit",
-        creditPatterns: ["doordash credit", "dashpass credit"],
-        merchantPatterns: ["doordash"],
-        note: "Once DashPass is activated.",
-        enrollmentRequired: true,
-      },
-      {
         id: "lyft",
         name: "Lyft credit",
         amount: 10,
@@ -1293,8 +1297,10 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
   {
     id: "chase-ihg-premier",
     issuer: "Chase",
+    // 2026 refresh: $150 for applications from 2026-10-01 and for existing
+    // cardholders from their 2027 renewal ($99 until then).
     name: "IHG One Rewards Premier",
-    annualFee: 99,
+    annualFee: 150,
     namePatterns: ["ihg premier"],
     nameExcludes: ["business"],
     benefits: [
@@ -1305,17 +1311,17 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
         cadence: "annual",
         basis: "cardYear",
         tracking: "manual",
-        note: "One night worth up to 40,000 points after each account anniversary.",
+        note: "One free night certificate after each account anniversary.",
       },
       {
-        id: "united-travelbank",
-        name: "United TravelBank cash",
-        amount: 25,
-        cadence: "semiannual",
+        id: "instacart",
+        name: "Instacart credit",
+        amount: 10,
+        cadence: "monthly",
         basis: "calendar",
-        tracking: "manual",
-        note: "Arrives in your United account once the card is registered there, not on your statement.",
-        enrollmentRequired: true,
+        tracking: "statementCredit",
+        creditPatterns: ["instacart credit"],
+        merchantPatterns: ["instacart"],
       },
     ],
   },
@@ -1328,7 +1334,7 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
     benefits: [
       {
         id: "anniversary-points",
-        name: "7,500 anniversary points",
+        name: "Anniversary bonus points",
         amount: 0,
         cadence: "annual",
         basis: "cardYear",
@@ -1351,7 +1357,7 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
         cadence: "annual",
         basis: "cardYear",
         tracking: "manual",
-        note: "Issued after each account anniversary.",
+        note: "A 25,000-point award each account anniversary; a larger one after $60,000 of spending in a year.",
       },
       {
         id: "lounge",
@@ -1360,7 +1366,7 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
         cadence: "annual",
         basis: "calendar",
         tracking: "manual",
-        note: "Eight passes a year, issued two per quarter.",
+        note: "Lounge passes are included each year; check your account for how many.",
       },
     ],
   },
@@ -1378,7 +1384,481 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
         cadence: "annual",
         basis: "cardYear",
         tracking: "manual",
-        note: "Issued after each account anniversary once the yearly spending requirement is met.",
+        note: "A $99 companion fare (plus taxes and fees) each account anniversary after $6,000 of spending in the prior year.",
+      },
+    ],
+  },
+  {
+    // August 2026 refresh (World Legend Mastercard): $695, Grubhub credit removed.
+    id: "citi-aadvantage-executive",
+    issuer: "Citi",
+    name: "AAdvantage Executive",
+    annualFee: 695,
+    namePatterns: ["aadvantage executive"],
+    benefits: [
+      {
+        id: "lyft",
+        name: "Lyft credit",
+        amount: 15,
+        cadence: "monthly",
+        basis: "calendar",
+        tracking: "manual",
+        note: "After three eligible Lyft rides in the month, paid with this card. Appears in the Lyft app.",
+      },
+      {
+        id: "car-rental",
+        name: "Avis and Budget credit",
+        amount: 120,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "statementCredit",
+        creditPatterns: ["avis credit", "budget credit", "car rental credit"],
+        merchantPatterns: ["avis", "budget.com"],
+        note: "Prepaid rentals booked directly on avis.com or budget.com.",
+      },
+      {
+        id: "inflight",
+        name: "Inflight and Admirals Club credit",
+        amount: 100,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "statementCredit",
+        creditPatterns: ["inflight credit", "admirals club credit"],
+        note: "Inflight purchases and purchases inside Admirals Club lounges.",
+      },
+      {
+        id: "aa-vacations",
+        name: "AA Vacations credit",
+        amount: 500,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "On American Airlines Vacations packages. Mark it when you use it.",
+      },
+      {
+        id: "admirals",
+        name: "Admirals Club membership",
+        amount: 0,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "Lounge access for as long as the card is open.",
+      },
+    ],
+  },
+  {
+    id: "amex-hilton-business",
+    issuer: "American Express",
+    name: "Hilton Honors Business",
+    annualFee: 195,
+    namePatterns: ["hilton business", "honors business"],
+    benefits: [
+      {
+        id: "hilton",
+        name: "Hilton credit",
+        amount: 60,
+        cadence: "quarterly",
+        basis: "calendar",
+        tracking: "statementCredit",
+        creditPatterns: ["hilton credit"],
+        merchantPatterns: ["hilton"],
+        note: "Purchases made directly with a Hilton property.",
+      },
+    ],
+  },
+  {
+    id: "amex-blue-cash-preferred",
+    issuer: "American Express",
+    name: "Blue Cash Preferred",
+    annualFee: 95,
+    namePatterns: ["blue cash preferred"],
+    benefits: [
+      {
+        id: "disney",
+        name: "Disney streaming credit",
+        amount: 10,
+        cadence: "monthly",
+        basis: "calendar",
+        tracking: "statementCredit",
+        creditPatterns: ["disney credit", "disney streaming", "disney bundle"],
+        merchantPatterns: ["disney plus", "disney+", "hulu", "espn"],
+        note: "Disney+, Hulu or ESPN+ subscriptions bought on their US websites.",
+        enrollmentRequired: true,
+      },
+    ],
+  },
+  {
+    id: "chase-hyatt-business",
+    issuer: "Chase",
+    name: "World of Hyatt Business",
+    annualFee: 199,
+    namePatterns: ["hyatt business"],
+    benefits: [
+      {
+        id: "hyatt",
+        name: "Hyatt credit",
+        amount: 50,
+        cadence: "semiannual",
+        basis: "cardYear",
+        tracking: "statementCredit",
+        creditPatterns: ["hyatt credit"],
+        merchantPatterns: ["hyatt"],
+        note: "Two $50 credits each account anniversary year on Hyatt purchases.",
+      },
+    ],
+  },
+  {
+    // Closed to new applicants; still held through product changes.
+    id: "chase-ritz-carlton",
+    issuer: "Chase",
+    name: "Ritz-Carlton",
+    annualFee: 450,
+    namePatterns: ["ritz-carlton", "ritz carlton"],
+    benefits: [
+      {
+        id: "travel",
+        name: "Annual travel credit",
+        amount: 300,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "statementCredit",
+        creditPatterns: ["travel credit", "airline credit"],
+        note: "Airline incidentals such as seat upgrades and lounge passes. You have to ask Chase to apply it to each purchase.",
+      },
+      {
+        id: "free-night",
+        name: "Free Night Award",
+        amount: 0,
+        cadence: "annual",
+        basis: "cardYear",
+        tracking: "manual",
+        note: "One night worth up to 85,000 points after each account anniversary.",
+      },
+    ],
+  },
+  {
+    // Closed to new applicants. One source gives the fee as $500.
+    id: "usbank-altitude-reserve",
+    issuer: "U.S. Bank",
+    name: "Altitude Reserve",
+    annualFee: 400,
+    namePatterns: ["altitude reserve"],
+    benefits: [
+      {
+        id: "travel",
+        name: "Travel Center credit",
+        amount: 325,
+        cadence: "annual",
+        basis: "cardYear",
+        tracking: "manual",
+        note: "Since December 2025 this applies only to travel booked through the U.S. Bank Travel Center, so it does not appear as a statement credit.",
+      },
+    ],
+  },
+  {
+    id: "bilt-palladium",
+    issuer: "Bilt",
+    name: "Palladium",
+    annualFee: 495,
+    namePatterns: ["bilt palladium", "palladium"],
+    benefits: [
+      {
+        id: "hotel",
+        name: "Bilt Travel hotel credit",
+        amount: 200,
+        cadence: "semiannual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "On a stay of two nights or more booked through Bilt Travel, so it does not appear as a statement credit.",
+      },
+      {
+        id: "bilt-cash",
+        name: "Bilt Cash",
+        amount: 200,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "Added to your Bilt account each January 1.",
+      },
+    ],
+  },
+  {
+    id: "wells-fargo-autograph-journey",
+    issuer: "Wells Fargo",
+    name: "Autograph Journey",
+    annualFee: 95,
+    namePatterns: ["autograph journey"],
+    benefits: [
+      {
+        id: "airline",
+        name: "Airline credit",
+        amount: 50,
+        cadence: "annual",
+        basis: "cardYear",
+        tracking: "statementCredit",
+        creditPatterns: ["airline credit", "airline statement credit"],
+        note: "On a single airline purchase of $50 or more.",
+      },
+    ],
+  },
+  {
+    id: "amex-delta-gold",
+    issuer: "American Express",
+    name: "Delta SkyMiles Gold",
+    annualFee: 150,
+    namePatterns: ["delta gold"],
+    nameExcludes: ["business"],
+    benefits: [
+      {
+        id: "delta-stays",
+        name: "Delta Stays credit",
+        amount: 100,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "statementCredit",
+        creditPatterns: ["delta stays"],
+        note: "Prepaid hotels or vacation rentals booked through Delta Stays.",
+      },
+      {
+        id: "bags",
+        name: "Free checked bags",
+        amount: 0,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "First checked bag free, and a second on domestic Delta-operated flights.",
+      },
+    ],
+  },
+  {
+    id: "amex-delta-gold-business",
+    issuer: "American Express",
+    name: "Delta SkyMiles Gold Business",
+    annualFee: 150,
+    namePatterns: ["delta gold business"],
+    benefits: [
+      {
+        id: "delta-stays",
+        name: "Delta Stays credit",
+        amount: 150,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "statementCredit",
+        creditPatterns: ["delta stays"],
+        note: "Prepaid hotels or vacation rentals booked through Delta Stays.",
+      },
+      {
+        id: "rideshare",
+        name: "Rideshare credit",
+        amount: 10,
+        cadence: "monthly",
+        basis: "calendar",
+        tracking: "statementCredit",
+        creditPatterns: ["rideshare credit"],
+        merchantPatterns: ["uber", "lyft"],
+        note: "Starts after your first renewal.",
+        enrollmentRequired: true,
+      },
+    ],
+  },
+  {
+    // Only the Resy credit was confirmed; rideshare and Delta Stays were not.
+    id: "amex-delta-platinum-business",
+    issuer: "American Express",
+    name: "Delta SkyMiles Platinum Business",
+    annualFee: 350,
+    namePatterns: ["delta platinum business"],
+    nameExcludes: ["reserve"],
+    benefits: [
+      {
+        id: "resy",
+        name: "Resy credit",
+        amount: 10,
+        cadence: "monthly",
+        basis: "calendar",
+        tracking: "statementCredit",
+        creditPatterns: ["resy credit"],
+        note: "Pay at a US Resy restaurant with this card.",
+        enrollmentRequired: true,
+      },
+      {
+        id: "companion",
+        name: "Companion Certificate",
+        amount: 0,
+        cadence: "annual",
+        basis: "cardYear",
+        tracking: "manual",
+        note: "One Main Cabin round-trip companion ticket after each renewal. You pay the taxes and fees.",
+      },
+    ],
+  },
+  {
+    // Resy $20 and Delta Stays $250 come from one review each - recheck.
+    id: "amex-delta-reserve-business",
+    issuer: "American Express",
+    name: "Delta SkyMiles Reserve Business",
+    annualFee: 650,
+    namePatterns: ["delta reserve business"],
+    benefits: [
+      {
+        id: "resy",
+        name: "Resy credit",
+        amount: 20,
+        cadence: "monthly",
+        basis: "calendar",
+        tracking: "statementCredit",
+        creditPatterns: ["resy credit"],
+        note: "Pay at a US Resy restaurant with this card.",
+        enrollmentRequired: true,
+      },
+      {
+        id: "delta-stays",
+        name: "Delta Stays credit",
+        amount: 250,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "statementCredit",
+        creditPatterns: ["delta stays"],
+        note: "Prepaid hotels or vacation rentals booked through Delta Stays.",
+      },
+      {
+        id: "companion",
+        name: "Companion Certificate",
+        amount: 0,
+        cadence: "annual",
+        basis: "cardYear",
+        tracking: "manual",
+        note: "One round-trip companion ticket after each renewal. You pay the taxes and fees.",
+      },
+    ],
+  },
+  {
+    id: "capital-one-venture-x-business",
+    issuer: "Capital One",
+    name: "Venture X Business",
+    annualFee: 395,
+    namePatterns: ["venture x business", "venturex business"],
+    benefits: [
+      {
+        id: "travel",
+        name: "Capital One Business Travel credit",
+        amount: 300,
+        cadence: "annual",
+        basis: "cardYear",
+        tracking: "manual",
+        note: "Taken off a booking at checkout in Capital One Business Travel, so it does not appear as a statement credit.",
+      },
+      {
+        id: "anniversary-miles",
+        name: "10,000 anniversary miles",
+        amount: 0,
+        cadence: "annual",
+        basis: "cardYear",
+        tracking: "manual",
+        note: "Added each year from your first account anniversary.",
+      },
+    ],
+  },
+  {
+    id: "amex-marriott-bevy",
+    issuer: "American Express",
+    name: "Marriott Bonvoy Bevy",
+    annualFee: 250,
+    namePatterns: ["bonvoy bevy", "marriott bevy"],
+    benefits: [
+      {
+        id: "free-night",
+        name: "Free Night Award",
+        amount: 0,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "One night worth up to 50,000 points, only after $15,000 of spending in a calendar year.",
+      },
+      {
+        id: "elite-nights",
+        name: "15 Elite Night Credits",
+        amount: 0,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "Added to your Marriott Bonvoy account each calendar year.",
+      },
+    ],
+  },
+  {
+    id: "chase-marriott-bountiful",
+    issuer: "Chase",
+    name: "Marriott Bonvoy Bountiful",
+    annualFee: 250,
+    namePatterns: ["bonvoy bountiful", "marriott bountiful"],
+    benefits: [
+      {
+        id: "free-night",
+        name: "Free Night Award",
+        amount: 0,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "One night worth up to 50,000 points, only after $15,000 of spending in a calendar year.",
+      },
+      {
+        id: "elite-nights",
+        name: "15 Elite Night Credits",
+        amount: 0,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "Added to your Marriott Bonvoy account each calendar year.",
+      },
+    ],
+  },
+  {
+    // Fee rises to $150 on 2027-01-24, when a $100 inflight credit is added:
+    // update the fee and add that benefit then.
+    id: "citi-aadvantage-platinum-select",
+    issuer: "Citi",
+    name: "AAdvantage Platinum Select",
+    annualFee: 99,
+    namePatterns: ["platinum select"],
+    benefits: [
+      {
+        id: "bags",
+        name: "Free first checked bag",
+        amount: 0,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "On domestic American Airlines itineraries, for you and up to four companions.",
+      },
+    ],
+  },
+  {
+    // Whether the $300 resets by card year or calendar year was not confirmed.
+    id: "barclays-jetblue-premier",
+    issuer: "Barclays",
+    name: "JetBlue Premier",
+    annualFee: 499,
+    namePatterns: ["jetblue premier"],
+    benefits: [
+      {
+        id: "travel",
+        name: "Travel credit",
+        amount: 300,
+        cadence: "annual",
+        basis: "cardYear",
+        tracking: "statementCredit",
+        creditPatterns: ["travel credit", "paisly credit"],
+        note: "It cannot be used up in a single purchase.",
+      },
+      {
+        id: "lounge",
+        name: "JetBlue lounge access",
+        amount: 0,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "Entry to JetBlue's own lounges.",
       },
     ],
   },

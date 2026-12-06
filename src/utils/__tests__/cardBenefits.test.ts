@@ -107,7 +107,21 @@ describe("matching", () => {
     expect(detectCardProduct(["Sapphire Reserve for Business"])?.id).toBe(
       "chase-sapphire-reserve-business"
     );
-    expect(detectCardProduct(["Delta SkyMiles Reserve Business Card"])).toBeNull();
+    expect(detectCardProduct(["Delta SkyMiles Reserve Business Card"])?.id).toBe(
+      "amex-delta-reserve-business"
+    );
+    expect(detectCardProduct(["Delta SkyMiles Reserve Card"])?.id).toBe(
+      "amex-delta-reserve"
+    );
+    expect(detectCardProduct(["Hilton Honors Business Card"])?.id).toBe(
+      "amex-hilton-business"
+    );
+    expect(detectCardProduct(["World of Hyatt Business Credit Card"])?.id).toBe(
+      "chase-hyatt-business"
+    );
+    expect(
+      detectCardProduct(["Citi AAdvantage Platinum Select World Elite Mastercard"])?.id
+    ).toBe("citi-aadvantage-platinum-select");
     expect(detectCardProduct(["Capital One Venture X"])?.id).toBe(
       "capital-one-venture-x"
     );
@@ -116,7 +130,9 @@ describe("matching", () => {
       "capital-one-venture"
     );
     expect(detectCardProduct(["Capital One VentureOne"])).toBeNull();
-    expect(detectCardProduct(["Venture X Business"])).toBeNull();
+    expect(detectCardProduct(["Venture X Business"])?.id).toBe(
+      "capital-one-venture-x-business"
+    );
     expect(detectCardProduct(["CREDIT CARD ...1234"])).toBeNull();
     expect(detectCardProduct([])).toBeNull();
   });
