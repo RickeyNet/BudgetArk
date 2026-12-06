@@ -24,6 +24,8 @@ export const categories: Localized<typeof en> = {
   Healthcare: "Helse",
   Insurance: "Forsikring",
   "Debt Payments": "Gjeldsbetalinger",
+  "Card Fees": "Kortavgifter",
+  Interest: "Renter",
   Giving: "Gaver",
   Retirement: "Pensjon",
   Investing: "Investering",

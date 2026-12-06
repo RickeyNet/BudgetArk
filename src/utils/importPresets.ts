@@ -107,6 +107,8 @@ type CategoryRule = { category: string; keywords: string[] };
  * ("Healthcare", "Electricity", "Transportation") are listed explicitly.
  */
 export const PRESET_CATEGORY_RULES: readonly CategoryRule[] = [
+  { category: "Card Fees", keywords: ["annual fee", "membership fee", "card fee"] },
+  { category: "Interest", keywords: ["interest charge", "finance charge", "interest"] },
   { category: "Debt Payments", keywords: ["loan", "student loan", "car payment", "mortgage payment", "debt"] },
   { category: "Retirement", keywords: ["retirement", "401k", "401(k)", "ira", "pension"] },
   { category: "Investing", keywords: ["invest", "brokerage", "stocks", "crypto", "cryptocurrency"] },

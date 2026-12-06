@@ -129,7 +129,7 @@ export const FEATURE_SPOTLIGHTS: readonly FeatureSpotlight[] = [
     // from the bank sync, measured against each card's annual fee.
     // Pure JS - debuts via OTA, no runtime requirement.
     id: "card-benefits",
-    sinceVersion: "1.11.4",
+    sinceVersion: "1.12.0",
     icon: "💳",
     get title() {
       return t("data.spotlights.card-benefits.title");

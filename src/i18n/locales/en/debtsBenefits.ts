@@ -149,6 +149,12 @@ export const debtsBenefits = {
     review: "Review card",
     dismiss: "Dismiss",
   },
+  due: {
+    title: "Card payments due soon",
+    today: "{{card}}: minimum payment of {{amount}} is due today.",
+    tomorrow: "{{card}}: minimum payment of {{amount}} is due tomorrow.",
+    inDays: "{{card}}: minimum payment of {{amount}} is due in {{days}} days.",
+  },
   addHint: "To track a card's benefits, edit the card on the Debts tab and choose its card type.",
   customCard: "Your own card",
   form: {

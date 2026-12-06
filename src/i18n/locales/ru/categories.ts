@@ -23,6 +23,8 @@ export const categories: LocalizedPlural<typeof en> = {
   Healthcare: "Здоровье",
   Insurance: "Страховка",
   "Debt Payments": "Платежи по долгам",
+  "Card Fees": "Плата за карты",
+  Interest: "Проценты",
   Giving: "Пожертвования",
   Retirement: "Пенсия",
   Investing: "Инвестиции",

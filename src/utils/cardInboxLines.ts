@@ -116,11 +116,16 @@ const CATEGORY_HINTS: Record<CardLineKind, readonly string[]> = {
   benefitCredit: [],
 };
 
+const BUILT_IN_CATEGORY: Partial<Record<CardLineKind, string>> = {
+  annualFee: "Card Fees",
+  interest: "Interest",
+};
+
 /**
- * The category to pre-fill. There is no built-in category for card fees
- * or interest, so the user's own category is used when one reads that
- * way ("Card fees", "Premium fee", "Interest"...); otherwise nothing is
- * suggested and the inbox keeps its default.
+ * The category to pre-fill: the user's own category when one reads that
+ * way ("Premium fee", "Card interest"...), since they made it for this,
+ * otherwise the built-in "Card Fees" / "Interest". A benefit credit gets
+ * none - it is money back on whatever it offset.
  */
 export const suggestedCategoryForCardLine = (
   kind: CardLineKind,
@@ -128,4 +133,4 @@ export const suggestedCategoryForCardLine = (
 ): string | undefined =>
   customCategoryNames.find((name) =>
     matchesAnyPattern(name, CATEGORY_HINTS[kind])
-  );
+  ) ?? BUILT_IN_CATEGORY[kind];

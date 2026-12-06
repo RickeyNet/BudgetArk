@@ -170,6 +170,8 @@ export const BUDGET_CATEGORIES = [
   "Healthcare",
   "Insurance",
   "Debt Payments",
+  "Card Fees",
+  "Interest",
   "Giving",
   "Retirement",
   "Investing",

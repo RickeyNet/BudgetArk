@@ -151,6 +151,12 @@ export const debtsBenefits: Localized<typeof en> = {
     review: "Karte prüfen",
     dismiss: "Ausblenden",
   },
+  due: {
+    title: "Kartenzahlungen bald fällig",
+    today: "{{card}}: Die Mindestzahlung von {{amount}} ist heute fällig.",
+    tomorrow: "{{card}}: Die Mindestzahlung von {{amount}} ist morgen fällig.",
+    inDays: "{{card}}: Die Mindestzahlung von {{amount}} ist in {{days}} Tagen fällig.",
+  },
   addHint: "Um die Vorteile einer Karte zu verfolgen, bearbeite die Karte im Tab Schulden und wähle ihren Kartentyp.",
   customCard: "Eigene Karte",
   form: {

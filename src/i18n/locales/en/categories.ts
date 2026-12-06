@@ -26,6 +26,8 @@ export const categories = {
   Healthcare: "Healthcare",
   Insurance: "Insurance",
   "Debt Payments": "Debt Payments",
+  "Card Fees": "Card Fees",
+  Interest: "Interest",
   Giving: "Giving",
   Retirement: "Retirement",
   Investing: "Investing",

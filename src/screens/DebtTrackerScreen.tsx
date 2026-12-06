@@ -1864,6 +1864,8 @@ const DebtTrackerScreen: React.FC = () => {
         onClose={() => setShowBenefitsModal(false)}
         view={cardBenefits}
         debts={debts}
+        payments={payments}
+        dueDismissals={dueDismissals}
       />
 
       {showSearch && searchNow !== null && (

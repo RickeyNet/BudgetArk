@@ -151,6 +151,12 @@ export const debtsBenefits: Localized<typeof en> = {
     review: "Granska kortet",
     dismiss: "Dölj",
   },
+  due: {
+    title: "Kortbetalningar som förfaller snart",
+    today: "{{card}}: Minimibeloppet på {{amount}} förfaller i dag.",
+    tomorrow: "{{card}}: Minimibeloppet på {{amount}} förfaller i morgon.",
+    inDays: "{{card}}: Minimibeloppet på {{amount}} förfaller om {{days}} dagar.",
+  },
   addHint: "Om du vill följa ett korts förmåner redigerar du kortet på fliken Skulder och väljer korttyp.",
   customCard: "Ditt eget kort",
   form: {

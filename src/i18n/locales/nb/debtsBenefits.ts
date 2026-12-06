@@ -151,6 +151,12 @@ export const debtsBenefits: Localized<typeof en> = {
     review: "Se på kortet",
     dismiss: "Skjul",
   },
+  due: {
+    title: "Kortbetalinger som forfaller snart",
+    today: "{{card}}: Minstebeløpet på {{amount}} forfaller i dag.",
+    tomorrow: "{{card}}: Minstebeløpet på {{amount}} forfaller i morgen.",
+    inDays: "{{card}}: Minstebeløpet på {{amount}} forfaller om {{days}} dager.",
+  },
   addHint: "For å følge fordelene til et kort, rediger kortet i Gjeld-fanen og velg korttype.",
   customCard: "Ditt eget kort",
   form: {

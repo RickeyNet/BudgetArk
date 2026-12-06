@@ -50,7 +50,8 @@ import {
   type CardInsight,
 } from "../utils/cardBenefits";
 import type { CardBenefitsView } from "../hooks/useCardBenefits";
-import type { Debt } from "../types";
+import type { Debt, Payment } from "../types";
+import { upcomingDebtDuesWithin } from "../utils/debtDueCalendar";
 import CardInterestBlock from "./CardInterestBlock";
 import { parseMoneyInput } from "../utils/parseMoneyInput";
 import {
@@ -65,6 +66,10 @@ interface CardBenefitsModalProps {
   view: CardBenefitsView;
   /** Every debt; the credit cards among them get an interest panel. */
   debts: readonly Debt[];
+  /** Payments made, so a card already paid this month is not listed as due. */
+  payments: readonly Payment[];
+  /** Due-reminder dismissals shared with the Debts-tab banner. */
+  dueDismissals?: Readonly<Record<string, string>>;
 }
 
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
@@ -195,6 +200,8 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
   onClose,
   view,
   debts,
+  payments,
+  dueDismissals,
 }) => {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
@@ -255,6 +262,13 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
   );
   const interestOnlyCards = creditCards.filter((d) => !benefitDebtIds.has(d.id));
   const heroNet = totals.captured - totals.fees - interestThisYear;
+  // Card payments due in the next week - the same rule (and dismissals)
+  // as the Debts-tab banner, narrowed to credit cards.
+  const cardsDue = useMemo(
+    () =>
+      upcomingDebtDuesWithin(creditCards, payments, 7, dueDismissals, now),
+    [creditCards, payments, dueDismissals, now]
+  );
   const openByDefault = summaries.length + interestOnlyCards.length <= 1;
   const isCardOpen = (id: string): boolean =>
     toggledCards.has(id) !== openByDefault;
@@ -379,6 +393,30 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
               <Text style={styles.closeBtnText}>{t("common.done")}</Text>
             </TouchableOpacity>
           </View>
+
+          {cardsDue.length > 0 && (
+            <View style={styles.dueBanner}>
+              <Text style={styles.dueTitle}>
+                📅 {t("debts.benefits.due.title")}
+              </Text>
+              {cardsDue.map((due) => (
+                <Text key={due.debt.id} style={styles.dueLine}>
+                  {t(
+                    due.daysUntil <= 0
+                      ? "debts.benefits.due.today"
+                      : due.daysUntil === 1
+                        ? "debts.benefits.due.tomorrow"
+                        : "debts.benefits.due.inDays",
+                    {
+                      card: due.debt.name,
+                      amount: formatCurrency(due.amount),
+                      days: due.daysUntil,
+                    }
+                  )}
+                </Text>
+              ))}
+            </View>
+          )}
 
           {summaries.length > 0 && (
             <View style={styles.hero}>
@@ -965,6 +1003,18 @@ const makeStyles = (colors: ThemeColors) =>
       padding: 18,
       marginBottom: 14,
     },
+    dueBanner: {
+      backgroundColor: `${colors.warning}18`,
+      borderWidth: 1,
+      borderColor: colors.warning,
+      borderRadius: 16,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      marginBottom: 14,
+      gap: 4,
+    },
+    dueTitle: { fontSize: 14, fontWeight: "700", color: colors.text },
+    dueLine: { fontSize: 13, lineHeight: 19, color: colors.textDim },
     hero: {
       backgroundColor: colors.card,
       borderWidth: 1,

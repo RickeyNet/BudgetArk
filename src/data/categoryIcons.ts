@@ -26,6 +26,8 @@ export const CATEGORY_ICONS: Record<BudgetCategory, string> = {
   Healthcare: "🩺",
   Insurance: "🛡️",
   "Debt Payments": "💳",
+  "Card Fees": "🪪",
+  Interest: "💸",
   Giving: "🎁",
   Retirement: "🌅",
   Investing: "📈",

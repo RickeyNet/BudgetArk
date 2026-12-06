@@ -91,6 +91,8 @@ describe("suggestedCategoryForCardLine", () => {
     expect(suggestedCategoryForCardLine("annualFee", names)).toBe("Premium fee");
     expect(suggestedCategoryForCardLine("interest", names)).toBe("Card interest");
     expect(suggestedCategoryForCardLine("benefitCredit", names)).toBeUndefined();
-    expect(suggestedCategoryForCardLine("annualFee", ["Pets"])).toBeUndefined();
+    // No category of their own: the built-in ones.
+    expect(suggestedCategoryForCardLine("annualFee", ["Pets"])).toBe("Card Fees");
+    expect(suggestedCategoryForCardLine("interest", [])).toBe("Interest");
   });
 });

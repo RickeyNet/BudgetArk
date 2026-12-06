@@ -32,6 +32,9 @@ const BUILT_IN_CATEGORY_BUCKETS: Partial<Record<BudgetCategory, BudgetBucket>> =
   Healthcare: "needs",
   Insurance: "needs",
   "Debt Payments": "needs",
+  // What a card costs to hold: a fee is a choice, interest is owed.
+  "Card Fees": "wants",
+  Interest: "needs",
   Giving: "savings",
   Retirement: "savings",
   Investing: "savings",
