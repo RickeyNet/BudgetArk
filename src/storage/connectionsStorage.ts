@@ -19,6 +19,8 @@ import {
   purgePendingForConnection,
   purgeSkippedForConnection,
 } from "./reviewInboxStorage";
+import { updateCardBenefitsState } from "./cardBenefitsStorage";
+import { unlinkCardsForConnection } from "../utils/cardBenefits";
 
 const STORAGE_KEY = "@budgetark_bank_connections" as const;
 
@@ -71,7 +73,8 @@ export const updateConnection = async (
 
 /**
  * Removes a connection and cascades to its credential-adjacent satellites:
- * secrets, account links, and unreviewed inbox items. The ingest LEDGER is
+ * secrets, account links, unreviewed inbox items, and the account pointer
+ * on any Card Benefits card it fed. The ingest LEDGER is
  * deliberately KEPT - reconnecting the same institution later must not
  * re-offer transactions the user already approved or dismissed. Approved
  * BudgetEntries also stay, of course - they're the user's data.
@@ -86,5 +89,9 @@ export const deleteConnection = async (
   await deleteLinksForConnection(connectionId);
   await purgePendingForConnection(connectionId);
   await purgeSkippedForConnection(connectionId);
+  // Tracked cards outlive the connection as hand-tracked cards.
+  await updateCardBenefitsState((state) =>
+    unlinkCardsForConnection(state, connectionId, new Date().toISOString()),
+  );
   return updated;
 };

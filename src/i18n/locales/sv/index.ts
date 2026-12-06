@@ -47,6 +47,7 @@ import { debtsScreen } from "./debtsScreen";
 import { debtsForm } from "./debtsForm";
 import { debtsCard } from "./debtsCard";
 import { debtsMoments } from "./debtsMoments";
+import { debtsBenefits } from "./debtsBenefits";
 import { budgetScreen } from "./budgetScreen";
 import { budgetEntry } from "./budgetEntry";
 import { budgetInbox } from "./budgetInbox";
@@ -88,6 +89,7 @@ export const sv: Localized<typeof en> = {
     form: debtsForm,
     card: debtsCard,
     moments: debtsMoments,
+    benefits: debtsBenefits,
   },
   achievements,
   bridge: {

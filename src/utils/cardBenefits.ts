@@ -1,0 +1,966 @@
+/**
+ * BudgetArk - Card Benefits engine
+ * File: src/utils/cardBenefits.ts
+ *
+ * Answers "am I getting my money's worth from this card?" without the user
+ * keeping a checklist. Three pure jobs:
+ *
+ *  1. planCardBenefitsSync - run on every bank sync over the RAW fetched
+ *     transactions: recognise which linked accounts are catalog cards,
+ *     record each statement credit the issuer posted, and learn the
+ *     renewal month from the annual fee charge.
+ *  2. summarizeCard - turn the recorded credits into "used / left / days
+ *     left" per benefit plus the year's captured value against the fee.
+ *  3. buildCardInsights - the advice: credits about to expire, credits
+ *     the user keeps missing, and spending that should have earned a
+ *     credit but did not.
+ *
+ * Everything here is pure and node-testable (no react-native or storage
+ * imports); storage/cardBenefitsStorage.ts and the sync service are the
+ * thin shells around it.
+ *
+ * Losses are counted conservatively on purpose: a period only counts as
+ * "missed" when it started after tracking began, so the app never claims
+ * the user wasted a credit it simply had no data for.
+ */
+
+import {
+  CARD_PRODUCTS,
+  findCardProduct,
+  type BenefitCadence,
+  type CardBenefitDef,
+  type CardProductDef,
+} from "../data/cardBenefitsCatalog";
+import { roundToCents } from "./money";
+
+/* ─── Stored shapes ─── */
+
+export interface TrackedCard {
+  /** `auto:<accountKey>` for a recognised linked account, else caller-made. */
+  id: string;
+  productId: string;
+  /** `<connectionId>:<externalAccountId>` of the linked account feeding it. */
+  accountKey?: string;
+  /** The linked account's display name, to tell two cards apart. */
+  label?: string;
+  /** Month (1-12) the annual fee posts. Unknown until seen or set. */
+  anniversaryMonth?: number;
+  /** A month the user set is never overwritten by detection. */
+  anniversarySource?: "auto" | "manual";
+  source: "auto" | "manual";
+  /** `YYYY-MM-DD`: credits before this date were never visible to us. */
+  trackedSince: string;
+  /**
+   * Set when the user removed a card that has a linked account. Kept so
+   * the next sync does not recognise the same account and add it again.
+   */
+  removedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BenefitUsage {
+  /** Bank transaction identity key, or `manual:<card>:<benefit>:<period>`. */
+  id: string;
+  cardId: string;
+  benefitId: string;
+  amount: number;
+  /** `YYYY-MM-DD` the credit posted (or the day it was marked by hand). */
+  date: string;
+  source: "credit" | "manual";
+}
+
+export interface CardBenefitsState {
+  cards: TrackedCard[];
+  usage: BenefitUsage[];
+}
+
+export const EMPTY_CARD_BENEFITS_STATE: CardBenefitsState = {
+  cards: [],
+  usage: [],
+};
+
+/* ─── Tunables ─── */
+
+/** Usage older than this is dropped on sync (two years plus slack). */
+export const USAGE_RETENTION_DAYS = 800;
+/**
+ * A credit posts a few days after the purchase that earned it. One landing
+ * this early in a period is assumed to belong to the previous period when
+ * that one still has room and this one is over its allowance.
+ */
+export const CREDIT_SPILL_DAYS = 7;
+/** Spending newer than this may simply not have been credited yet. */
+export const CREDIT_SETTLE_DAYS = 7;
+export const EXPIRING_DAYS_MONTHLY = 10;
+export const EXPIRING_DAYS_LONGER = 30;
+export const RENEWAL_NOTICE_DAYS = 60;
+export const MISSED_STREAK_MIN = 2;
+export const MAX_INSIGHTS = 8;
+
+const CADENCE_MONTHS: Record<BenefitCadence, number> = {
+  monthly: 1,
+  quarterly: 3,
+  semiannual: 6,
+  annual: 12,
+};
+
+const DAY_MS = 86_400_000;
+
+/* ─── Text matching ─── */
+
+/** A very short word must stand alone ("venture x", not "xxxx1234"). */
+const standsAlone = (text: string, word: string): boolean => {
+  let from = 0;
+  for (;;) {
+    const at = text.indexOf(word, from);
+    if (at < 0) return false;
+    const before = at === 0 ? "" : text[at - 1];
+    const after = text[at + word.length] ?? "";
+    if (!/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after)) return true;
+    from = at + 1;
+  }
+};
+
+/** All space-separated words of `pattern` appear in `text` (lowercased). */
+const patternMatches = (text: string, pattern: string): boolean => {
+  const words = pattern.split(" ").filter(Boolean);
+  return (
+    words.length > 0 &&
+    words.every((word) =>
+      word.length <= 2 ? standsAlone(text, word) : text.includes(word)
+    )
+  );
+};
+
+export const matchesAnyPattern = (
+  text: string,
+  patterns: readonly string[] | undefined
+): boolean => {
+  if (!patterns || patterns.length === 0) return false;
+  const lowered = text.toLowerCase();
+  return patterns.some((pattern) => patternMatches(lowered, pattern));
+};
+
+/**
+ * The catalog card a linked account is, judged from its names (the
+ * provider's account name and, when linked, the Debts-tab name). Returns a
+ * product only when exactly one fits: guessing between two would track the
+ * wrong benefits, and the user can always pick by hand.
+ */
+export const detectCardProduct = (
+  names: readonly string[],
+  products: readonly CardProductDef[] = CARD_PRODUCTS
+): CardProductDef | null => {
+  const lowered = names
+    .filter((name) => typeof name === "string" && name.trim().length > 0)
+    .map((name) => name.toLowerCase());
+  if (lowered.length === 0) return null;
+  const matches = products.filter((product) => {
+    const excluded = (product.nameExcludes ?? []).some((word) =>
+      lowered.some((name) => name.includes(word))
+    );
+    if (excluded) return false;
+    return lowered.some((name) =>
+      product.namePatterns.some((pattern) => patternMatches(name, pattern))
+    );
+  });
+  return matches.length === 1 ? matches[0] : null;
+};
+
+/* ─── Dates and periods ─── */
+
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Local-time Date for a `YYYY-MM-DD` or full ISO string; null when bad. */
+export const parseBenefitDate = (value: string): Date | null => {
+  if (typeof value !== "string" || value.length === 0) return null;
+  if (DATE_ONLY_RE.test(value)) {
+    const [y, m, d] = value.split("-").map(Number);
+    const parsed = new Date(y, m - 1, d);
+    if (parsed.getMonth() !== m - 1 || parsed.getDate() !== d) return null;
+    return parsed;
+  }
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const pad2 = (value: number): string => String(value).padStart(2, "0");
+
+export const toDateKey = (date: Date): string =>
+  `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+
+const validMonth = (month: number | undefined): month is number =>
+  typeof month === "number" &&
+  Number.isInteger(month) &&
+  month >= 1 &&
+  month <= 12;
+
+export interface BenefitPeriod {
+  /** `<start YYYY-MM>/<length in months>`. */
+  key: string;
+  /** First day of the period, local midnight. */
+  start: Date;
+  /** First day AFTER the period (exclusive). */
+  end: Date;
+}
+
+const periodFromStart = (startAbsMonth: number, length: number): BenefitPeriod => {
+  const year = Math.floor(startAbsMonth / 12);
+  const month = startAbsMonth - year * 12;
+  return {
+    key: `${year}-${pad2(month + 1)}/${length}`,
+    start: new Date(year, month, 1),
+    end: new Date(year, month + length, 1),
+  };
+};
+
+/**
+ * The period of `benefit` that contains `date`. Calendar benefits count
+ * from January; card-year benefits count from the renewal month once it is
+ * known (and from January until then).
+ */
+export const benefitPeriodFor = (
+  benefit: Pick<CardBenefitDef, "cadence" | "basis">,
+  anniversaryMonth: number | undefined,
+  date: Date
+): BenefitPeriod => {
+  const length = CADENCE_MONTHS[benefit.cadence];
+  const offset =
+    benefit.basis === "cardYear" && validMonth(anniversaryMonth)
+      ? anniversaryMonth - 1
+      : 0;
+  const abs = date.getFullYear() * 12 + date.getMonth();
+  const startAbs = Math.floor((abs - offset) / length) * length + offset;
+  return periodFromStart(startAbs, length);
+};
+
+const previousPeriod = (period: BenefitPeriod): BenefitPeriod => {
+  const length = Number(period.key.split("/")[1]);
+  const startAbs = period.start.getFullYear() * 12 + period.start.getMonth();
+  return periodFromStart(startAbs - length, length);
+};
+
+const nextPeriod = (period: BenefitPeriod): BenefitPeriod => {
+  const length = Number(period.key.split("/")[1]);
+  const startAbs = period.start.getFullYear() * 12 + period.start.getMonth();
+  return periodFromStart(startAbs + length, length);
+};
+
+/** The allowance for one period, including a December top-up. */
+export const benefitPeriodAmount = (
+  benefit: Pick<CardBenefitDef, "amount" | "decemberExtra">,
+  period: BenefitPeriod
+): number => {
+  if (!benefit.decemberExtra) return benefit.amount;
+  const lastMonth = new Date(period.end.getFullYear(), period.end.getMonth() - 1, 1);
+  const containsDecember =
+    lastMonth.getMonth() === 11 &&
+    period.start.getTime() <= lastMonth.getTime();
+  return containsDecember
+    ? roundToCents(benefit.amount + benefit.decemberExtra)
+    : benefit.amount;
+};
+
+/** The card's own year containing `now` (calendar year if unknown). */
+export const cardYearWindow = (
+  anniversaryMonth: number | undefined,
+  now: Date
+): { start: Date; end: Date } =>
+  benefitPeriodFor({ cadence: "annual", basis: "cardYear" }, anniversaryMonth, now);
+
+/* ─── Usage → per-period totals ─── */
+
+interface PeriodBucket {
+  period: BenefitPeriod;
+  credits: { amount: number; time: number }[];
+  marked: boolean;
+}
+
+/**
+ * Raw (uncapped) usage of one benefit per period key, with early-period
+ * credits handed back to the previous period where they evidently belong
+ * (see CREDIT_SPILL_DAYS).
+ */
+const bucketUsage = (
+  card: TrackedCard,
+  benefit: CardBenefitDef,
+  usage: readonly BenefitUsage[]
+): Map<string, PeriodBucket> => {
+  const buckets = new Map<string, PeriodBucket>();
+  const bucketFor = (period: BenefitPeriod): PeriodBucket => {
+    const existing = buckets.get(period.key);
+    if (existing) return existing;
+    const created: PeriodBucket = { period, credits: [], marked: false };
+    buckets.set(period.key, created);
+    return created;
+  };
+
+  for (const record of usage) {
+    if (record.cardId !== card.id || record.benefitId !== benefit.id) continue;
+    const date = parseBenefitDate(record.date);
+    if (!date) continue;
+    const bucket = bucketFor(
+      benefitPeriodFor(benefit, card.anniversaryMonth, date)
+    );
+    if (record.source === "manual") bucket.marked = true;
+    bucket.credits.push({ amount: record.amount, time: date.getTime() });
+  }
+
+  const total = (bucket: PeriodBucket): number =>
+    bucket.credits.reduce((sum, credit) => sum + credit.amount, 0);
+
+  const ordered = Array.from(buckets.values()).sort(
+    (a, b) => a.period.start.getTime() - b.period.start.getTime()
+  );
+  for (const bucket of ordered) {
+    const allowance = benefitPeriodAmount(benefit, bucket.period);
+    if (allowance <= 0 || total(bucket) <= allowance) continue;
+    const spillBefore = bucket.period.start.getTime() + CREDIT_SPILL_DAYS * DAY_MS;
+    const prev = previousPeriod(bucket.period);
+    const prevAllowance = benefitPeriodAmount(benefit, prev);
+    const early = bucket.credits
+      .filter((credit) => credit.time < spillBefore)
+      .sort((a, b) => a.time - b.time);
+    for (const credit of early) {
+      if (total(bucket) <= allowance) break;
+      const prevBucket = bucketFor(prev);
+      if (total(prevBucket) >= prevAllowance) break;
+      bucket.credits.splice(bucket.credits.indexOf(credit), 1);
+      prevBucket.credits.push(credit);
+    }
+  }
+  return buckets;
+};
+
+/* ─── Summary ─── */
+
+export interface BenefitStatus {
+  benefit: CardBenefitDef;
+  period: BenefitPeriod;
+  /** This period's allowance (0 for a non-cash perk). */
+  amount: number;
+  /** Capped at the allowance. */
+  used: number;
+  remaining: number;
+  /** Fully used, or - for a perk - marked as used. */
+  done: boolean;
+  /** Whole days left in the period, today included. */
+  daysLeft: number;
+  /** A hand-made mark exists for this period (tapping again removes it). */
+  manualMarked: boolean;
+  /** Closed periods in a row, right before this one, with nothing used. */
+  missedStreak: number;
+  /** Dollars those missed periods were worth. */
+  missedStreakAmount: number;
+  /** Qualifying spending was seen this period but no credit posted. */
+  missedSpend: boolean;
+}
+
+export interface CardBenefitsSummary {
+  card: TrackedCard;
+  product: CardProductDef;
+  benefits: BenefitStatus[];
+  /** Start of the year the totals cover (card year when known). */
+  yearStart: Date;
+  yearEnd: Date;
+  /** Dollars used so far this year. */
+  captured: number;
+  /** Dollars the card offers over the whole year. */
+  available: number;
+  /** Dollars in closed periods this year that went unused. */
+  missed: number;
+  fee: number;
+  /** Days until the annual fee posts again; null when unknown. */
+  renewsInDays: number | null;
+  /** Fed by a linked account (credits are detected automatically). */
+  linked: boolean;
+}
+
+/** One line of the user's own spending, for the "missed spend" check. */
+export interface SpendLine {
+  /** `YYYY-MM-DD` or ISO. */
+  date: string;
+  description: string;
+}
+
+const startOfDay = (date: Date): Date =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+const daysBetween = (from: Date, to: Date): number =>
+  Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / DAY_MS);
+
+export const summarizeCard = (
+  card: TrackedCard,
+  usage: readonly BenefitUsage[],
+  spend: readonly SpendLine[],
+  now: Date,
+  product: CardProductDef | undefined = findCardProduct(card.productId)
+): CardBenefitsSummary | null => {
+  if (!product || card.removedAt) return null;
+
+  const trackedSince = parseBenefitDate(card.trackedSince) ?? now;
+  const year = cardYearWindow(card.anniversaryMonth, now);
+  const settleCutoff = startOfDay(now).getTime() - CREDIT_SETTLE_DAYS * DAY_MS;
+
+  let captured = 0;
+  let available = 0;
+  let missed = 0;
+
+  const benefits = product.benefits.map((benefit): BenefitStatus => {
+    const buckets = bucketUsage(card, benefit, usage);
+    const usedIn = (period: BenefitPeriod): number => {
+      const bucket = buckets.get(period.key);
+      if (!bucket) return 0;
+      const raw = bucket.credits.reduce((sum, c) => sum + c.amount, 0);
+      return roundToCents(
+        Math.min(Math.max(0, raw), benefitPeriodAmount(benefit, period))
+      );
+    };
+    /** Closed, and wholly inside the time we have data for. */
+    const countsAsMissable = (period: BenefitPeriod): boolean =>
+      benefit.tracking === "statementCredit" &&
+      period.end.getTime() <= now.getTime() &&
+      period.start.getTime() >= startOfDay(trackedSince).getTime();
+
+    const current = benefitPeriodFor(benefit, card.anniversaryMonth, now);
+    const amount = benefitPeriodAmount(benefit, current);
+    const currentBucket = buckets.get(current.key);
+    const used = usedIn(current);
+    const remaining = roundToCents(Math.max(0, amount - used));
+    const done =
+      amount > 0
+        ? remaining <= 0
+        : (currentBucket?.credits.length ?? 0) > 0;
+
+    // Year totals: every period that STARTS inside the card's year.
+    if (benefit.amount > 0) {
+      let period = benefitPeriodFor(benefit, card.anniversaryMonth, year.start);
+      if (period.start.getTime() < year.start.getTime()) {
+        period = nextPeriod(period);
+      }
+      while (period.start.getTime() < year.end.getTime()) {
+        const allowance = benefitPeriodAmount(benefit, period);
+        const periodUsed = usedIn(period);
+        available += allowance;
+        captured += periodUsed;
+        if (countsAsMissable(period)) missed += allowance - periodUsed;
+        period = nextPeriod(period);
+      }
+    }
+
+    let missedStreak = 0;
+    let missedStreakAmount = 0;
+    if (benefit.amount > 0) {
+      let period = previousPeriod(current);
+      while (countsAsMissable(period) && usedIn(period) === 0) {
+        missedStreak += 1;
+        missedStreakAmount += benefitPeriodAmount(benefit, period);
+        period = previousPeriod(period);
+      }
+    }
+
+    const missedSpend =
+      benefit.tracking === "statementCredit" &&
+      amount > 0 &&
+      used === 0 &&
+      spend.some((line) => {
+        if (!matchesAnyPattern(line.description, benefit.merchantPatterns)) {
+          return false;
+        }
+        const date = parseBenefitDate(line.date);
+        if (!date) return false;
+        const time = date.getTime();
+        return time >= current.start.getTime() && time <= settleCutoff;
+      });
+
+    return {
+      benefit,
+      period: current,
+      amount,
+      used,
+      remaining,
+      done,
+      daysLeft: Math.max(0, daysBetween(now, current.end)),
+      manualMarked: currentBucket?.marked ?? false,
+      missedStreak,
+      missedStreakAmount: roundToCents(missedStreakAmount),
+      missedSpend,
+    };
+  });
+
+  return {
+    card,
+    product,
+    benefits,
+    yearStart: year.start,
+    yearEnd: year.end,
+    captured: roundToCents(captured),
+    available: roundToCents(available),
+    missed: roundToCents(missed),
+    fee: product.annualFee,
+    renewsInDays: validMonth(card.anniversaryMonth)
+      ? Math.max(0, daysBetween(now, year.end))
+      : null,
+    linked: Boolean(card.accountKey),
+  };
+};
+
+export const summarizeCardBenefits = (
+  state: CardBenefitsState,
+  spend: readonly SpendLine[],
+  now: Date
+): CardBenefitsSummary[] =>
+  state.cards
+    .map((card) => summarizeCard(card, state.usage, spend, now))
+    .filter((summary): summary is CardBenefitsSummary => summary !== null);
+
+/* ─── Insights ─── */
+
+interface InsightBase {
+  cardId: string;
+  cardName: string;
+}
+
+export type CardInsight =
+  /** Spending at a qualifying merchant, but the credit never posted. */
+  | (InsightBase & {
+      kind: "missedSpend";
+      benefitId: string;
+      benefitName: string;
+      amount: number;
+      daysLeft: number;
+      enrollmentRequired: boolean;
+    })
+  /** Unused value whose period is about to close. */
+  | (InsightBase & {
+      kind: "expiring";
+      benefitId: string;
+      benefitName: string;
+      amount: number;
+      daysLeft: number;
+    })
+  /** The same credit left unused several periods running. */
+  | (InsightBase & {
+      kind: "streak";
+      benefitId: string;
+      benefitName: string;
+      periods: number;
+      lost: number;
+    })
+  /** The fee is coming up and the card has not paid for itself. */
+  | (InsightBase & {
+      kind: "renewal";
+      daysLeft: number;
+      captured: number;
+      fee: number;
+    })
+  /** The card has already returned more than its fee this year. */
+  | (InsightBase & { kind: "covered"; captured: number; fee: number });
+
+const INSIGHT_ORDER: Record<CardInsight["kind"], number> = {
+  missedSpend: 0,
+  expiring: 1,
+  renewal: 2,
+  streak: 3,
+  covered: 4,
+};
+
+/**
+ * The advice list, most urgent first. One line per benefit at most: a
+ * benefit with missed spending is not also listed as expiring.
+ */
+export const buildCardInsights = (
+  summaries: readonly CardBenefitsSummary[]
+): CardInsight[] => {
+  const insights: CardInsight[] = [];
+
+  for (const summary of summaries) {
+    const base: InsightBase = {
+      cardId: summary.card.id,
+      cardName: summary.product.name,
+    };
+
+    for (const status of summary.benefits) {
+      if (status.amount <= 0 || status.remaining <= 0) continue;
+      const named = {
+        ...base,
+        benefitId: status.benefit.id,
+        benefitName: status.benefit.name,
+      };
+      const window =
+        status.benefit.cadence === "monthly"
+          ? EXPIRING_DAYS_MONTHLY
+          : EXPIRING_DAYS_LONGER;
+
+      if (status.missedSpend) {
+        insights.push({
+          ...named,
+          kind: "missedSpend",
+          amount: status.remaining,
+          daysLeft: status.daysLeft,
+          enrollmentRequired: Boolean(status.benefit.enrollmentRequired),
+        });
+      } else if (status.daysLeft <= window) {
+        insights.push({
+          ...named,
+          kind: "expiring",
+          amount: status.remaining,
+          daysLeft: status.daysLeft,
+        });
+      } else if (status.missedStreak >= MISSED_STREAK_MIN) {
+        insights.push({
+          ...named,
+          kind: "streak",
+          periods: status.missedStreak,
+          lost: status.missedStreakAmount,
+        });
+      }
+    }
+
+    if (summary.fee > 0 && summary.available > 0) {
+      if (summary.captured >= summary.fee) {
+        insights.push({
+          ...base,
+          kind: "covered",
+          captured: summary.captured,
+          fee: summary.fee,
+        });
+      } else if (
+        summary.renewsInDays !== null &&
+        summary.renewsInDays <= RENEWAL_NOTICE_DAYS
+      ) {
+        insights.push({
+          ...base,
+          kind: "renewal",
+          daysLeft: summary.renewsInDays,
+          captured: summary.captured,
+          fee: summary.fee,
+        });
+      }
+    }
+  }
+
+  const urgency = (insight: CardInsight): number => {
+    switch (insight.kind) {
+      case "missedSpend":
+      case "expiring":
+      case "renewal":
+        return insight.daysLeft;
+      case "streak":
+        return -insight.lost;
+      case "covered":
+        return 0;
+    }
+  };
+
+  return insights
+    .sort(
+      (a, b) =>
+        INSIGHT_ORDER[a.kind] - INSIGHT_ORDER[b.kind] ||
+        urgency(a) - urgency(b) ||
+        a.cardName.localeCompare(b.cardName)
+    )
+    .slice(0, MAX_INSIGHTS);
+};
+
+/** Dollars still usable right now across every card (current periods). */
+export const totalRemainingNow = (
+  summaries: readonly CardBenefitsSummary[]
+): number =>
+  roundToCents(
+    summaries.reduce(
+      (sum, summary) =>
+        sum + summary.benefits.reduce((inner, s) => inner + s.remaining, 0),
+      0
+    )
+  );
+
+/* ─── Bank sync ─── */
+
+/** A linked provider account, as the sync shell describes it. */
+export interface BenefitAccountRef {
+  /** `<connectionId>:<externalAccountId>`. */
+  accountKey: string;
+  externalAccountId: string;
+  /** Provider account name first, then the linked debt's name if any. */
+  names: readonly string[];
+}
+
+/** The slice of a fetched bank transaction this module reads. */
+export interface BenefitTransaction {
+  externalAccountId: string;
+  postedAt: string;
+  /** Signed: negative = a charge on the card, positive = a credit. */
+  amount: number;
+  description: string;
+  pending: boolean;
+  /** The transaction's stable identity key (ingest.identityKeyFor). */
+  key: string;
+}
+
+const ANNUAL_FEE_PATTERNS = ["annual membership fee", "annual fee"] as const;
+
+export const autoCardId = (accountKey: string): string => `auto:${accountKey}`;
+
+/**
+ * One sync pass over one connection's fetched data. Pure: returns the next
+ * state and whether anything changed (so the shell writes only then).
+ *
+ *  - A linked account that reads as exactly one catalog card, and has no
+ *    card yet (a removed one counts), starts being tracked.
+ *  - Each POSTED credit on a tracked account that matches a benefit's
+ *    credit patterns is recorded once, keyed by the transaction identity.
+ *    Pending rows are skipped: their id can change when they post.
+ *  - A charge that reads as the annual fee sets the renewal month unless
+ *    the user set one by hand.
+ *  - `trackedSince` moves back to the oldest transaction fetched for the
+ *    account: a fetch returns everything since its start date, so that is
+ *    how far back "no credit posted" is actually known.
+ */
+export const planCardBenefitsSync = (input: {
+  state: CardBenefitsState;
+  accounts: readonly BenefitAccountRef[];
+  transactions: readonly BenefitTransaction[];
+  nowISO: string;
+}): { state: CardBenefitsState; changed: boolean } => {
+  const now = parseBenefitDate(input.nowISO);
+  if (!now) return { state: input.state, changed: false };
+  const today = toDateKey(now);
+  let changed = false;
+
+  const earliestByAccount = new Map<string, string>();
+  for (const tx of input.transactions) {
+    const date = parseBenefitDate(tx.postedAt);
+    if (!date || date.getTime() > now.getTime()) continue;
+    const key = toDateKey(date);
+    const current = earliestByAccount.get(tx.externalAccountId);
+    if (!current || key < current) earliestByAccount.set(tx.externalAccountId, key);
+  }
+
+  const cards = input.state.cards.map((card) => ({ ...card }));
+
+  for (const account of input.accounts) {
+    if (cards.some((card) => card.accountKey === account.accountKey)) continue;
+    const product = detectCardProduct(account.names);
+    if (!product) continue;
+    cards.push({
+      id: autoCardId(account.accountKey),
+      productId: product.id,
+      accountKey: account.accountKey,
+      label: account.names[0],
+      source: "auto",
+      trackedSince: earliestByAccount.get(account.externalAccountId) ?? today,
+      createdAt: input.nowISO,
+      updatedAt: input.nowISO,
+    });
+    changed = true;
+  }
+
+  const cardByExternalId = new Map<string, TrackedCard>();
+  for (const account of input.accounts) {
+    const card = cards.find(
+      (c) => c.accountKey === account.accountKey && !c.removedAt
+    );
+    if (card) cardByExternalId.set(account.externalAccountId, card);
+  }
+
+  for (const [externalId, card] of cardByExternalId) {
+    const earliest = earliestByAccount.get(externalId);
+    if (earliest && earliest < card.trackedSince) {
+      card.trackedSince = earliest;
+      card.updatedAt = input.nowISO;
+      changed = true;
+    }
+  }
+
+  const knownUsage = new Set(input.state.usage.map((record) => record.id));
+  const added: BenefitUsage[] = [];
+
+  for (const tx of input.transactions) {
+    if (tx.pending) continue;
+    const card = cardByExternalId.get(tx.externalAccountId);
+    if (!card) continue;
+    const product = findCardProduct(card.productId);
+    if (!product) continue;
+    const date = parseBenefitDate(tx.postedAt);
+    if (!date) continue;
+
+    if (tx.amount < 0) {
+      if (
+        card.anniversarySource !== "manual" &&
+        matchesAnyPattern(tx.description, ANNUAL_FEE_PATTERNS) &&
+        Math.abs(tx.amount) >= product.annualFee * 0.5 &&
+        card.anniversaryMonth !== date.getMonth() + 1
+      ) {
+        card.anniversaryMonth = date.getMonth() + 1;
+        card.anniversarySource = "auto";
+        card.updatedAt = input.nowISO;
+        changed = true;
+      }
+      continue;
+    }
+
+    if (!(tx.amount > 0) || knownUsage.has(tx.key)) continue;
+    const benefit = product.benefits.find(
+      (candidate) =>
+        candidate.tracking === "statementCredit" &&
+        matchesAnyPattern(tx.description, candidate.creditPatterns)
+    );
+    if (!benefit) continue;
+    knownUsage.add(tx.key);
+    added.push({
+      id: tx.key,
+      cardId: card.id,
+      benefitId: benefit.id,
+      amount: roundToCents(tx.amount),
+      date: toDateKey(date),
+      source: "credit",
+    });
+  }
+
+  const cutoff = toDateKey(
+    new Date(startOfDay(now).getTime() - USAGE_RETENTION_DAYS * DAY_MS)
+  );
+  const kept = input.state.usage.filter((record) => record.date >= cutoff);
+  if (added.length > 0 || kept.length !== input.state.usage.length) {
+    changed = true;
+  }
+
+  return changed
+    ? { state: { cards, usage: [...kept, ...added] }, changed: true }
+    : { state: input.state, changed: false };
+};
+
+/* ─── User edits (pure) ─── */
+
+/** Add a card the user picked by hand. Replaces a removed twin. */
+export const addTrackedCard = (
+  state: CardBenefitsState,
+  input: {
+    id: string;
+    productId: string;
+    accountKey?: string;
+    label?: string;
+    nowISO: string;
+  }
+): CardBenefitsState => {
+  const now = parseBenefitDate(input.nowISO) ?? new Date();
+  const card: TrackedCard = {
+    id: input.accountKey ? autoCardId(input.accountKey) : input.id,
+    productId: input.productId,
+    accountKey: input.accountKey,
+    label: input.label,
+    source: "manual",
+    trackedSince: toDateKey(now),
+    createdAt: input.nowISO,
+    updatedAt: input.nowISO,
+  };
+  return {
+    cards: [...state.cards.filter((c) => c.id !== card.id), card],
+    usage: state.usage.filter((record) => record.cardId !== card.id),
+  };
+};
+
+/**
+ * Stop tracking a card and forget its usage. A card with a linked account
+ * leaves a `removedAt` marker so the next sync does not add it back.
+ */
+export const removeTrackedCard = (
+  state: CardBenefitsState,
+  cardId: string,
+  nowISO: string
+): CardBenefitsState => ({
+  cards: state.cards.flatMap((card) => {
+    if (card.id !== cardId) return [card];
+    return card.accountKey
+      ? [{ ...card, removedAt: nowISO, updatedAt: nowISO }]
+      : [];
+  }),
+  usage: state.usage.filter((record) => record.cardId !== cardId),
+});
+
+/**
+ * A bank connection was removed: its cards stay (with their history) but
+ * stop claiming a linked account, so they read as hand-tracked. Returns
+ * the same object when nothing pointed at the connection.
+ */
+export const unlinkCardsForConnection = (
+  state: CardBenefitsState,
+  connectionId: string,
+  nowISO: string
+): CardBenefitsState => {
+  const prefix = `${connectionId}:`;
+  if (!state.cards.some((card) => card.accountKey?.startsWith(prefix))) {
+    return state;
+  }
+  return {
+    ...state,
+    cards: state.cards.flatMap((card) => {
+      if (!card.accountKey?.startsWith(prefix)) return [card];
+      // A removal marker only exists to block re-detection of that account.
+      if (card.removedAt) return [];
+      return [{ ...card, accountKey: undefined, updatedAt: nowISO }];
+    }),
+  };
+};
+
+/** Set (or clear, with undefined) the month the annual fee posts. */
+export const setCardAnniversaryMonth = (
+  state: CardBenefitsState,
+  cardId: string,
+  month: number | undefined,
+  nowISO: string
+): CardBenefitsState => ({
+  ...state,
+  cards: state.cards.map((card) =>
+    card.id === cardId
+      ? {
+          ...card,
+          anniversaryMonth: validMonth(month) ? month : undefined,
+          anniversarySource: validMonth(month) ? "manual" : undefined,
+          updatedAt: nowISO,
+        }
+      : card
+  ),
+});
+
+export const manualUsageId = (
+  cardId: string,
+  benefitId: string,
+  periodKey: string
+): string => `manual:${cardId}:${benefitId}:${periodKey}`;
+
+/**
+ * Tap on a benefit: mark what is left of this period as used, or take a
+ * previous hand-made mark back. Detected credits are never removed here.
+ */
+export const toggleManualUsage = (
+  state: CardBenefitsState,
+  status: BenefitStatus,
+  cardId: string,
+  now: Date
+): CardBenefitsState => {
+  const id = manualUsageId(cardId, status.benefit.id, status.period.key);
+  if (state.usage.some((record) => record.id === id)) {
+    return {
+      ...state,
+      usage: state.usage.filter((record) => record.id !== id),
+    };
+  }
+  if (status.done) return state;
+  return {
+    ...state,
+    usage: [
+      ...state.usage,
+      {
+        id,
+        cardId,
+        benefitId: status.benefit.id,
+        amount: status.remaining,
+        date: toDateKey(now),
+        source: "manual",
+      },
+    ],
+  };
+};

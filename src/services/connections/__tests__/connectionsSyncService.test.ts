@@ -91,6 +91,12 @@ jest.mock("../../../storage/debtStorage", () => ({
 jest.mock("../../../notifications/cardKeepAliveReminders", () => ({
   rescheduleCardKeepAliveReminders: jest.fn(),
 }));
+// Card Benefits tracking is a best-effort side pass with its own pure tests
+// (utils/__tests__/cardBenefits.test.ts); here it only must not touch the
+// real encrypted store.
+jest.mock("../../../storage/cardBenefitsStorage", () => ({
+  updateCardBenefitsState: jest.fn(async () => ({ cards: [], usage: [] })),
+}));
 jest.mock("../simplefinClient", () => ({ fetchSimplefinAccounts: jest.fn() }));
 jest.mock("../tellerClient", () => ({ fetchTellerData: jest.fn() }));
 jest.mock("../reviewInboxService", () => ({

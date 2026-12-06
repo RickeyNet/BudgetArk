@@ -656,6 +656,8 @@ const RESET_KEYS = [
   "@budgetark_category_bucket_overrides",
   "@budgetark_debt_due_dismissals",
   "@budgetark_card_keepalive_dismissals",
+  // Card Benefits tracker (tracked cards + the credits seen on them).
+  "@budgetark_card_benefits",
   // Unlocked badges + the stats that drive them (streaks, export count,
   // review opens). Without these a fresh anonymous account inherits the
   // previous user's achievements after "Reset All Data."

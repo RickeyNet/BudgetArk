@@ -65,7 +65,9 @@ import { planDebtBalanceUpdates } from "./debtBalances";
 import { rescheduleCardKeepAliveReminders } from "../../notifications/cardKeepAliveReminders";
 import { fetchSimplefinAccounts } from "./simplefinClient";
 import { fetchTellerData } from "./tellerClient";
-import { planIngest, planStalePending } from "./ingest";
+import { identityKeyFor, planIngest, planStalePending } from "./ingest";
+import { updateCardBenefitsState } from "../../storage/cardBenefitsStorage";
+import { planCardBenefitsSync } from "../../utils/cardBenefits";
 import {
   applyEntryAmountCorrections,
   autoApproveInboxByRules,
@@ -215,6 +217,60 @@ const applyDebtLinks = async (
   } catch (error) {
     if (__DEV__) console.error("Debt-linked account update failed:", error);
     return 0;
+  }
+};
+
+/**
+ * Card Benefits tracker: recognise catalog cards among this connection's
+ * linked accounts and record the statement credits the issuer posted (see
+ * utils/cardBenefits planCardBenefitsSync). Runs off the RAW fetched
+ * transactions on purpose, like the keep-alive stamps above - a credit
+ * counts whether or not the user imports transactions from that account,
+ * and whether or not the row was ever approved in the Review Inbox.
+ * Best-effort: must never fail the sync pass.
+ */
+const applyCardBenefits = async (
+  connection: BankConnection,
+  links: ExternalAccountLink[],
+  transactions: readonly NormalizedTransaction[],
+  nowMs: number,
+): Promise<void> => {
+  if (links.length === 0) return;
+  try {
+    const debts = links.some((l) => l.debtId) ? ((await getDebts()) ?? []) : [];
+    const accounts = links.map((link) => {
+      const debt = link.debtId
+        ? debts.find((d) => d.id === link.debtId && !d.deletedAt)
+        : undefined;
+      return {
+        accountKey: `${connection.id}:${link.externalAccountId}`,
+        externalAccountId: link.externalAccountId,
+        names: debt ? [link.externalName, debt.name] : [link.externalName],
+      };
+    });
+    const nowISO = new Date(nowMs).toISOString();
+    await updateCardBenefitsState(
+      (state) =>
+        planCardBenefitsSync({
+          state,
+          accounts,
+          transactions: transactions.map((tx) => ({
+            externalAccountId: tx.externalAccountId,
+            postedAt: tx.postedAt,
+            amount: tx.amount,
+            description: tx.description,
+            pending: tx.pending,
+            key: identityKeyFor(
+              connection.provider,
+              tx.externalAccountId,
+              tx.providerTxId,
+            ),
+          })),
+          nowISO,
+        }).state,
+    );
+  } catch (error) {
+    if (__DEV__) console.error("Card benefits update failed:", error);
   }
 };
 
@@ -586,6 +642,8 @@ const syncOneConnection = async (
       result.transactions,
       opts.nowMs,
     ));
+
+  await applyCardBenefits(connection, links, result.transactions, opts.nowMs);
 
   if (ingestFailed) {
     const errorMessage = t("helpers.misc.connections.syncFailed");

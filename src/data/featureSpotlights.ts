@@ -125,6 +125,26 @@ export type FeatureSpotlight = {
 
 export const FEATURE_SPOTLIGHTS: readonly FeatureSpotlight[] = [
   {
+    // Card Benefits tracker on the Debts tab: statement credits detected
+    // from the bank sync, measured against each card's annual fee.
+    // Pure JS - debuts via OTA, no runtime requirement.
+    id: "card-benefits",
+    sinceVersion: "1.11.4",
+    icon: "💳",
+    get title() {
+      return t("data.spotlights.card-benefits.title");
+    },
+    get blurb() {
+      return t("data.spotlights.card-benefits.blurb");
+    },
+    cta: {
+      get label() {
+        return t("data.spotlights.card-benefits.cta");
+      },
+      kind: "debt-tracker",
+    },
+  },
+  {
     // The yearly report moved from a Bridge card into the Budget tab's
     // Insights sheet (Month / Year switch) and gained category breakdowns.
     // Pure JS - debuts via OTA, no runtime requirement.

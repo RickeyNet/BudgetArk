@@ -81,6 +81,9 @@ import { minimumDuePaymentId } from "../utils/debtPaymentDedupe";
 import DebtDueReminderBanner from "../components/DebtDueReminderBanner";
 import DebtDuePaymentPromptModal from "../components/DebtDuePaymentPromptModal";
 import CardKeepAliveBanner from "../components/CardKeepAliveBanner";
+import CardBenefitsCard from "../components/CardBenefitsCard";
+import CardBenefitsModal from "../components/CardBenefitsModal";
+import { useCardBenefits } from "../hooks/useCardBenefits";
 import {
   dismissCardKeepAliveForMonth,
   getCardKeepAliveDismissals,
@@ -233,6 +236,7 @@ const DebtTrackerScreen: React.FC = () => {
   const [ownerFilter, setOwnerFilter] = useState<DebtOwnerFilter>("all");
   const [milestonePlan, setMilestonePlan] = useState<DebtMilestonePlan | null>(null);
   const [showMilestonesModal, setShowMilestonesModal] = useState(false);
+  const [showBenefitsModal, setShowBenefitsModal] = useState(false);
   const [savingsReserve, setSavingsReserve] = useState(0);
   // Live asset accounts, for the EF-designated-accounts resolution: when any
   // savings account is flagged as the emergency fund, Keel/Deck progress
@@ -298,6 +302,9 @@ const DebtTrackerScreen: React.FC = () => {
   /** Budget entries are loaded for milestone math anyway; kept in state so
    * the global search sheet can search them from this tab too. */
   const [entriesForSearch, setEntriesForSearch] = useState<BudgetEntry[]>([]);
+  // Card Benefits tracker: re-read whenever this tab reloads (focus, a
+  // finished bank sync) - countdownNow is restamped on every load.
+  const cardBenefits = useCardBenefits(entriesForSearch, countdownNow);
   const [dueDismissals, setDueDismissals] = useState<DebtDueDismissals>({});
   const [duePromptDebt, setDuePromptDebt] = useState<Debt | null>(null);
   const [keepAliveDismissals, setKeepAliveDismissals] =
@@ -1587,6 +1594,12 @@ const DebtTrackerScreen: React.FC = () => {
         onDismiss={handleKeepAliveDismiss}
       />
 
+      <CardBenefitsCard
+        style={{ marginBottom: tokens.gap }}
+        view={cardBenefits}
+        onOpen={() => setShowBenefitsModal(true)}
+      />
+
       {/* Section header - just title + sort hint */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{t("debts.screen.sections.debts")}</Text>
@@ -1717,6 +1730,12 @@ const DebtTrackerScreen: React.FC = () => {
         }}
         debts={debts}
         onPaymentsChanged={handlePaymentsChanged}
+      />
+
+      <CardBenefitsModal
+        visible={showBenefitsModal}
+        onClose={() => setShowBenefitsModal(false)}
+        view={cardBenefits}
       />
 
       {showSearch && searchNow !== null && (

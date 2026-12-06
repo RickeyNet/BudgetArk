@@ -10,6 +10,19 @@
  */
 
 export const dataSpotlights = {
+  "card-benefits": {
+    title: "Get every credit your card owes you",
+    blurb: "Premium cards with big annual fees come with credits that are easy to let slip. Card benefits on the Debts tab spots those credits from your bank sync, shows what is still waiting to be used right now, and tells you what is about to expire, what you keep missing and whether the card is worth its fee.",
+    cta: "Open the Debts tab",
+    guide: {
+      where: "Debts tab → Card benefits",
+      step1: "Open the Debts tab and tap Card benefits. A card on a linked bank account is added by itself when its name is recognised.",
+      step2: "If your card is not recognised, tap it under Add a card and pick the bank account it belongs to.",
+      step3: "Read What to do next first: credits about to expire, credits you keep missing, and purchases that should have earned a credit.",
+      step4: "Under each card, see how much it has given back against its annual fee, and every benefit with the amount left and the days remaining.",
+      step5: "Statement credits fill in on each bank sync. For in-app credits and perks, tap the benefit when you use it; tap again to undo.",
+    },
+  },
   "yearly-insights": {
     title: "Your whole year, inside Insights",
     blurb: "Insights on the Budget tab now has a Month / Year switch, so your year in review sits right beside your monthly trends. In Year, tap any category to see what it is made of: when the money went month by month, how it compares with last year, and every subscription and store by name.",

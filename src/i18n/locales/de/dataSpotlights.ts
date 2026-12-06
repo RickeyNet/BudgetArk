@@ -14,6 +14,19 @@ import type { Localized } from "../types";
 import type { dataSpotlights as en } from "../en/dataSpotlights";
 
 export const dataSpotlights: Localized<typeof en> = {
+  "card-benefits": {
+    title: "Hol dir jedes Guthaben, das dir deine Karte schuldet",
+    blurb: "Premium-Karten mit hoher Jahresgebühr bringen Guthaben mit, die leicht verfallen. Kartenvorteile im Schulden-Tab erkennt diese Gutschriften bei der Banksynchronisierung, zeigt, was jetzt noch offen ist, und sagt dir, was bald verfällt, was du immer wieder verpasst und ob die Karte ihre Gebühr wert ist.",
+    cta: "Schulden-Tab öffnen",
+    guide: {
+      where: "Schulden-Tab → Kartenvorteile",
+      step1: "Öffne den Schulden-Tab und tippe auf Kartenvorteile. Eine Karte auf einem verbundenen Bankkonto wird von selbst hinzugefügt, wenn ihr Name erkannt wird.",
+      step2: "Wird deine Karte nicht erkannt, tippe unter Karte hinzufügen auf sie und wähle das Bankkonto, zu dem sie gehört.",
+      step3: "Lies zuerst „Was du jetzt tun kannst“: Guthaben, die bald verfallen, Guthaben, die du wiederholt verpasst, und Einkäufe, für die eine Gutschrift fällig gewesen wäre.",
+      step4: "Unter jeder Karte siehst du, wie viel sie dir im Verhältnis zur Jahresgebühr zurückgegeben hat, und jeden Vorteil mit dem Restbetrag und den verbleibenden Tagen.",
+      step5: "Gutschriften auf der Abrechnung werden bei jeder Banksynchronisierung eingetragen. Guthaben in Apps und sonstige Vorteile tippst du an, wenn du sie nutzt; erneutes Tippen nimmt es zurück.",
+    },
+  },
   "yearly-insights": {
     title: "Dein ganzes Jahr, direkt in den Einblicken",
     blurb: "Die Einblicke im Budget-Tab haben jetzt einen Schalter Monat / Jahr, sodass dein Jahresrückblick direkt neben deinen Monatstrends liegt. Tippe unter Jahr auf eine Kategorie, um zu sehen, woraus sie besteht: wann das Geld Monat für Monat floss, wie es im Vergleich zum Vorjahr aussieht und jedes Abo und jedes Geschäft mit Namen.",

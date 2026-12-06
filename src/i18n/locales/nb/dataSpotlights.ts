@@ -13,6 +13,19 @@ import type { Localized } from "../types";
 import type { dataSpotlights as en } from "../en/dataSpotlights";
 
 export const dataSpotlights: Localized<typeof en> = {
+  "card-benefits": {
+    title: "Få hver kreditt kortet ditt skylder deg",
+    blurb: "Premiumkort med høy årsavgift kommer med kreditter som er lette å la gå tapt. Kortfordeler på Gjeld-fanen oppdager kredittene fra banksynkroniseringen, viser hva som står igjen akkurat nå, og forteller deg hva som snart utløper, hva du stadig går glipp av, og om kortet er verdt avgiften.",
+    cta: "Åpne Gjeld-fanen",
+    guide: {
+      where: "Gjeld-fanen → Kortfordeler",
+      step1: "Åpne Gjeld-fanen og trykk på Kortfordeler. Et kort på en tilkoblet bankkonto legges til av seg selv når navnet gjenkjennes.",
+      step2: "Hvis kortet ditt ikke gjenkjennes, trykker du på det under Legg til et kort og velger bankkontoen det hører til.",
+      step3: "Les «Hva du bør gjøre nå» først: kreditter som snart utløper, kreditter du stadig går glipp av, og kjøp som burde ha gitt en kreditt.",
+      step4: "Under hvert kort ser du hvor mye det har gitt tilbake i forhold til årsavgiften, og hver fordel med beløpet som står igjen og dagene som er igjen.",
+      step5: "Kreditter på kontoutskriften fylles inn ved hver banksynkronisering. Kreditter i apper og andre fordeler trykker du på når du bruker dem; trykk igjen for å angre.",
+    },
+  },
   "yearly-insights": {
     title: "Hele året ditt, rett i Innsikt",
     blurb: "Innsikt i Budsjett-fanen har nå en bryter for Måned / År, så årsoversikten ligger rett ved siden av månedstrendene dine. Under År kan du trykke på en kategori for å se hva den består av: når pengene gikk måned for måned, hvordan det ser ut mot fjoråret, og hvert abonnement og hver butikk ved navn.",

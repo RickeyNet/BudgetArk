@@ -13,6 +13,19 @@ import type { Localized } from "../types";
 import type { dataSpotlights as en } from "../en/dataSpotlights";
 
 export const dataSpotlights: Localized<typeof en> = {
+  "card-benefits": {
+    title: "Få varje kredit som ditt kort är skyldigt dig",
+    blurb: "Premiumkort med hög årsavgift har krediter som är lätta att missa. Kortförmåner på fliken Skulder upptäcker krediterna från banksynkroniseringen, visar vad som finns kvar just nu och berättar vad som snart går ut, vad du ofta missar och om kortet är värt sin avgift.",
+    cta: "Öppna fliken Skulder",
+    guide: {
+      where: "Fliken Skulder → Kortförmåner",
+      step1: "Öppna fliken Skulder och tryck på Kortförmåner. Ett kort på ett kopplat bankkonto läggs till av sig självt när namnet känns igen.",
+      step2: "Om ditt kort inte känns igen trycker du på det under Lägg till ett kort och väljer bankkontot det hör till.",
+      step3: "Läs ”Vad du bör göra nu” först: krediter som snart går ut, krediter du ofta missar och köp som borde ha gett en kredit.",
+      step4: "Under varje kort ser du hur mycket det har gett tillbaka jämfört med årsavgiften, och varje förmån med beloppet som är kvar och dagarna som återstår.",
+      step5: "Krediter på kontoutdraget fylls i vid varje banksynkronisering. Krediter i appar och andra förmåner trycker du på när du använder dem; tryck igen för att ångra.",
+    },
+  },
   "yearly-insights": {
     title: "Hela ditt år, direkt i Insikter",
     blurb: "Insikter på fliken Budget har nu en växel för Månad / År, så din årsöversikt ligger precis bredvid dina månadstrender. Under År kan du trycka på en kategori för att se vad den består av: när pengarna gick månad för månad, hur det ser ut mot förra året, och varje abonnemang och butik vid namn.",
