@@ -65,10 +65,13 @@ export const debtsBenefits: Localized<typeof en> = {
     valueSet: "Verdt {{amount}} for deg · Endre",
     valuePlaceholder: "Verdi for deg",
     valueHint: "Teller med i om kortet lønner seg når du merker det som brukt. Skriv 0 for å fjerne verdien.",
+    unconfirmed: "Ikke sett på kontoutskriften for dette kortet ennå, så den regnes aldri som tapt. Har du brukt den, trykk for å merke den.",
     markA11y: "Merk {{benefit}} som brukt",
     unmarkA11y: "Angre merkingen av {{benefit}} som brukt",
   },
   dash: {
+    showDetails: "Vis detaljer",
+    hideDetails: "Skjul detaljer",
     toUse: "KAN BRUKES NÅ",
     toUseSub: "På tvers av {{count}} kort, før disse kredittene nullstilles",
     allUsedSub: "Alle gjeldende kreditter er brukt",
@@ -124,7 +127,7 @@ export const debtsBenefits: Localized<typeof en> = {
     },
     body: {
       clear: "Ingenting er utestående med rente, så dette kortet koster ingen renter.",
-      noneRecorded: "Ingen renter er registrert i år. Dagens saldo ville kostet omtrent {{estimate}} i måneden.",
+      noneRecorded: "Ingen renter er registrert i år. Dagens saldo ville kostet omtrent {{estimate}} i måneden. Viser kontoutskriften renter, legg dem inn nedenfor.",
       paying: "{{year}} i renter så langt i år.",
       payingEst: "{{year}} i renter så langt i år. Dagens saldo koster omtrent {{estimate}} i måneden (anslag).",
       underwater: "En måned med renter er omtrent {{estimate}}, som minstebeløpet på {{minimum}} ikke dekker, så saldoen vokser selv om du betaler.",

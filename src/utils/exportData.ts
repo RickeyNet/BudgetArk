@@ -15,6 +15,8 @@
  * such ceiling (the spreadsheet export never had this problem).
  */
 
+import { getCardBenefitsState } from "../storage/cardBenefitsStorage";
+import { cardInsightsForBackup } from "./cardInsightsBackup";
 import { Platform } from "react-native";
 import { File as ExpoFile, Paths } from "expo-file-system";
 import { encryptExportEnvelopeV3 } from "./exportEncryption";
@@ -98,6 +100,7 @@ export const buildExportMessage = async (password?: string): Promise<string> => 
     debtDueDismissals,
     cardKeepAliveDismissals,
     learningProgress,
+    cardBenefitsState,
   ] = await Promise.all([
     // Tombstoned records are intentionally included so a `replace`-mode
     // restore on this device, or another paired device, doesn't accidentally
@@ -151,6 +154,10 @@ export const buildExportMessage = async (password?: string): Promise<string> => 
     // other data, so a device migration silently reset the learning hub.
     // Still deliberately NOT partner-synced (see learningProgressStorage).
     getLearningProgress(),
+    // Card insights: typed interest, perk values and hand-described cards
+    // cannot be rebuilt from a bank sync. Reduced below to a backup shape
+    // with every bank-connection pointer stripped.
+    getCardBenefitsState(),
   ]);
 
   // Bank-connection data (connections, credentials/secrets, account links,
@@ -195,6 +202,9 @@ export const buildExportMessage = async (password?: string): Promise<string> => 
     debtDueDismissals,
     cardKeepAliveDismissals,
     learningProgress,
+    // Undefined (key omitted) when nothing is tracked. Never carries an
+    // account link - see cardInsightsForBackup and the export test.
+    cardInsights: cardInsightsForBackup(cardBenefitsState) ?? undefined,
   };
 
   // Compact, not pretty-printed: indentation tripled the file size, and

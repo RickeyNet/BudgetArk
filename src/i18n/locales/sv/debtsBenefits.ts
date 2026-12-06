@@ -65,10 +65,13 @@ export const debtsBenefits: Localized<typeof en> = {
     valueSet: "Värt {{amount}} för dig · Ändra",
     valuePlaceholder: "Värde för dig",
     valueHint: "Räknas in i om kortet lönar sig när du markerar det som använt. Skriv 0 för att ta bort värdet.",
+    unconfirmed: "Har inte setts på kortets kontoutdrag ännu, så den räknas aldrig som missad. Har du använt den, tryck för att markera den.",
     markA11y: "Markera {{benefit}} som använd",
     unmarkA11y: "Ångra markeringen av {{benefit}} som använd",
   },
   dash: {
+    showDetails: "Visa detaljer",
+    hideDetails: "Dölj detaljer",
     toUse: "ATT ANVÄNDA NU",
     toUseSub: "Över {{count}} kort, innan krediterna nollställs",
     allUsedSub: "Alla aktuella krediter är använda",
@@ -124,7 +127,7 @@ export const debtsBenefits: Localized<typeof en> = {
     },
     body: {
       clear: "Inget är utestående med ränta, så kortet kostar ingen ränta.",
-      noneRecorded: "Ingen ränta har registrerats i år. Dagens saldo skulle kosta ungefär {{estimate}} i månaden.",
+      noneRecorded: "Ingen ränta har registrerats i år. Dagens saldo skulle kosta ungefär {{estimate}} i månaden. Om kontoutdraget visar ränta lägger du till den nedan.",
       paying: "{{year}} i ränta hittills i år.",
       payingEst: "{{year}} i ränta hittills i år. Dagens saldo kostar ungefär {{estimate}} i månaden (uppskattning).",
       underwater: "En månads ränta är ungefär {{estimate}}, vilket ditt minimibelopp på {{minimum}} inte täcker, så saldot växer även när du betalar.",

@@ -219,6 +219,27 @@ jest.mock("../../storage/cardKeepAliveDismissalStorage", () => ({
     "debt-1:2026-07": "2026-07-19T00:00:00.000Z",
   })),
 }));
+jest.mock("../../storage/cardBenefitsStorage", () => ({
+  getCardBenefitsState: jest.fn(async () => ({
+    cards: [
+      {
+        id: "debt:debt-1",
+        productId: "amex-gold",
+        debtId: "debt-1",
+        accountKey: "conn-1:acct-1",
+        label: "Gold ...1234",
+        source: "manual",
+        trackedSince: "2026-01-01",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    ],
+    usage: [],
+    interest: [
+      { id: "manual:debt-1:2026-06", debtId: "debt-1", date: "2026-06-01", amount: 12, source: "manual" },
+    ],
+  })),
+}));
 jest.mock("../../storage/learningProgressStorage", () => ({
   getLearningProgress: jest.fn(async () => ({
     completedLessons: { "ch1-l1-what-is-budget": "2026-04-01T00:00:00.000Z" },
@@ -466,6 +487,15 @@ describe("buildExportMessage - plain JSON", () => {
     expect(payload.cardKeepAliveDismissals).toEqual({
       "debt-1:2026-07": "2026-07-19T00:00:00.000Z",
     });
+  });
+
+  it("exports card insights without any bank-connection pointer", async () => {
+    const payload = JSON.parse(await buildExportMessage());
+    expect(payload.cardInsights.cards).toHaveLength(1);
+    expect(payload.cardInsights.cards[0]).toMatchObject({ debtId: "debt-1" });
+    expect(payload.cardInsights.interest).toHaveLength(1);
+    const text = JSON.stringify(payload.cardInsights);
+    expect(text).not.toMatch(/accountKey|conn-1|acct-1|1234/);
   });
 
   it("never exports connection collections, credentials, or inbox data", async () => {

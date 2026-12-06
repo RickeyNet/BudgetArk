@@ -202,6 +202,14 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const insightText = useCardInsightText();
 
+  /**
+   * Cards whose detail was toggled away from the default. With several
+   * cards the dashboard opens as a list of headline panels (verdict and
+   * figures) and a tap opens one; a single card starts open.
+   */
+  const [toggledCards, setToggledCards] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
   /** `<cardId>:<benefitId>` of the perk whose value is being typed. */
   const [valueEditFor, setValueEditFor] = useState<string | null>(null);
   const [valueText, setValueText] = useState("");
@@ -245,6 +253,23 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
   );
   const interestOnlyCards = creditCards.filter((d) => !benefitDebtIds.has(d.id));
   const heroNet = totals.captured - totals.fees - interestThisYear;
+  const openByDefault = summaries.length + interestOnlyCards.length <= 1;
+  const isCardOpen = (id: string): boolean =>
+    toggledCards.has(id) !== openByDefault;
+  const toggleCard = (id: string) => {
+    void triggerHaptic("selection");
+    ease();
+    setToggledCards((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+  const detailsLabel = (open: boolean): string =>
+    open
+      ? `▴ ${t("debts.benefits.dash.hideDetails")}`
+      : `▾ ${t("debts.benefits.dash.showDetails")}`;
 
   const asOf = useMemo(() => {
     const [year, month] = CARD_BENEFITS_CATALOG_AS_OF.split("-").map(Number);
@@ -316,6 +341,7 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
 
   const benefitHint = (status: BenefitStatus): string | null => {
     if (status.done) return null;
+    if (status.unconfirmed) return t("debts.benefits.benefit.unconfirmed");
     if (status.benefit.note) return status.benefit.note;
     if (status.benefit.tracking === "manual") {
       return t("debts.benefits.benefit.manualHint");
@@ -482,9 +508,16 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                   )
                 : 0);
             const tone = verdictColor(verdict.kind);
+            const open = isCardOpen(summary.card.id);
             return (
               <View key={summary.card.id} style={styles.card}>
-                <View style={styles.cardHead}>
+                <TouchableOpacity
+                  style={styles.cardHead}
+                  onPress={() => toggleCard(summary.card.id)}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                >
                   <View style={styles.cardHeadText}>
                     <Text style={styles.eyebrow} numberOfLines={1}>
                       {summary.card.label
@@ -514,7 +547,7 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                       </Text>
                     )}
                   </FeeRing>
-                </View>
+                </TouchableOpacity>
 
                 <Text style={styles.verdictBody}>
                   {t(`debts.benefits.verdict.${verdict.kind}Body`, {
@@ -555,6 +588,16 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                   </View>
                 </View>
 
+                <TouchableOpacity
+                  onPress={() => toggleCard(summary.card.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                >
+                  <Text style={styles.detailsToggle}>{detailsLabel(open)}</Text>
+                </TouchableOpacity>
+
+                {open && (
+                  <>
                 <TouchableOpacity
                   onPress={() => {
                     void triggerHaptic("selection");
@@ -807,6 +850,8 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                     {t("debts.benefits.card.remove")}
                   </Text>
                 </TouchableOpacity>
+                  </>
+                )}
               </View>
             );
           })}
@@ -816,17 +861,39 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
             if (!entry) return null;
             return (
               <View key={debt.id} style={styles.card}>
-                <Text style={styles.cardName}>{debt.name}</Text>
-                <View style={styles.interestOnly}>
-                  <CardInterestBlock
-                    summary={entry.summary}
-                    minPayment={debt.minPayment}
-                    now={now}
-                    onSaveManual={(monthKey, amount) =>
-                      saveInterest(debt.id, monthKey, amount)
-                    }
-                  />
-                </View>
+                <TouchableOpacity
+                  onPress={() => toggleCard(debt.id)}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: isCardOpen(debt.id) }}
+                >
+                  <Text style={styles.cardName}>{debt.name}</Text>
+                  {!isCardOpen(debt.id) && (
+                    <Text style={styles.muted}>
+                      {t(`debts.benefits.interest.verdict.${entry.summary.verdict}`)}
+                      {entry.summary.thisYear > 0
+                        ? ` · ${t("debts.benefits.interest.tilePaying", {
+                            amount: formatCurrency(entry.summary.thisYear),
+                          })}`
+                        : ""}
+                    </Text>
+                  )}
+                  <Text style={styles.detailsToggle}>
+                    {detailsLabel(isCardOpen(debt.id))}
+                  </Text>
+                </TouchableOpacity>
+                {isCardOpen(debt.id) && (
+                  <View style={styles.interestOnly}>
+                    <CardInterestBlock
+                      summary={entry.summary}
+                      minPayment={debt.minPayment}
+                      now={now}
+                      onSaveManual={(monthKey, amount) =>
+                        saveInterest(debt.id, monthKey, amount)
+                      }
+                    />
+                  </View>
+                )}
               </View>
             );
           })}
@@ -957,6 +1024,12 @@ const makeStyles = (colors: ThemeColors) =>
     },
     interestOnly: { marginTop: 10 },
     netLine: { fontSize: 13, fontWeight: "700" },
+    detailsToggle: {
+      fontSize: 12,
+      fontWeight: "600",
+      color: colors.accent,
+      paddingTop: 10,
+    },
     perkLink: { paddingLeft: 36, paddingBottom: 8 },
     perkEdit: { paddingLeft: 36, paddingBottom: 12, gap: 6 },
     perkEditRow: { flexDirection: "row", gap: 8 },

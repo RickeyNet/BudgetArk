@@ -781,3 +781,68 @@ describe("the user's own value for a perk", () => {
     expect(setPerkValue(state, "nope", "x", 5, NOW_ISO)).toBe(state);
   });
 });
+
+describe("credits never yet detected on a linked card", () => {
+  const reserve = (over: Partial<TrackedCard> = {}): TrackedCard => ({
+    id: "csr",
+    productId: "chase-sapphire-reserve",
+    accountKey: "c1:a1",
+    source: "auto",
+    trackedSince: "2026-01-01",
+    createdAt: NOW_ISO,
+    updatedAt: NOW_ISO,
+    ...over,
+  });
+  const dining = (card: TrackedCard, usage: BenefitUsage[] = []) => {
+    const summary = summarizeCard(card, usage, [], NOW);
+    const status = summary?.benefits.find((b) => b.benefit.id === "doordash");
+    if (!summary || !status) throw new Error("no status");
+    return { summary, status };
+  };
+
+  it("are flagged and never counted as missed", () => {
+    const { summary, status } = dining(reserve());
+    expect(status.unconfirmed).toBe(true);
+    expect(status.missedStreak).toBe(0);
+    expect(summary.missed).toBe(0);
+  });
+
+  it("count as missed once a credit for that benefit has been seen", () => {
+    const { summary, status } = dining(reserve({ confirmedBenefits: ["doordash"] }));
+    expect(status.unconfirmed).toBe(false);
+    expect(status.missedStreak).toBeGreaterThan(0);
+    expect(summary.missed).toBeGreaterThan(0);
+  });
+
+  it("sync marks a benefit confirmed when its credit posts", () => {
+    const plan = planCardBenefitsSync({
+      state: { cards: [reserve()], usage: [] },
+      accounts: [{ accountKey: "c1:a1", externalAccountId: "a1", names: ["Sapphire Reserve"] }],
+      transactions: [
+        {
+          key: "t1",
+          externalAccountId: "a1",
+          postedAt: "2026-12-03T12:00:00Z",
+          amount: 10,
+          description: "DOORDASH CREDIT",
+          pending: false,
+        },
+      ],
+      nowISO: NOW_ISO,
+    });
+    expect(plan.state.cards[0].confirmedBenefits).toEqual(["doordash"]);
+  });
+
+  it("an unlinked card is self-reported, so nothing is unconfirmed", () => {
+    expect(dining(reserve({ accountKey: undefined })).status.unconfirmed).toBe(false);
+  });
+});
+
+describe("pattern words match at the start of a word only", () => {
+  it("does not find a word inside a longer one", () => {
+    expect(matchesAnyPattern("DOORDASH CREDIT", ["edit credit"])).toBe(false);
+    expect(matchesAnyPattern("THE EDIT CREDIT", ["edit credit"])).toBe(true);
+    expect(matchesAnyPattern("World Elite Mastercard", ["card"])).toBe(false);
+    expect(matchesAnyPattern("DOORDASH*ORDER 123", ["doordash"])).toBe(true);
+  });
+});

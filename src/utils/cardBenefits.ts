@@ -68,6 +68,14 @@ export interface TrackedCard {
    * benefits whose own amount is 0; lets such a card pay off on paper.
    */
   perkValues?: Record<string, number>;
+  /**
+   * Benefits whose statement credit has been detected on this card at
+   * least once, i.e. the catalog's guessed wording is known to match this
+   * issuer's real statements. Until a benefit is in here, a linked card
+   * never counts it as missed - the miss may be ours, not the user's.
+   * Kept on the card because usage records are pruned with age.
+   */
+  confirmedBenefits?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -166,13 +174,30 @@ const standsAlone = (text: string, word: string): boolean => {
   }
 };
 
+/**
+ * `word` appears in `text` at the START of a word. A match in the middle
+ * of a longer word is not one: "edit" must not be found inside "credit"
+ * (that once filed every statement credit under The Edit), nor "card"
+ * inside "mastercard". The end is left open so "doordash" still matches
+ * "doordash*order" and "DOORDASHCREDIT"-style run-ons.
+ */
+const startsWord = (text: string, word: string): boolean => {
+  let from = 0;
+  for (;;) {
+    const at = text.indexOf(word, from);
+    if (at < 0) return false;
+    if (at === 0 || !/[a-z0-9]/.test(text[at - 1])) return true;
+    from = at + 1;
+  }
+};
+
 /** All space-separated words of `pattern` appear in `text` (lowercased). */
 const patternMatches = (text: string, pattern: string): boolean => {
   const words = pattern.split(" ").filter(Boolean);
   return (
     words.length > 0 &&
     words.every((word) =>
-      word.length <= 2 ? standsAlone(text, word) : text.includes(word)
+      word.length <= 2 ? standsAlone(text, word) : startsWord(text, word)
     )
   );
 };
@@ -399,6 +424,11 @@ export interface BenefitStatus {
   missedStreakAmount: number;
   /** Qualifying spending was seen this period but no credit posted. */
   missedSpend: boolean;
+  /**
+   * A statement credit on a linked card that has never been detected, so
+   * nothing is known about whether detection works for it yet.
+   */
+  unconfirmed: boolean;
   /** The benefit has no dollar value of its own (the user may set one). */
   isPerk: boolean;
   /** The user's own value for a perk; 0 when not set. */
@@ -482,8 +512,19 @@ export const summarizeCard = (
         Math.min(Math.max(0, raw), benefitPeriodAmount(benefit, period))
       );
     };
+    const unconfirmed =
+      benefit.tracking === "statementCredit" &&
+      Boolean(card.accountKey) &&
+      !card.confirmedBenefits?.includes(benefit.id) &&
+      !usage.some(
+        (record) =>
+          record.cardId === card.id &&
+          record.benefitId === benefit.id &&
+          record.source === "credit"
+      );
     /** Closed, and wholly inside the time we have data for. */
     const countsAsMissable = (period: BenefitPeriod): boolean =>
+      !unconfirmed &&
       benefit.tracking === "statementCredit" &&
       period.end.getTime() <= now.getTime() &&
       period.start.getTime() >= startOfDay(trackedSince).getTime();
@@ -526,6 +567,7 @@ export const summarizeCard = (
     }
 
     const missedSpend =
+      !unconfirmed &&
       benefit.tracking === "statementCredit" &&
       amount > 0 &&
       used === 0 &&
@@ -551,6 +593,7 @@ export const summarizeCard = (
       missedStreak,
       missedStreakAmount: roundToCents(missedStreakAmount),
       missedSpend,
+      unconfirmed,
       isPerk,
       perkValue,
     };
@@ -909,6 +952,9 @@ export const planCardBenefitsSync = (input: {
         matchesAnyPattern(tx.description, candidate.creditPatterns)
     );
     if (!benefit) continue;
+    if (!card.confirmedBenefits?.includes(benefit.id)) {
+      card.confirmedBenefits = [...(card.confirmedBenefits ?? []), benefit.id];
+    }
     knownUsage.add(tx.key);
     added.push({
       id: tx.key,

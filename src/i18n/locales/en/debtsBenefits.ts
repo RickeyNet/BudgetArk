@@ -63,10 +63,13 @@ export const debtsBenefits = {
     valueSet: "Worth {{amount}} to you · Change",
     valuePlaceholder: "Value to you",
     valueHint: "Counts towards whether the card pays off once you mark it as used. Enter 0 to remove the value.",
+    unconfirmed: "Not seen on this card's statement yet, so it is never counted as missed. If you used it, tap to mark it.",
     markA11y: "Mark {{benefit}} as used",
     unmarkA11y: "Undo marking {{benefit}} as used",
   },
   dash: {
+    showDetails: "Show details",
+    hideDetails: "Hide details",
     toUse: "TO USE NOW",
     toUseSub: "Across {{count}} cards, before these credits reset",
     allUsedSub: "Every current credit is used",
@@ -122,7 +125,7 @@ export const debtsBenefits = {
     },
     body: {
       clear: "Nothing is owed at a rate, so this card is costing no interest.",
-      noneRecorded: "No interest has been recorded this year. Carrying today's balance would cost about {{estimate}} a month.",
+      noneRecorded: "No interest has been recorded this year. Carrying today's balance would cost about {{estimate}} a month. If your statement shows interest, add it below.",
       paying: "{{year}} in interest so far this year.",
       payingEst: "{{year}} in interest so far this year. Today's balance costs about {{estimate}} a month (estimate).",
       underwater: "A month of interest is about {{estimate}}, which your {{minimum}} minimum payment does not cover, so the balance grows even when you pay it.",

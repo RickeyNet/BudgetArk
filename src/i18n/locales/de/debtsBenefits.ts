@@ -65,10 +65,13 @@ export const debtsBenefits: Localized<typeof en> = {
     valueSet: "Dir {{amount}} wert · Ändern",
     valuePlaceholder: "Wert für dich",
     valueHint: "Zählt dazu, ob sich die Karte lohnt, sobald du es als genutzt markierst. Mit 0 entfernst du den Wert.",
+    unconfirmed: "Auf der Abrechnung dieser Karte noch nicht gesehen, daher nie als verpasst gezählt. Wenn du es genutzt hast, tippe zum Markieren.",
     markA11y: "{{benefit}} als genutzt markieren",
     unmarkA11y: "Markierung „genutzt“ für {{benefit}} zurücknehmen",
   },
   dash: {
+    showDetails: "Details anzeigen",
+    hideDetails: "Details ausblenden",
     toUse: "JETZT NUTZBAR",
     toUseSub: "Über {{count}} Karten, bevor diese Guthaben verfallen",
     allUsedSub: "Alle aktuellen Guthaben sind genutzt",
@@ -124,7 +127,7 @@ export const debtsBenefits: Localized<typeof en> = {
     },
     body: {
       clear: "Es ist nichts verzinst offen, also kostet diese Karte keine Zinsen.",
-      noneRecorded: "Dieses Jahr wurden keine Zinsen erfasst. Der heutige Saldo würde etwa {{estimate}} im Monat kosten.",
+      noneRecorded: "Dieses Jahr wurden keine Zinsen erfasst. Der heutige Saldo würde etwa {{estimate}} im Monat kosten. Zeigt deine Abrechnung Zinsen, trage sie unten ein.",
       paying: "Bisher {{year}} Zinsen in diesem Jahr.",
       payingEst: "Bisher {{year}} Zinsen in diesem Jahr. Der heutige Saldo kostet etwa {{estimate}} im Monat (Schätzung).",
       underwater: "Ein Monat Zinsen sind etwa {{estimate}}. Deine Mindestrate von {{minimum}} deckt das nicht, also wächst der Saldo trotz Zahlung.",

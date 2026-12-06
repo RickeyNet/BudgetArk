@@ -75,6 +75,13 @@ import {
 } from "./recordValidators";
 
 /* ── Storage keys (must match the rest of the app) ── */
+import type { CardBenefitsState } from "./cardBenefits";
+import {
+  mergeCardInsights,
+  parseCardBenefitsState,
+  sanitizeImportedCardInsights,
+} from "./cardInsightsBackup";
+
 const KEYS = {
   DEBTS: "@budgetark_debts",
   PAYMENTS: "@budgetark_payments",
@@ -97,6 +104,7 @@ const KEYS = {
   DEBT_DUE_DISMISSALS: "@budgetark_debt_due_dismissals",
   CARD_KEEP_ALIVE_DISMISSALS: "@budgetark_card_keepalive_dismissals",
   LEARNING_PROGRESS: "@budgetark_learning_progress",
+  CARD_BENEFITS: "@budgetark_card_benefits",
 } as const;
 
 const getCurrentMonthKey = (): string => getMonthKey();
@@ -135,7 +143,8 @@ const validatePayload = (data: unknown): data is ImportPayload => {
     isObject(data.monthStartBalances) ||
     isObject(data.debtDueDismissals) ||
     isObject(data.cardKeepAliveDismissals) ||
-    isObject(data.learningProgress);
+    isObject(data.learningProgress) ||
+    isObject(data.cardInsights);
 
   return hasAny;
 };
@@ -163,6 +172,7 @@ interface ImportPayload {
   debtDueDismissals?: Record<string, unknown>;
   cardKeepAliveDismissals?: Record<string, unknown>;
   learningProgress?: Record<string, unknown>;
+  cardInsights?: Record<string, unknown>;
   user?: Record<string, unknown>;
   [key: string]: unknown;
 }
@@ -197,6 +207,7 @@ interface SanitizedImportPayload {
   debtDueDismissals?: Record<string, string>;
   cardKeepAliveDismissals?: Record<string, string>;
   learningProgress?: LearningProgress;
+  cardInsights?: CardBenefitsState;
   user?: Record<string, unknown>;
 }
 
@@ -556,6 +567,7 @@ const sanitizePayload = (data: ImportPayload): SanitizedImportPayload => {
     data.cardKeepAliveDismissals
   );
   const learningProgress = sanitizeLearningProgress(data.learningProgress);
+  const cardInsights = sanitizeImportedCardInsights(data.cardInsights);
   const user = sanitizeUser(data.user);
 
   const limitsByMonthCount = budgetLimitsByMonth
@@ -601,6 +613,7 @@ const sanitizePayload = (data: ImportPayload): SanitizedImportPayload => {
     debtDueDismissals,
     cardKeepAliveDismissals,
     learningProgress,
+    cardInsights,
     debtMilestones,
     payoffStrategy,
     payoffStrategyUpdatedAt,
@@ -1501,6 +1514,29 @@ export const importFromString = async (
    * for the same "more real activity / older truth" reasons as the
    * achievement stats. Replace mode takes the import verbatim.
    */
+  /**
+   * Card insights. Merge keeps the device's own cards (they are the ones
+   * wired to live bank connections) and adds what the backup has beyond
+   * them; replace takes the backup, which never carries account links.
+   */
+  const computeMergedCardInsights = async (): Promise<{ json: string } | null> => {
+    const incoming = sanitized.cardInsights;
+    if (!incoming) return null;
+    if (mode === "replace") return { json: JSON.stringify(incoming) };
+    let local: CardBenefitsState | null = null;
+    const existingRaw = await EncryptedStorage.getItem(KEYS.CARD_BENEFITS);
+    if (existingRaw) {
+      try {
+        local = parseCardBenefitsState(JSON.parse(existingRaw));
+      } catch {
+        local = null;
+      }
+    }
+    return {
+      json: JSON.stringify(local ? mergeCardInsights(local, incoming) : incoming),
+    };
+  };
+
   const computeMergedLearningProgress = async (): Promise<{ json: string } | null> => {
     const incoming = sanitized.learningProgress;
     if (!incoming) return null;
@@ -1678,6 +1714,7 @@ export const importFromString = async (
   const mergedDueDismissals = await computeMergedDueDismissals();
   const mergedKeepAliveDismissals = await computeMergedKeepAliveDismissals();
   const mergedLearningProgress = await computeMergedLearningProgress();
+  const mergedCardInsights = await computeMergedCardInsights();
 
   // Phase 2: Write to temp keys first
   const TEMP_SUFFIX = "_import_tmp";
@@ -1734,6 +1771,9 @@ export const importFromString = async (
       KEYS.ACHIEVEMENT_STATS + TEMP_SUFFIX,
       mergedAchievementStats.json,
     ]);
+  }
+  if (mergedCardInsights) {
+    tempWrites.push([KEYS.CARD_BENEFITS + TEMP_SUFFIX, mergedCardInsights.json]);
   }
   if (mergedLearningProgress) {
     tempWrites.push([
@@ -1866,6 +1906,7 @@ export const importFromString = async (
       if (sanitized.achievements) keysToRemove.push(KEYS.ACHIEVEMENTS);
       if (sanitized.achievementStats) keysToRemove.push(KEYS.ACHIEVEMENT_STATS);
       if (sanitized.learningProgress) keysToRemove.push(KEYS.LEARNING_PROGRESS);
+      if (sanitized.cardInsights) keysToRemove.push(KEYS.CARD_BENEFITS);
       if (sanitized.monthStartBalances) {
         keysToRemove.push(KEYS.MONTH_START_BALANCES);
       }
