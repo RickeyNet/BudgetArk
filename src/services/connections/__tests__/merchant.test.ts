@@ -96,6 +96,47 @@ describe("normalizeMerchant, tightened key", () => {
   });
 });
 
+describe("normalizeMerchant, city and state", () => {
+  it("drops a trailing city and state so every store shares a key", () => {
+    expect(normalizeMerchant("SHELL OIL 57442889001 SPOKANE WA")).toBe("SHELL OIL");
+    expect(normalizeMerchant("SHELL OIL SEATTLE WA")).toBe("SHELL OIL");
+    expect(normalizeMerchant("SUPER 1 FOODS #12 POST FALLS ID")).toBe("SUPER FOODS");
+    expect(normalizeMerchant("SUPER 1 FOODS COEUR D'ALENE ID")).toBe("SUPER FOODS");
+    expect(normalizeMerchant("SUPER 1 FOODS COEUR D ALENE ID US")).toBe("SUPER FOODS");
+    expect(normalizeMerchant("TACO BELL SALT LAKE CITY UT")).toBe("TACO BELL");
+    expect(normalizeMerchant("ARCH CAFE SAINT LOUIS MO")).toBe("ARCH CAFE");
+  });
+
+  it("accepts a city the bank cut short", () => {
+    expect(normalizeMerchant("CHEVRON SAN FRANCISC CA")).toBe("CHEVRON");
+    expect(normalizeMerchant("ARCO AMPM RANCHO CUCAMON CA")).toBe("ARCO AMPM");
+    // Too short to be sure it is half a city: left alone.
+    expect(normalizeMerchant("ARCO AMPM RANCHO CA")).toBe("ARCO AMPM RANCHO CA");
+  });
+
+  it("leaves the key alone when the words are not a place in that state", () => {
+    expect(normalizeMerchant("PAYPAL EBAY CA")).toBe("PAYPAL EBAY CA");
+    expect(normalizeMerchant("SMITH & CO")).toBe("SMITH & CO");
+    expect(normalizeMerchant("SHELL OIL SPOKANE CA")).toBe("SHELL OIL SPOKANE CA");
+    expect(normalizeMerchant("PAYPAL TRANSFER PA")).toBe("PAYPAL TRANSFER PA");
+    // Never the whole name.
+    expect(normalizeMerchant("SPOKANE WA")).toBe("SPOKANE WA");
+  });
+
+  it("lets a rule saved with a city match the chain's other stores", () => {
+    const old = [rule("SHELL OIL SPOKANE WA", "Transportation")];
+    expect(
+      matchMerchantRule(normalizeMerchant("SHELL OIL SEATTLE WA"), old)?.category,
+    ).toBe("Transportation");
+  });
+
+  it("keeps the city in the name that is shown", () => {
+    expect(displayMerchantName("SHELL OIL 57442889001 SPOKANE WA")).toBe(
+      "SHELL OIL SPOKANE WA",
+    );
+  });
+});
+
 describe("matchMerchantRule with keys from an older build", () => {
   it("matches a rule saved under a per-store key", () => {
     const old = [rule("WM1234 SUPERCENTER", "Grocery")];

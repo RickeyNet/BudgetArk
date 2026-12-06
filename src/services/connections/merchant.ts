@@ -14,6 +14,7 @@ import type {
   PendingTransaction,
 } from "../../types";
 import { sanitizeTextInput } from "../../utils/sanitize";
+import { US_PLACES_BY_STATE } from "../../data/usPlaces";
 import { entryPersonIds, personAssignmentFields } from "../../utils/entryPeople";
 
 /**
@@ -72,12 +73,82 @@ const decodePercentEscapes = (text: string): string =>
     return code >= 0x20 && code <= 0x7e ? String.fromCharCode(code) : whole;
   });
 
+/** State code -> its place names, split from the data file on first use. */
+const placeSets = new Map<string, ReadonlySet<string>>();
+const placesIn = (state: string): ReadonlySet<string> | undefined => {
+  const cached = placeSets.get(state);
+  if (cached) return cached;
+  if (!Object.prototype.hasOwnProperty.call(US_PLACES_BY_STATE, state)) return undefined;
+  const places = new Set(US_PLACES_BY_STATE[state].split("|"));
+  placeSets.set(state, places);
+  return places;
+};
+
+const PLACE_WORD_SHORT: Readonly<Record<string, string>> = {
+  SAINT: "ST",
+  SAINTE: "STE",
+  MOUNT: "MT",
+  FORT: "FT",
+};
+
+/** Longest city name tried, in words ("SOUTH SALT LAKE CITY"). */
+const MAX_CITY_WORDS = 4;
+/**
+ * Banks cut a long city off ("COEUR D ALEN"). A cut-off name is accepted
+ * as the start of a real one only from this many letters, so a short
+ * ordinary word is never taken for half a city.
+ */
+const MIN_TRUNCATED_CITY_LENGTH = 11;
+
+const isPlace = (state: string, words: readonly string[]): boolean => {
+  const places = placesIn(state);
+  if (!places) return false;
+  const name = words
+    .map((word) => word.replace(/[^A-Z0-9]/g, ""))
+    .map((word) => PLACE_WORD_SHORT[word] ?? word)
+    .join("");
+  if (places.has(name)) return true;
+  if (name.length < MIN_TRUNCATED_CITY_LENGTH) return false;
+  for (const place of places) {
+    if (place.startsWith(name)) return true;
+  }
+  return false;
+};
+
+/**
+ * Cut a trailing "<city> <state>" (and a "US" after it) off the key's
+ * tokens, so every store of a chain shares one key. Deliberately strict:
+ * the city has to be a real place in that state (data/usPlaces.ts) and at
+ * least one word of the name has to remain. A state code with no known
+ * city before it is left alone - "SMITH & CO" and "PAYPAL EBAY CA" are not
+ * locations, and a wrong cut would hand one merchant another's rule.
+ * Only the key drops the location; displayMerchantName still shows it.
+ */
+const withoutTrailingLocation = (tokens: readonly string[]): readonly string[] => {
+  let end = tokens.length;
+  if (end >= 3 && (tokens[end - 1] === "US" || tokens[end - 1] === "USA")) end -= 1;
+  const state = tokens[end - 1];
+  if (!state || state.length !== 2) return tokens;
+  const cityEnd = end - 1;
+  for (let words = Math.min(MAX_CITY_WORDS, cityEnd - 1); words >= 1; words -= 1) {
+    if (isPlace(state, tokens.slice(cityEnd - words, cityEnd))) {
+      return tokens.slice(0, cityEnd - words);
+    }
+  }
+  return tokens;
+};
+
+/** normalizeMerchant runs once per rule per match; remember recent keys. */
+const KEY_CACHE_LIMIT = 2000;
+const keyCache = new Map<string, string>();
+
 /**
  * Collapse a raw bank description into a stable merchant key:
  * uppercase, control chars stripped, percent-escapes decoded,
  * punctuation-collapsed, noise tokens (store numbers, dates, reference
  * ids) dropped, a store number glued to a word cut off ("WM1234" -> "WM"),
- * capped at 40 chars. Returns "" for descriptions with no usable identity.
+ * a trailing city and state dropped (withoutTrailingLocation), capped at
+ * 40 chars. Returns "" for descriptions with no usable identity.
  *
  * Keys are persisted (rules, inbox items, entries), and ones saved before
  * this function was tightened are still out there - on this phone and on a
@@ -86,6 +157,15 @@ const decodePercentEscapes = (text: string): string =>
  * of its own keys gives the current form of that key.
  */
 export const normalizeMerchant = (description: string): string => {
+  const cached = keyCache.get(description);
+  if (cached !== undefined) return cached;
+  const key = computeMerchantKey(description);
+  if (keyCache.size >= KEY_CACHE_LIMIT) keyCache.clear();
+  keyCache.set(description, key);
+  return key;
+};
+
+const computeMerchantKey = (description: string): string => {
   const cleaned = decodePercentEscapes(sanitizeTextInput(description))
     .toUpperCase()
     .replace(/#\d+/g, " ")
@@ -97,7 +177,10 @@ export const normalizeMerchant = (description: string): string => {
     .split(" ")
     .filter((token) => !NOISE_TOKEN.test(token))
     .map((token) => token.replace(/([A-Z])\d{3,}$/, "$1"));
-  return tokens.join(" ").slice(0, MERCHANT_KEY_MAX_LENGTH).trim();
+  return withoutTrailingLocation(tokens)
+    .join(" ")
+    .slice(0, MERCHANT_KEY_MAX_LENGTH)
+    .trim();
 };
 
 /**
