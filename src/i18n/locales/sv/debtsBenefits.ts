@@ -135,6 +135,22 @@ export const debtsBenefits: Localized<typeof en> = {
       underwater: "En månads ränta är ungefär {{estimate}}, vilket ditt minimibelopp på {{minimum}} inte täcker, så saldot växer även när du betalar.",
     },
   },
+  inbox: {
+    annualFee: "Årsavgift · {{card}}",
+    benefitCredit: "Kortkredit · {{benefit}}",
+    interest: "Kortränta",
+    annualFeeNote: "Kortinsikter använder debiteringen för att lära sig att avgiften kommer i {{month}}.",
+    benefitCreditNote: "Redan räknad som använd i Kortinsikter och markerad som pengar tillbaka, så den räknas inte som inkomst.",
+    interestNote: "Redan registrerad som ränta i Kortinsikter.",
+    setRenewal: "Ange {{month}} som kortets förnyelsemånad",
+  },
+  fee: {
+    title: "{{card}}: årsavgift om ungefär {{days}} dagar",
+    bodyAhead: "Avgiften på {{fee}} närmar sig. Kortet har betalat sig i år, med {{captured}} tillbaka.",
+    bodyDecide: "Avgiften på {{fee}} närmar sig och kortet har gett tillbaka {{captured}} hittills. Bestäm nu om du vill behålla, nedgradera eller avsluta kortet innan avgiften dras.",
+    review: "Granska kortet",
+    dismiss: "Dölj",
+  },
   addHint: "Om du vill följa ett korts förmåner redigerar du kortet på fliken Skulder och väljer korttyp.",
   customCard: "Ditt eget kort",
   form: {

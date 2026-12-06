@@ -57,6 +57,15 @@ export const helpersNotifications = {
       },
     },
   },
+  /** Generic by design: never a card name or an amount (security rule 11). */
+  feeDecision: {
+    channel: {
+      name: "Annual fee reminders",
+      description: "A reminder to review a card before its annual fee posts",
+    },
+    title: "A card's annual fee is coming up",
+    body: "Open BudgetArk to check whether the card is still worth keeping before the fee posts.",
+  },
   keepAlive: {
     channel: {
       name: "Card activity reminders",

@@ -135,6 +135,22 @@ export const debtsBenefits: Localized<typeof en> = {
       underwater: "Ein Monat Zinsen sind etwa {{estimate}}. Deine Mindestrate von {{minimum}} deckt das nicht, also wächst der Saldo trotz Zahlung.",
     },
   },
+  inbox: {
+    annualFee: "Jahresgebühr · {{card}}",
+    benefitCredit: "Kartenguthaben · {{benefit}}",
+    interest: "Kartenzinsen",
+    annualFeeNote: "Karteneinblicke liest daraus ab, dass deine Gebühr im {{month}} anfällt.",
+    benefitCreditNote: "In Karteneinblicke bereits als genutzt gezählt und als Rückerstattung markiert, damit es nicht als Einkommen zählt.",
+    interestNote: "In Karteneinblicke bereits als Zinsen erfasst.",
+    setRenewal: "{{month}} als Verlängerungsmonat dieser Karte festlegen",
+  },
+  fee: {
+    title: "{{card}}: Jahresgebühr in etwa {{days}} Tagen",
+    bodyAhead: "Die Gebühr von {{fee}} steht an. Die Karte hat sich dieses Jahr mit {{captured}} zurück bezahlt gemacht.",
+    bodyDecide: "Die Gebühr von {{fee}} steht an, und die Karte hat bisher {{captured}} zurückgebracht. Entscheide jetzt, ob du sie behältst, herabstufst oder kündigst, bevor die Gebühr anfällt.",
+    review: "Karte prüfen",
+    dismiss: "Ausblenden",
+  },
   addHint: "Um die Vorteile einer Karte zu verfolgen, bearbeite die Karte im Tab Schulden und wähle ihren Kartentyp.",
   customCard: "Eigene Karte",
   form: {

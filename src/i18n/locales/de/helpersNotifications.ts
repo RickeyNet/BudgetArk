@@ -55,6 +55,15 @@ export const helpersNotifications: Localized<typeof en> = {
       },
     },
   },
+  /** Generic by design: never a card name or an amount (security rule 11). */
+  feeDecision: {
+    channel: {
+      name: "Erinnerungen an Jahresgebühren",
+      description: "Eine Erinnerung, eine Karte zu prüfen, bevor ihre Jahresgebühr anfällt",
+    },
+    title: "Die Jahresgebühr einer Karte steht an",
+    body: "Öffne BudgetArk und prüfe, ob sich die Karte noch lohnt, bevor die Gebühr anfällt.",
+  },
   keepAlive: {
     channel: {
       name: "Kartenaktivitäts-Erinnerungen",

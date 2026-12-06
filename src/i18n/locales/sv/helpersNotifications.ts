@@ -55,6 +55,15 @@ export const helpersNotifications: Localized<typeof en> = {
       },
     },
   },
+  /** Generic by design: never a card name or an amount (security rule 11). */
+  feeDecision: {
+    channel: {
+      name: "Påminnelser om årsavgift",
+      description: "En påminnelse om att se över ett kort innan årsavgiften dras",
+    },
+    title: "Årsavgiften för ett kort närmar sig",
+    body: "Öppna BudgetArk och se om kortet fortfarande är värt att behålla innan avgiften dras.",
+  },
   keepAlive: {
     channel: {
       name: "Kortaktivitetspåminnelser",

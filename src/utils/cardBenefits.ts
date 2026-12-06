@@ -76,6 +76,12 @@ export interface TrackedCard {
    * Kept on the card because usage records are pruned with age.
    */
   confirmedBenefits?: string[];
+  /**
+   * `YYYY-MM-DD` end of the card year whose "fee is coming" banner the
+   * user dismissed. Compared with the current year's end, so the banner
+   * comes back by itself for next year's fee.
+   */
+  feeNoticeDismissedFor?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -882,7 +888,7 @@ export const chargeSignByAccount = (
   return signs;
 };
 
-const ANNUAL_FEE_PATTERNS = ["annual membership fee", "annual fee"] as const;
+export const ANNUAL_FEE_PATTERNS = ["annual membership fee", "annual fee"] as const;
 
 export const autoCardId = (accountKey: string): string => `auto:${accountKey}`;
 
@@ -1643,4 +1649,90 @@ export const setPerkValue = (
       return { ...card, perkValues, updatedAt: nowISO };
     }),
   };
+};
+
+/* ─── "The annual fee is coming" ─── */
+
+/**
+ * A card whose annual fee posts soon: the moment to decide whether to
+ * keep, downgrade or close it. Raised RENEWAL_NOTICE_DAYS ahead, once the
+ * renewal month is known, until dismissed for that card year.
+ */
+export interface FeeNotice {
+  cardId: string;
+  cardName: string;
+  fee: number;
+  daysLeft: number;
+  captured: number;
+  /** The card has already returned more than the fee this year. */
+  paidOff: boolean;
+  /** `YYYY-MM-DD` of the year end, the dismissal key. */
+  yearEndKey: string;
+}
+
+export const feeNotices = (
+  summaries: readonly CardBenefitsSummary[]
+): FeeNotice[] =>
+  summaries
+    .filter(
+      (summary) =>
+        summary.fee > 0 &&
+        summary.renewsInDays !== null &&
+        summary.renewsInDays <= RENEWAL_NOTICE_DAYS &&
+        summary.card.feeNoticeDismissedFor !== toDateKey(summary.yearEnd)
+    )
+    .map((summary) => ({
+      cardId: summary.card.id,
+      cardName: summary.product.name,
+      fee: summary.fee,
+      daysLeft: summary.renewsInDays ?? 0,
+      captured: summary.captured,
+      paidOff: summary.captured >= summary.fee,
+      yearEndKey: toDateKey(summary.yearEnd),
+    }))
+    .sort((a, b) => a.daysLeft - b.daysLeft);
+
+export const dismissFeeNotice = (
+  state: CardBenefitsState,
+  cardId: string,
+  yearEndKey: string,
+  nowISO: string
+): CardBenefitsState => ({
+  ...state,
+  cards: state.cards.map((card) =>
+    card.id === cardId
+      ? { ...card, feeNoticeDismissedFor: yearEndKey, updatedAt: nowISO }
+      : card
+  ),
+});
+
+/** Days before the fee posts that a reminder fires. */
+export const FEE_REMINDER_DAYS = [45, 14] as const;
+
+/**
+ * When to remind about upcoming fees. One reminder per lead time per
+ * card, at 10:00 local, future dates only. Carries no card name or
+ * amount: what is shown on a lock screen is decided where it is
+ * scheduled, and that text is generic.
+ */
+export const planFeeReminders = (
+  summaries: readonly CardBenefitsSummary[],
+  now: Date
+): { identifier: string; fireDate: Date }[] => {
+  const plan: { identifier: string; fireDate: Date }[] = [];
+  for (const summary of summaries) {
+    if (summary.fee <= 0 || summary.renewsInDays === null) continue;
+    if (summary.card.feeNoticeDismissedFor === toDateKey(summary.yearEnd)) continue;
+    for (const days of FEE_REMINDER_DAYS) {
+      const fireDate = new Date(
+        summary.yearEnd.getFullYear(),
+        summary.yearEnd.getMonth(),
+        summary.yearEnd.getDate() - days,
+        10
+      );
+      if (fireDate.getTime() <= now.getTime()) continue;
+      plan.push({ identifier: `card-fee:${summary.card.id}:${days}`, fireDate });
+    }
+  }
+  return plan;
 };

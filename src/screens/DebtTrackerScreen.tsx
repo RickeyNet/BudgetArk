@@ -83,7 +83,14 @@ import DebtDuePaymentPromptModal from "../components/DebtDuePaymentPromptModal";
 import CardKeepAliveBanner from "../components/CardKeepAliveBanner";
 import CardBenefitsCard from "../components/CardBenefitsCard";
 import CardBenefitsModal from "../components/CardBenefitsModal";
-import { applyCardSetting, cardNowProgress, cardVerdict } from "../utils/cardBenefits";
+import {
+  applyCardSetting,
+  cardNowProgress,
+  cardVerdict,
+  dismissFeeNotice,
+  feeNotices,
+} from "../utils/cardBenefits";
+import CardFeeBanner from "../components/CardFeeBanner";
 import { summarizeInterest } from "../utils/cardInterest";
 import { useCardBenefits } from "../hooks/useCardBenefits";
 import {
@@ -1455,6 +1462,11 @@ const DebtTrackerScreen: React.FC = () => {
     return map;
   }, [bankLinks]);
 
+  const feeNoticeList = React.useMemo(
+    () => feeNotices(cardBenefits.summaries),
+    [cardBenefits.summaries]
+  );
+
   /** Card benefits per debt, for the thin bar on each card tile. */
   const openBenefits = useCallback(() => setShowBenefitsModal(true), []);
   const benefitsByDebt = React.useMemo(() => {
@@ -1692,6 +1704,21 @@ const DebtTrackerScreen: React.FC = () => {
           setShowModal(true);
         }}
         onDismiss={handleKeepAliveDismiss}
+      />
+
+      <CardFeeBanner
+        notices={feeNoticeList}
+        onOpen={openBenefits}
+        onDismiss={(notice) => {
+          const nowISO = new Date().toISOString();
+          cardBenefits
+            .apply((state) =>
+              dismissFeeNotice(state, notice.cardId, notice.yearEndKey, nowISO)
+            )
+            .catch(() => {
+              // The banner simply stays if the write fails.
+            });
+        }}
       />
 
       <CardBenefitsCard

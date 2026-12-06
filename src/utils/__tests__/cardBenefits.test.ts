@@ -12,6 +12,9 @@ import {
   cardDashboardTotals,
   cardNowProgress,
   cardVerdict,
+  dismissFeeNotice,
+  feeNotices,
+  planFeeReminders,
   chargeSignByAccount,
   type CardBenefitsSummary,
   cardSettingForDebt,
@@ -891,5 +894,55 @@ describe("learning which sign a charge has", () => {
     });
     expect(plan.state.usage).toHaveLength(1);
     expect(plan.state.usage[0]).toMatchObject({ benefitId: "doordash", amount: 10 });
+  });
+});
+
+describe("the annual fee is coming", () => {
+  // Renewal in January: on 5 Dec 2026 the fee is under two months away.
+  const state = (): CardBenefitsState => ({
+    cards: [
+      {
+        id: "gold",
+        productId: "amex-gold",
+        source: "manual",
+        trackedSince: "2026-01-01",
+        anniversaryMonth: 1,
+        createdAt: NOW_ISO,
+        updatedAt: NOW_ISO,
+      },
+    ],
+    usage: [],
+  });
+
+  it("raises a notice inside the window, with whether the card paid off", () => {
+    const [notice] = feeNotices(summarizeCardBenefits(state(), [], NOW));
+    expect(notice).toMatchObject({ cardId: "gold", fee: 325, paidOff: false });
+    expect(notice.daysLeft).toBeGreaterThan(0);
+    expect(notice.daysLeft).toBeLessThanOrEqual(60);
+  });
+
+  it("stays quiet when the fee is far off or the renewal month is unknown", () => {
+    const far = state();
+    far.cards[0].anniversaryMonth = 6;
+    expect(feeNotices(summarizeCardBenefits(far, [], NOW))).toEqual([]);
+    const unknown = state();
+    unknown.cards[0].anniversaryMonth = undefined;
+    expect(feeNotices(summarizeCardBenefits(unknown, [], NOW))).toEqual([]);
+  });
+
+  it("a dismissal hides it for this card year and stops the reminders", () => {
+    const [notice] = feeNotices(summarizeCardBenefits(state(), [], NOW));
+    const dismissed = dismissFeeNotice(state(), "gold", notice.yearEndKey, NOW_ISO);
+    const summaries = summarizeCardBenefits(dismissed, [], NOW);
+    expect(feeNotices(summaries)).toEqual([]);
+    expect(planFeeReminders(summaries, NOW)).toEqual([]);
+  });
+
+  it("plans only reminders that are still in the future", () => {
+    const plan = planFeeReminders(summarizeCardBenefits(state(), [], NOW), NOW);
+    // 45 days before 1 Jan is already past on 5 Dec; 14 days before is not.
+    expect(plan.map((r) => r.identifier)).toEqual(["card-fee:gold:14"]);
+    expect(plan[0].fireDate.getTime()).toBeGreaterThan(NOW.getTime());
+    expect(plan[0].fireDate.getHours()).toBe(10);
   });
 });

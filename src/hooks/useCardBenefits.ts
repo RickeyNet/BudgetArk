@@ -9,6 +9,7 @@
  * (write first, then show - a failed write leaves the screen unchanged).
  */
 
+import { rescheduleCardFeeReminders } from "../notifications/cardFeeReminders";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { BudgetEntry } from "../types";
 import {
@@ -82,7 +83,7 @@ export const useCardBenefits = (
     [entries]
   );
 
-  return useMemo(() => {
+  const view = useMemo(() => {
     const summaries = summarizeCardBenefits(loaded.state, spend, loaded.now);
     return {
       state: loaded.state,
@@ -93,4 +94,11 @@ export const useCardBenefits = (
       apply,
     };
   }, [loaded, spend, apply]);
+
+  // Keep the OS's fee reminders in step with what is tracked.
+  useEffect(() => {
+    void rescheduleCardFeeReminders(view.summaries);
+  }, [view.summaries]);
+
+  return view;
 };

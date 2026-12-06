@@ -135,6 +135,22 @@ export const debtsBenefits: Localized<typeof en> = {
       underwater: "En måned med renter er omtrent {{estimate}}, som minstebeløpet på {{minimum}} ikke dekker, så saldoen vokser selv om du betaler.",
     },
   },
+  inbox: {
+    annualFee: "Årsavgift · {{card}}",
+    benefitCredit: "Kortkreditt · {{benefit}}",
+    interest: "Kortrenter",
+    annualFeeNote: "Kortinnsikt bruker denne belastningen til å lære at avgiften kommer i {{month}}.",
+    benefitCreditNote: "Allerede regnet som brukt i Kortinnsikt og merket som penger tilbake, så det teller ikke som inntekt.",
+    interestNote: "Allerede registrert som renter i Kortinnsikt.",
+    setRenewal: "Sett {{month}} som fornyelsesmåned for kortet",
+  },
+  fee: {
+    title: "{{card}}: årsavgift om omtrent {{days}} dager",
+    bodyAhead: "Avgiften på {{fee}} nærmer seg. Kortet har betalt for seg selv i år, med {{captured}} tilbake.",
+    bodyDecide: "Avgiften på {{fee}} nærmer seg, og kortet har gitt tilbake {{captured}} så langt. Bestem nå om du vil beholde, nedgradere eller si opp kortet før avgiften belastes.",
+    review: "Se på kortet",
+    dismiss: "Skjul",
+  },
   addHint: "For å følge fordelene til et kort, rediger kortet i Gjeld-fanen og velg korttype.",
   customCard: "Ditt eget kort",
   form: {

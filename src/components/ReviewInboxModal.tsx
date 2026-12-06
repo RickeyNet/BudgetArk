@@ -87,6 +87,20 @@ import { SKIPPED_TTL_DAYS } from "../storage/reviewInboxStorage";
 import { suggestRuleFromHistory } from "../services/connections/ruleNudges";
 import { describeUnusualCharge, flagUnusualCharges } from "../utils/unusualCharges";
 import { getLinks } from "../storage/externalAccountLinksStorage";
+import {
+  getCardBenefitsState,
+  updateCardBenefitsState,
+} from "../storage/cardBenefitsStorage";
+import {
+  EMPTY_CARD_BENEFITS_STATE,
+  setCardAnniversaryMonth,
+  type CardBenefitsState,
+} from "../utils/cardBenefits";
+import {
+  classifyCardLine,
+  suggestedCategoryForCardLine,
+  type CardLine,
+} from "../utils/cardInboxLines";
 import { statementAccountLabelFrom } from "../utils/bankCsvImport";
 import { getMerchantRules } from "../storage/merchantRulesStorage";
 import { getSavingsGoals } from "../storage/savingsGoalStorage";
@@ -241,6 +255,10 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
   }, [pendingTransactions]);
 
   const [links, setLinks] = useState<ExternalAccountLink[]>([]);
+  // Card insights state, to name fee / benefit-credit / interest rows.
+  const [cardState, setCardState] = useState<CardBenefitsState>(
+    EMPTY_CARD_BENEFITS_STATE
+  );
   /** Live merchant rules, so the "make it a rule" nudge knows what's covered. */
   const [rules, setRules] = useState<MerchantRule[]>([]);
   /** Purchase plans (never the emergency fund) an outflow can be added to. */
@@ -341,6 +359,11 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
     void getLinks()
       .then(setLinks)
       .catch(() => setLinks([]));
+    // Card-line labels are a convenience: a failed read just leaves rows
+    // unlabelled.
+    void getCardBenefitsState()
+      .then(setCardState)
+      .catch(() => setCardState(EMPTY_CARD_BENEFITS_STATE));
     // Both nudges degrade to "not shown" when their read fails.
     void getMerchantRules()
       .then(setRules)
@@ -416,6 +439,24 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
     [entries, pendingTransactions],
   );
 
+  /** Inbox rows that are a card fee, benefit credit or interest charge. */
+  const cardLineById = useMemo(() => {
+    const map = new Map<string, CardLine>();
+    for (const item of pendingTransactions) {
+      const line = classifyCardLine(item, { links, state: cardState });
+      if (line) map.set(item.id, line);
+    }
+    return map;
+  }, [pendingTransactions, links, cardState]);
+
+  const monthLabel = useCallback(
+    (month: number): string =>
+      new Date(2026, month - 1, 1).toLocaleDateString(i18n.language, {
+        month: "long",
+      }),
+    [i18n.language]
+  );
+
   const suggestedReadyCount = useMemo(
     () =>
       pendingTransactions.filter(
@@ -428,7 +469,19 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
   const toggleExpand = useCallback((item: PendingTransaction) => {
     setExpandedId((prev) => {
       if (prev === item.id) return null;
-      setDraftCategory(item.suggestedCategory ?? DEFAULT_CATEGORY);
+      const cardLine = cardLineById.get(item.id);
+      // A merchant rule's category wins; otherwise a card fee or interest
+      // row pre-fills the user's own category for it when they have one.
+      setDraftCategory(
+        item.suggestedCategory ??
+          (cardLine
+            ? suggestedCategoryForCardLine(
+                cardLine.kind,
+                customCategories.map((category) => category.name)
+              )
+            : undefined) ??
+          DEFAULT_CATEGORY
+      );
       setDraftName(item.suggestedName ?? item.description);
       // Either direction: a client's payment is the business's income.
       setDraftBusinessId(item.suggestedBusinessId);
@@ -453,12 +506,14 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
       setDraftLentTo("");
       // A deposit from a merchant the user has a spending rule for is
       // almost certainly money back, so the refund switch starts on.
+      // A card's benefit credit is money back too, never income.
       setDraftRefund(
-        item.suggestedType === "income" &&
-          !!item.merchant &&
-          rules.some(
-            (rule) => rule.merchantKey === item.merchant && rule.type === "expense",
-          ),
+        cardLine?.kind === "benefitCredit" ||
+          (item.suggestedType === "income" &&
+            !!item.merchant &&
+            rules.some(
+              (rule) => rule.merchantKey === item.merchant && rule.type === "expense",
+            )),
       );
       setRememberRule(false);
       setShowBillSection(false);
@@ -466,7 +521,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
       setShowLentSection(false);
       return item.id;
     });
-  }, [rules]);
+  }, [rules, cardLineById, customCategories]);
 
   // A transaction filed against a business's recurring income (a retainer)
   // or bill belongs to that business: prefill the tag so the estimate it
@@ -962,6 +1017,10 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
 
   const renderItem = ({ item }: { item: PendingTransaction }) => {
     const expanded = expandedId === item.id;
+    const cardLine = cardLineById.get(item.id);
+    const cardLineCard = cardLine?.cardId
+      ? cardState.cards.find((card) => card.id === cardLine.cardId)
+      : undefined;
     const busy = busyId === item.id;
     const isExpense = item.amount < 0;
     // Refund switch (deposits only). While on, the row is not a paycheck
@@ -1109,6 +1168,63 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
               <Text style={styles.unusualTag} numberOfLines={1}>
                 ⚠️ {describeUnusualCharge(unusualById.get(item.id)!, formatCurrency)}
               </Text>
+            ) : null}
+            {cardLine ? (
+              <Text
+                style={styles.cardLineTag}
+                numberOfLines={expanded ? undefined : 1}
+              >
+                💳{" "}
+                {cardLine.kind === "annualFee"
+                  ? t("debts.benefits.inbox.annualFee", {
+                      card: cardLine.cardName ?? "",
+                    })
+                  : cardLine.kind === "benefitCredit"
+                    ? t("debts.benefits.inbox.benefitCredit", {
+                        benefit: cardLine.benefitName ?? "",
+                      })
+                    : t("debts.benefits.inbox.interest")}
+                {expanded
+                  ? `. ${
+                      cardLine.kind === "annualFee"
+                        ? cardLine.month
+                          ? t("debts.benefits.inbox.annualFeeNote", {
+                              month: monthLabel(cardLine.month),
+                            })
+                          : ""
+                        : cardLine.kind === "benefitCredit"
+                          ? t("debts.benefits.inbox.benefitCreditNote")
+                          : t("debts.benefits.inbox.interestNote")
+                    }`
+                  : ""}
+              </Text>
+            ) : null}
+            {expanded &&
+            cardLine?.kind === "annualFee" &&
+            cardLine.month &&
+            cardLineCard &&
+            cardLineCard.anniversaryMonth !== cardLine.month ? (
+              <TouchableOpacity
+                onPress={() => {
+                  const month = cardLine.month;
+                  if (!month) return;
+                  const nowISO = new Date().toISOString();
+                  void updateCardBenefitsState((state) =>
+                    setCardAnniversaryMonth(state, cardLineCard.id, month, nowISO)
+                  )
+                    .then(setCardState)
+                    .catch(() => {
+                      // Best-effort: the row stays as it was.
+                    });
+                }}
+                accessibilityRole="button"
+              >
+                <Text style={styles.cardLineAction}>
+                  {t("debts.benefits.inbox.setRenewal", {
+                    month: monthLabel(cardLine.month),
+                  })}
+                </Text>
+              </TouchableOpacity>
             ) : null}
           </View>
           <Text
@@ -2328,6 +2444,19 @@ const makeStyles = (colors: ThemeColors) =>
       fontSize: 12,
       color: colors.textMuted,
       lineHeight: 17,
+    },
+    cardLineTag: {
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.accent,
+      fontWeight: "600",
+      marginTop: 2,
+    },
+    cardLineAction: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: colors.accent,
+      paddingVertical: 6,
     },
     unusualTag: {
       fontSize: 12,

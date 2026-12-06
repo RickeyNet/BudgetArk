@@ -54,6 +54,15 @@ export const helpersNotifications: LocalizedPlural<typeof en> = {
       },
     },
   },
+  /** Generic by design: never a card name or an amount (security rule 11). */
+  feeDecision: {
+    channel: {
+      name: "Нагадування про річну плату",
+      description: "Нагадування оцінити картку до списання річної плати",
+    },
+    title: "Незабаром річна плата за карткою",
+    body: "Відкрийте BudgetArk і перевірте, чи варто залишати картку, доки плату не списано.",
+  },
   keepAlive: {
     channel: {
       name: "Нагадування про активність карток",

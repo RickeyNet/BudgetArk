@@ -133,6 +133,22 @@ export const debtsBenefits = {
       underwater: "A month of interest is about {{estimate}}, which your {{minimum}} minimum payment does not cover, so the balance grows even when you pay it.",
     },
   },
+  inbox: {
+    annualFee: "Annual fee · {{card}}",
+    benefitCredit: "Benefit credit · {{benefit}}",
+    interest: "Card interest charge",
+    annualFeeNote: "Card insights uses this charge to learn that your fee posts in {{month}}.",
+    benefitCreditNote: "Already counted as used in Card insights, and marked as money back so it does not count as income.",
+    interestNote: "Already recorded as interest in Card insights.",
+    setRenewal: "Set {{month}} as this card's renewal month",
+  },
+  fee: {
+    title: "{{card}}: annual fee in about {{days}} days",
+    bodyAhead: "The {{fee}} fee is coming up. The card has paid for itself this year, with {{captured}} back.",
+    bodyDecide: "The {{fee}} fee is coming up and the card has given back {{captured}} so far. Decide now whether to keep it, downgrade it or close it before the fee posts.",
+    review: "Review card",
+    dismiss: "Dismiss",
+  },
   addHint: "To track a card's benefits, edit the card on the Debts tab and choose its card type.",
   customCard: "Your own card",
   form: {
