@@ -9,7 +9,7 @@ module.exports = defineConfig([
     // worker/ is a separate project (own package.json, vitest, tsconfig) and is
     // excluded from the app's typecheck too. Root CI never installs its
     // node_modules, so linting it from here fails on unresolved imports.
-    ignores: ['node_modules/**', 'coverage/**', 'dist/**', '.expo/**', 'screenshots/**', 'worker/**'],
+    ignores: ['node_modules/**', 'coverage/**', 'dist/**', '.expo/**', 'screenshots/**', 'worker/**', 'desktop/build/**', 'desktop/web-dist/**', 'desktop/node_modules/**'],
   },
   {
     rules: {
@@ -32,6 +32,18 @@ module.exports = defineConfig([
     files: ['**/__tests__/**'],
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
+  {
+    // The Electron shell is linted from here, but its dependencies live in
+    // desktop/node_modules, which root CI never installs - so `electron`
+    // and `esbuild` cannot be resolved by the import plugin.
+    files: ['desktop/**'],
+    languageOptions: {
+      globals: globals.node,
+    },
+    rules: {
+      'import/no-unresolved': ['error', { ignore: ['^electron$', '^esbuild$'] }],
     },
   },
   {

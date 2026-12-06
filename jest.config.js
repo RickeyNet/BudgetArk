@@ -12,7 +12,9 @@
 module.exports = {
   preset: "ts-jest",
   testEnvironment: "node",
-  roots: ["<rootDir>/src"],
+  // desktop/ holds the Electron shell; only its Electron-free logic (file
+  // store, key store, path resolver) is tested here, on plain Node.
+  roots: ["<rootDir>/src", "<rootDir>/desktop/__tests__"],
   testMatch: ["**/__tests__/**/*.test.ts"],
   clearMocks: true,
   // Initialises the global i18next instance with the English tree so pure

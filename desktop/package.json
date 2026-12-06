@@ -1,0 +1,20 @@
+{
+  "name": "budgetark-desktop",
+  "version": "1.12.0",
+  "private": true,
+  "description": "Windows and Linux shell for BudgetArk",
+  "main": "build/main.js",
+  "scripts": {
+    "build:web": "cd .. && expo export --platform web --output-dir desktop/web-dist",
+    "build:shell": "node build.mjs",
+    "build": "npm run build:web && npm run build:shell",
+    "start": "electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "electron": "^45.6.1",
+    "esbuild": "^0.28.2",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,0 +1,3 @@
+# Compiled shell and the exported web bundle - both are build output.
+build/
+web-dist/

@@ -1,0 +1,18 @@
+{
+  // The desktop shell is its own project (own package.json and Electron
+  // types), like worker/. The app's root tsconfig excludes this folder.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "rootDir": ".."
+  },
+  "include": ["main", "preload", "../src/platform/desktopBridge.ts", "../src/platform/desktopStoragePolicy.ts"]
+}

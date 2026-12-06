@@ -1,0 +1,231 @@
+/**
+ * BudgetArk - Desktop Main Process
+ * File: desktop/main/main.ts
+ *
+ * Entry point of the Windows/Linux app. It owns everything the UI is not
+ * trusted to do itself: the data folder, the OS key store, and the decision
+ * about what may load, navigate, or leave the window. The UI is the same
+ * React Native code as the phones, exported for web and loaded into a
+ * sandboxed renderer with no Node access; it reaches this process only
+ * through the named calls in src/platform/desktopBridge.ts.
+ *
+ * Startup is fail-closed: if the operating system cannot protect the
+ * storage master key, the app shows why and quits without ever loading the
+ * UI. It never runs "just without encryption".
+ *
+ * Nothing here logs: no console output in production, and never keys,
+ * values or file contents (CLAUDE.md rule 14).
+ */
+
+import { readFile } from "fs/promises";
+import path from "path";
+import {
+  BrowserWindow,
+  app,
+  dialog,
+  ipcMain,
+  protocol,
+  safeStorage,
+  session,
+  shell,
+  type IpcMainInvokeEvent,
+} from "electron";
+import { DESKTOP_IPC } from "../../src/platform/desktopBridge";
+import { FileStore } from "./fileStore";
+import {
+  KeyStore,
+  KeyStoreUnavailableError,
+  assertKeyStoreUsable,
+  linuxPasswordStoreSwitch,
+} from "./keyStore";
+import {
+  APP_ORIGIN,
+  APP_SCHEME,
+  CONTENT_SECURITY_POLICY,
+  isAppUrl,
+  isSafeExternalUrl,
+  resolveAppFile,
+} from "./staticFiles";
+
+/** The exported web build, copied next to the compiled main script. */
+const WEB_ROOT = path.join(__dirname, "..", "web-dist");
+const PRELOAD = path.join(__dirname, "preload.js");
+
+// Every renderer is sandboxed, including any created by mistake later.
+app.enableSandbox();
+
+// Must run before `ready`: see linuxPasswordStoreSwitch.
+const passwordStore = linuxPasswordStoreSwitch(process.platform, process.env);
+if (passwordStore) app.commandLine.appendSwitch("password-store", passwordStore);
+
+// `standard` + `secure` give the page a real origin and a secure context
+// (WebCrypto needs one for PBKDF2). Must be registered before `ready`.
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: APP_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true },
+  },
+]);
+
+const serveApp = async (request: Request): Promise<Response> => {
+  const securityHeaders = {
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  };
+  const resolved = resolveAppFile(WEB_ROOT, request.url);
+  if (!resolved || request.method !== "GET") {
+    return new Response(null, { status: 404, headers: securityHeaders });
+  }
+  try {
+    const body = await readFile(resolved.filePath);
+    return new Response(new Uint8Array(body), {
+      status: 200,
+      headers: { ...securityHeaders, "Content-Type": resolved.contentType },
+    });
+  } catch {
+    return new Response(null, { status: 404, headers: securityHeaders });
+  }
+};
+
+/**
+ * Only the app's own top-level page may call the bridge. A frame from any
+ * other origin (there should never be one) is refused.
+ */
+const assertTrustedSender = (event: IpcMainInvokeEvent): void => {
+  const frame = event.senderFrame;
+  if (!frame || frame.parent !== null || !isAppUrl(frame.url)) {
+    throw new Error("Untrusted caller");
+  }
+};
+
+const registerBridge = (store: FileStore, keys: KeyStore): void => {
+  const handle = (
+    channel: string,
+    handler: (...args: unknown[]) => Promise<unknown>
+  ): void => {
+    ipcMain.handle(channel, (event, ...args) => {
+      assertTrustedSender(event);
+      return handler(...args);
+    });
+  };
+
+  // Arguments arrive from the renderer untyped; FileStore and KeyStore
+  // validate every key, alias and value themselves and throw on mismatch.
+  handle(DESKTOP_IPC.storageGet, (key) => store.getItem(key as string));
+  handle(DESKTOP_IPC.storageSet, (key, value) =>
+    store.setItem(key as string, value as string)
+  );
+  handle(DESKTOP_IPC.storageRemove, (key) => store.removeItem(key as string));
+  handle(DESKTOP_IPC.storageMultiSet, (pairs) => {
+    if (
+      !Array.isArray(pairs) ||
+      !pairs.every((pair) => Array.isArray(pair) && pair.length === 2)
+    ) {
+      throw new Error("Invalid multiSet payload");
+    }
+    return store.multiSet(pairs as [string, string][]);
+  });
+  handle(DESKTOP_IPC.keyGet, (alias) => keys.getItem(alias as string));
+  handle(DESKTOP_IPC.keySet, (alias, value) =>
+    keys.setItem(alias as string, value as string)
+  );
+  handle(DESKTOP_IPC.keyDelete, (alias) => keys.deleteItem(alias as string));
+};
+
+const createWindow = (): BrowserWindow => {
+  const win = new BrowserWindow({
+    width: 1100,
+    height: 800,
+    minWidth: 380,
+    minHeight: 600,
+    show: false,
+    backgroundColor: "#111411",
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: PRELOAD,
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      webviewTag: false,
+      devTools: !app.isPackaged,
+      spellcheck: false, // spellcheck can send typed text to a remote service
+    },
+  });
+
+  // The window shows exactly one page. Anything else is refused; https and
+  // mailto links are handed to the OS browser / mail client instead.
+  win.webContents.on("will-navigate", (event, target) => {
+    if (!isAppUrl(target)) event.preventDefault();
+  });
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (isSafeExternalUrl(url)) void shell.openExternal(url);
+    return { action: "deny" };
+  });
+  win.webContents.on("will-attach-webview", (event) => event.preventDefault());
+
+  win.once("ready-to-show", () => win.show());
+  void win.loadURL(`${APP_ORIGIN}/`);
+  return win;
+};
+
+const refuseToStart = (error: unknown): void => {
+  const weakBackend =
+    error instanceof KeyStoreUnavailableError && error.reason === "weak-backend";
+  dialog.showErrorBox(
+    "BudgetArk can't protect your data on this computer",
+    process.platform === "linux"
+      ? "BudgetArk encrypts everything it stores with a key kept in your " +
+          "desktop's password manager (GNOME Keyring, KWallet, or another " +
+          "Secret Service provider)." +
+          (weakBackend
+            ? " This session only offers unencrypted storage."
+            : " None is available in this session.") +
+          "\n\nInstall and unlock one, then start BudgetArk again. Nothing " +
+          "has been stored."
+      : "BudgetArk encrypts everything it stores with a key protected by " +
+          "your Windows account, and that protection is not available " +
+          "right now.\n\nNothing has been stored."
+  );
+  app.exit(1);
+};
+
+const start = async (): Promise<void> => {
+  // Deny every web permission (camera, mic, location, notifications...).
+  // Features that need one get an explicit, reviewed exception later.
+  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) =>
+    callback(false)
+  );
+  session.defaultSession.setPermissionCheckHandler(() => false);
+
+  try {
+    await assertKeyStoreUsable(safeStorage, process.platform);
+  } catch (error) {
+    refuseToStart(error);
+    return;
+  }
+
+  const dataDir = app.getPath("userData");
+  registerBridge(
+    new FileStore(path.join(dataDir, "storage")),
+    new KeyStore(path.join(dataDir, "keys"), safeStorage, process.platform)
+  );
+  protocol.handle(APP_SCHEME, serveApp);
+  createWindow();
+};
+
+if (!app.requestSingleInstanceLock()) {
+  // Two instances would race each other's writes to the same data folder.
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    const [win] = BrowserWindow.getAllWindows();
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
+  });
+  app.on("window-all-closed", () => app.quit());
+  void app.whenReady().then(start);
+}
