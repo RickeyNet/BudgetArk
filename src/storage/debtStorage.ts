@@ -628,6 +628,8 @@ const RESET_KEYS = [
   // Per-account daily values behind the Bridge rise/drop tracker - derived
   // from the accounts wiped above, so it resets with them.
   "@budgetark_account_value_history",
+  // Daily prices per held symbol behind the Bridge's "what moved it" split.
+  "@budgetark_quote_price_history",
   "@budgetark_debt_milestones",
   "@budgetark_open_ark_setup_once",
   // Walkthrough state - without this, a fresh reset wouldn't re-show the

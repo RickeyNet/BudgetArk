@@ -11,6 +11,8 @@ import { getOrCreateUser } from "./userStorage";
 import { calculateNetWorthTotals } from "../utils/netWorth";
 import { computeAccountValues } from "../utils/accountValueHistory";
 import { recordAccountValues } from "./accountValueSnapshotStorage";
+import { recordQuotePrices } from "./quotePriceHistoryStorage";
+import { collectSymbols } from "../utils/holdingsMath";
 import { getCurrencyPreferenceOption } from "../utils/currencyPreferences";
 import { getStoredRates } from "../utils/exchangeRates";
 
@@ -183,6 +185,14 @@ export const syncNetWorthSnapshot = async (
     }),
     capturedAt,
   );
+
+  // And the day's price per held symbol, so a later net-worth change can be
+  // split into market movement and money the user moved. Skipped while the
+  // holdings feature is off (nothing is priced then), which also leaves the
+  // recorded baselines alone.
+  if (holdingsSettings.enabled) {
+    await recordQuotePrices(quotes, collectSymbols(holdings), capturedAt);
+  }
 
   return upsertNetWorthSnapshot({
     capturedAt,

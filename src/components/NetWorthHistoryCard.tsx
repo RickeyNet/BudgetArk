@@ -5,6 +5,11 @@
  * Bridge-tab card that plots the monthly net-worth snapshots
  * (netWorthSnapshotStorage) as an SVG line with a selectable range, so the
  * user sees the trend rather than just today's number.
+ *
+ * Under the chart, "What moved it" splits the selected range's change into
+ * market movement, debt, and money the user added or took out
+ * (utils/netWorthAttribution), so a market swing is not mistaken for a
+ * good or bad month of saving.
  */
 
 import React, { useMemo, useState } from "react";
@@ -24,19 +29,29 @@ import Svg, {
   Stop,
   Text as SvgText,
 } from "react-native-svg";
-import type { NetWorthSnapshot } from "../types";
+import type { Holding, NetWorthSnapshot } from "../types";
 import type { ThemeColors } from "../theme/themes";
 import { useDensity } from "../theme/DensityProvider";
 import type { DensityTokens } from "../theme/density";
 import { useTranslation } from "react-i18next";
 import { formatDayLabel } from "../utils/dateFormat";
 import { scrubIndexForX } from "../utils/chartScrub";
+import type { HoldingValueOptions } from "../utils/holdingsMath";
+import {
+  computeNetWorthAttribution,
+  type QuotePriceHistory,
+} from "../utils/netWorthAttribution";
 
 type NetWorthHistoryCardProps = {
   snapshots: NetWorthSnapshot[];
   netWorth: number;
   totalAssets: number;
   totalDebt: number;
+  /** Live holdings (empty while the holdings feature is off). */
+  holdings: Holding[];
+  /** Daily prices per held symbol, for the market part of the split. */
+  priceHistory: QuotePriceHistory;
+  holdingValueOpts?: HoldingValueOptions;
   formatCurrency: (value: number) => string;
   formatCompactCurrency: (value: number) => string;
   colors: ThemeColors;
@@ -91,6 +106,9 @@ const NetWorthHistoryCard: React.FC<NetWorthHistoryCardProps> = ({
   netWorth,
   totalAssets,
   totalDebt,
+  holdings,
+  priceHistory,
+  holdingValueOpts,
   formatCurrency,
   formatCompactCurrency,
   colors,
@@ -224,6 +242,60 @@ const NetWorthHistoryCard: React.FC<NetWorthHistoryCardProps> = ({
             }),
     };
   }, [rangeId, t, visibleSnapshots]);
+
+  /**
+   * The same change the trend line reports, split by cause. Rows that
+   * have nothing to say are left out, and a single remaining row would
+   * only repeat the total, so the block needs at least two.
+   */
+  const attributionRows = useMemo(() => {
+    if (visibleSnapshots.length < 2) return null;
+    const result = computeNetWorthAttribution({
+      start: visibleSnapshots[0],
+      end: visibleSnapshots[visibleSnapshots.length - 1],
+      holdings,
+      priceHistory,
+      opts: holdingValueOpts,
+    });
+    if (!result) return null;
+    const rows: { key: string; label: string; amount: number }[] = [];
+    if (result.market !== null) {
+      rows.push({
+        key: "market",
+        label: t("bridge.reports.history.moved.market"),
+        amount: result.market,
+      });
+    }
+    if (result.hasDebt) {
+      rows.push({
+        key: "debt",
+        label:
+          result.debt >= 0
+            ? t("bridge.reports.history.moved.debtDown")
+            : t("bridge.reports.history.moved.debtUp"),
+        amount: result.debt,
+      });
+    }
+    rows.push({
+      key: "added",
+      label:
+        result.added >= 0
+          ? t("bridge.reports.history.moved.added")
+          : t("bridge.reports.history.moved.withdrawn"),
+      amount: result.added,
+    });
+    if (rows.length < 2) return null;
+    const note = result.marketPending
+      ? t("bridge.reports.history.moved.marketPending")
+      : result.marketSinceDayKey
+        ? t("bridge.reports.history.moved.marketSince", {
+            date: formatAxisDay(`${result.marketSinceDayKey}T12:00:00`, locale),
+          })
+        : result.market !== null
+          ? t("bridge.reports.history.moved.marketNote")
+          : null;
+    return { rows, note };
+  }, [holdingValueOpts, holdings, locale, priceHistory, t, visibleSnapshots]);
 
   const xLabels = useMemo(() => {
     if (visibleSnapshots.length === 0) return [];
@@ -427,6 +499,44 @@ const NetWorthHistoryCard: React.FC<NetWorthHistoryCardProps> = ({
         </View>
       )}
 
+      {attributionRows ? (
+        <View style={[styles.movedWrap, { borderTopColor: colors.cardBorder }]}>
+          <Text style={[styles.movedTitle, { color: colors.textDim }]}>
+            {t("bridge.reports.history.moved.title")}
+          </Text>
+          {attributionRows.rows.map((row) => {
+            // Under half a cent rounds to zero on screen; show it neutral
+            // and unsigned instead of a coloured "-0.00".
+            const flat = Math.abs(row.amount) < 0.005;
+            return (
+              <View key={row.key} style={styles.movedRow}>
+                <Text style={[styles.movedLabel, { color: colors.text }]}>{row.label}</Text>
+                <Text
+                  style={[
+                    styles.movedAmount,
+                    {
+                      color: flat
+                        ? colors.textDim
+                        : row.amount > 0
+                          ? colors.success
+                          : colors.danger,
+                    },
+                  ]}
+                >
+                  {flat ? "" : row.amount > 0 ? "+" : "-"}
+                  {formatCurrency(Math.abs(row.amount))}
+                </Text>
+              </View>
+            );
+          })}
+          {attributionRows.note ? (
+            <Text style={[styles.movedNote, { color: colors.textMuted }]}>
+              {attributionRows.note}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
       <Text style={[styles.footerHint, { color: colors.textMuted }]}>
         {t("bridge.reports.history.footer")}
       </Text>
@@ -506,6 +616,37 @@ const makeStyles = (tokens: DensityTokens) => {
     emptyText: {
       fontSize: scale(13),
       textAlign: "center",
+    },
+    movedWrap: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      marginTop: tokens.gapSm,
+      paddingTop: tokens.gapSm,
+      gap: 6,
+    },
+    movedTitle: {
+      fontSize: scale(11),
+      fontWeight: "700",
+      textTransform: "uppercase",
+      letterSpacing: 0.6,
+    },
+    movedRow: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      gap: 12,
+    },
+    movedLabel: {
+      fontSize: scale(13),
+      flex: 1,
+    },
+    movedAmount: {
+      fontSize: scale(13),
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
+    movedNote: {
+      fontSize: scale(11),
+      lineHeight: 16,
     },
     footerHint: {
       fontSize: scale(11),

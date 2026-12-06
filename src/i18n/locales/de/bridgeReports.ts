@@ -89,6 +89,17 @@ export const bridgeReports: Localized<typeof en> = {
     empty: "Die Aufzeichnung beginnt mit der ersten Momentaufnahme.",
     footer: "Tägliche Momentaufnahmen. Der Verlauf beginnt jetzt. Fahr mit dem Finger über die Linie, um den Wert eines Tages zu sehen.",
     chartA11y: "Nettovermögen-Diagramm. Fahr darüber, um das Nettovermögen eines Tages zu lesen.",
+    moved: {
+      title: "Was es bewegt hat",
+      market: "Kursbewegung",
+      debtDown: "Schulden getilgt",
+      debtUp: "Neue Schulden",
+      added: "Gespart oder eingezahlt",
+      withdrawn: "Ausgegeben oder entnommen",
+      marketNote: "Kursbewegung ist die Preisänderung bei Positionen, die per Ticker verfolgt werden. Alles andere, was deine Konten verändert hat, zählt als gespart oder entnommen.",
+      marketSince: "Kurse wurden erstmals am {{date}} erfasst, daher zählt die Kursbewegung ab dann. Frühere Preisänderungen stecken in der Zeile gespart oder entnommen.",
+      marketPending: "Die Kursbewegung bekommt eine eigene Zeile, sobald an zwei verschiedenen Tagen Kurse erfasst wurden.",
+    },
   },
   cashFlowChart: {
     title: "Monatlicher Cashflow",

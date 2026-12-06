@@ -105,6 +105,8 @@ import {
 } from "../utils/holdingsMath";
 import { syncNetWorthSnapshot } from "../storage/netWorthSnapshotStorage";
 import { getAccountValueHistory } from "../storage/accountValueSnapshotStorage";
+import { getQuotePriceHistory } from "../storage/quotePriceHistoryStorage";
+import type { QuotePriceHistory } from "../utils/netWorthAttribution";
 import {
   ACCOUNT_CHANGE_PERIODS,
   combineChanges,
@@ -233,6 +235,9 @@ const BridgeScreen: React.FC = () => {
   });
   const [netWorthSnapshots, setNetWorthSnapshots] = useState<NetWorthSnapshot[]>([]);
   const [accountValueHistory, setAccountValueHistory] = useState<AccountValueHistory>({});
+  // Daily prices per held symbol: lets the history card say how much of a
+  // net-worth change was the market.
+  const [quotePriceHistory, setQuotePriceHistory] = useState<QuotePriceHistory>({});
   const [keepAliveDismissals, setKeepAliveDismissals] =
     useState<CardKeepAliveDismissals>({});
   // Window the rise/drop deltas compare against. 30D matches the net-worth
@@ -300,6 +305,7 @@ const BridgeScreen: React.FC = () => {
     // The sync above also just recorded today's per-account values; reload
     // the history so the rise/drop deltas include this capture.
     setAccountValueHistory(await getAccountValueHistory());
+    setQuotePriceHistory(await getQuotePriceHistory());
     return nextSnapshots;
   }, []);
 
@@ -1371,6 +1377,9 @@ const BridgeScreen: React.FC = () => {
           netWorth={netWorthTotals.netWorth}
           totalAssets={netWorthTotals.totalAssets}
           totalDebt={netWorthTotals.totalDebt}
+          holdings={holdings}
+          priceHistory={quotePriceHistory}
+          holdingValueOpts={holdingValueOpts}
           formatCurrency={formatCurrency}
           formatCompactCurrency={formatCompactCurrency}
           colors={colors}

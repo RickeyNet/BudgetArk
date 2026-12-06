@@ -89,6 +89,17 @@ export const bridgeReports: Localized<typeof en> = {
     empty: "Sporingen starter når det første øyeblikksbildet lagres.",
     footer: "Daglige øyeblikksbilder. Historikken starter nå. Dra langs linjen for å se verdien en gitt dag.",
     chartA11y: "Diagram over nettoformue. Dra langs det for å lese av en dags nettoformue.",
+    moved: {
+      title: "Hva som flyttet den",
+      market: "Kursbevegelse",
+      debtDown: "Gjeld nedbetalt",
+      debtUp: "Ny gjeld",
+      added: "Spart eller satt inn",
+      withdrawn: "Brukt eller tatt ut",
+      marketNote: "Kursbevegelse er prisendringen på beholdninger som følges med ticker. Alt annet som endret kontoene dine, teller som spart eller tatt ut.",
+      marketSince: "Kurser ble først registrert {{date}}, så kursbevegelsen regnes fra da. Tidligere prisendringer ligger i linjen for spart eller tatt ut.",
+      marketPending: "Kursbevegelsen får sin egen linje når kurser er registrert på to forskjellige dager.",
+    },
   },
   cashFlowChart: {
     title: "Månedlig kontantstrøm",

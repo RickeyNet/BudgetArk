@@ -89,6 +89,17 @@ export const bridgeReports: Localized<typeof en> = {
     empty: "Spårningen börjar när första ögonblicksbilden sparas.",
     footer: "Dagliga ögonblicksbilder. Historiken börjar nu. Dra längs linjen för att se en dags värde.",
     chartA11y: "Diagram över nettoförmögenhet. Dra längs det för att läsa av en dags nettoförmögenhet.",
+    moved: {
+      title: "Vad som flyttade den",
+      market: "Kursrörelse",
+      debtDown: "Skuld avbetald",
+      debtUp: "Ny skuld",
+      added: "Sparat eller insatt",
+      withdrawn: "Spenderat eller uttaget",
+      marketNote: "Kursrörelse är prisförändringen på innehav som följs med ticker. Allt annat som ändrade dina konton räknas som sparat eller uttaget.",
+      marketSince: "Kurser registrerades först {{date}}, så kursrörelsen räknas därifrån. Tidigare prisförändringar ligger i raden för sparat eller uttaget.",
+      marketPending: "Kursrörelsen får en egen rad när kurser har registrerats två olika dagar.",
+    },
   },
   cashFlowChart: {
     title: "Månatligt kassaflöde",

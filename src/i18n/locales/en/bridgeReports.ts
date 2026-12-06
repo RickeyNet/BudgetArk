@@ -88,6 +88,17 @@ export const bridgeReports = {
     empty: "Tracking starts when first snapshot saves.",
     footer: "Daily snapshots. History starts now. Drag along the line to see a day's value.",
     chartA11y: "Net worth chart. Drag along it to read a day's net worth.",
+    moved: {
+      title: "What moved it",
+      market: "Market movement",
+      debtDown: "Debt paid down",
+      debtUp: "Debt added",
+      added: "Saved or added",
+      withdrawn: "Spent or withdrawn",
+      marketNote: "Market movement is the price change on holdings tracked by ticker. Everything else that changed your accounts counts as saved or withdrawn.",
+      marketSince: "Prices were first recorded on {{date}}, so market movement is counted from then. Earlier price changes are inside the saved or withdrawn line.",
+      marketPending: "Market movement gets its own line once prices have been recorded on two different days.",
+    },
   },
   cashFlowChart: {
     title: "Monthly Cash Flow",
