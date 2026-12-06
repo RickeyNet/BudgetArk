@@ -55,6 +55,8 @@ export const budgetTools = {
     sectionDebts: "DEBTS · {{count}}",
     sectionPayments: "DEBT PAYMENTS · {{count}}",
     sectionEntries: "BUDGET ENTRIES · {{count}}",
+    yearSpent: "Spent in {{year}}: {{amount}} · {{count}}×",
+    yearEarned: "Earned in {{year}}: {{amount}} · {{count}}×",
     debtA11y: "Debt {{name}}",
     paymentA11y: "Payment to {{name}}",
     entryA11y: "Budget entry {{name}}",

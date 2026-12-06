@@ -2,6 +2,7 @@ import {
   buildAnnualReport,
   buildAnnualCategoryBreakdown,
   filterBreakdownToMonth,
+  summarizeYearForEntries,
   listReportYears,
   formatAnnualReportShareText,
   type AnnualReportInputs,
@@ -423,5 +424,38 @@ describe("month strip and month filter", () => {
     const may = filterBreakdownToMonth(year, "2025-05");
     expect(may.groups.map((g) => g.label)).toEqual(["Claude"]);
     expect(filterBreakdownToMonth(year, "2025-01").groups).toEqual([]);
+  });
+});
+
+describe("summarizeYearForEntries", () => {
+  const entries = (): BudgetEntry[] => [
+    entry({ id: "sub", category: "Tech", amount: 20, description: "Claude", recurring: true, date: "2025-03-05T12:00:00" }),
+    entry({ id: "one", category: "Tech", amount: 80, description: "Claude credits", date: "2025-04-02T12:00:00" }),
+    entry({ id: "old", category: "Tech", amount: 500, description: "Claude", date: "2024-04-02T12:00:00" }),
+    entry({ id: "other", category: "Food", amount: 999, date: "2025-04-02T12:00:00" }),
+    entry({ id: "pay", type: "income", category: "Salary", amount: 1000, date: "2025-05-01T12:00:00" }),
+    entry({ id: "back", type: "income", refund: true, category: "Tech", amount: 30, date: "2025-06-01T12:00:00" }),
+  ];
+
+  it("counts a recurring match once per month and one-offs once", () => {
+    const s = summarizeYearForEntries(YEAR, entries(), new Set(["sub", "one"]));
+    expect(s).toEqual({ year: YEAR, spent: 280, spentCount: 11, earned: 0, earnedCount: 0 });
+  });
+
+  it("ignores matches dated in another year and entries not matched", () => {
+    const s = summarizeYearForEntries(YEAR, entries(), new Set(["old"]));
+    expect(s.spent).toBe(0);
+    expect(s.spentCount).toBe(0);
+  });
+
+  it("keeps earned income apart and nets refunds against spending", () => {
+    const s = summarizeYearForEntries(YEAR, entries(), new Set(["one", "pay", "back"]));
+    expect(s).toMatchObject({ spent: 50, spentCount: 2, earned: 1000, earnedCount: 1 });
+  });
+
+  it("is all zeros for an empty match set", () => {
+    expect(summarizeYearForEntries(YEAR, entries(), new Set())).toEqual({
+      year: YEAR, spent: 0, spentCount: 0, earned: 0, earnedCount: 0,
+    });
   });
 });

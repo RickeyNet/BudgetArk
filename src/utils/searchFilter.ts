@@ -122,6 +122,12 @@ export interface SearchResults {
   debts: Debt[];
   payments: PaymentSearchHit[];
   entries: BudgetEntry[];
+  /**
+   * Ids of EVERY matching budget entry, before the display cap - the
+   * search sheet totals these for the year, and a total over only the
+   * first 50 rows would be wrong.
+   */
+  matchedEntryIds: string[];
   /** Match counts BEFORE the per-group display cap. */
   totals: { debts: number; payments: number; entries: number; overall: number };
 }
@@ -130,6 +136,7 @@ const EMPTY_RESULTS: SearchResults = {
   debts: [],
   payments: [],
   entries: [],
+  matchedEntryIds: [],
   totals: { debts: 0, payments: 0, entries: 0, overall: 0 },
 };
 
@@ -296,6 +303,7 @@ export const searchRecords = (
     debts: debts.slice(0, MAX_RESULTS_PER_GROUP),
     payments: payments.slice(0, MAX_RESULTS_PER_GROUP),
     entries: entries.slice(0, MAX_RESULTS_PER_GROUP),
+    matchedEntryIds: entries.map((entry) => entry.id),
     totals: {
       debts: debts.length,
       payments: payments.length,

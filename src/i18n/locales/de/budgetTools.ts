@@ -57,6 +57,8 @@ export const budgetTools: Localized<typeof en> = {
     sectionDebts: "SCHULDEN · {{count}}",
     sectionPayments: "SCHULDENZAHLUNGEN · {{count}}",
     sectionEntries: "BUCHUNGEN · {{count}}",
+    yearSpent: "{{year}} ausgegeben: {{amount}} · {{count}}×",
+    yearEarned: "{{year}} eingenommen: {{amount}} · {{count}}×",
     debtA11y: "Schuld {{name}}",
     paymentA11y: "Zahlung an {{name}}",
     entryA11y: "Buchung {{name}}",

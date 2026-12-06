@@ -57,6 +57,8 @@ export const budgetTools: LocalizedPlural<typeof en> = {
     sectionDebts: "ДОЛГИ · {{count}}",
     sectionPayments: "ПЛАТЕЖИ ПО ДОЛГАМ · {{count}}",
     sectionEntries: "ЗАПИСИ БЮДЖЕТА · {{count}}",
+    yearSpent: "Потрачено в {{year}}: {{amount}} · {{count}}×",
+    yearEarned: "Получено в {{year}}: {{amount}} · {{count}}×",
     debtA11y: "Долг {{name}}",
     paymentA11y: "Платёж: {{name}}",
     entryA11y: "Запись бюджета {{name}}",

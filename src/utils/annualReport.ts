@@ -603,6 +603,62 @@ export const filterBreakdownToMonth = (
   };
 };
 
+/* ─── Year total for an arbitrary set of entries (search) ─── */
+
+export interface YearEntriesSummary {
+  year: number;
+  /** Net spending counted in the year (refunds subtract). */
+  spent: number;
+  /** Counted spending occurrences - a monthly bill counts once per month. */
+  spentCount: number;
+  earned: number;
+  earnedCount: number;
+}
+
+/**
+ * What a set of entries added up to in `year`, counted the way the yearly
+ * report counts: a recurring entry once per month it applied, an actual
+ * charge in place of its bill's estimate, nothing for months not reached
+ * yet. Lets the search sheet answer "how much did I spend on this, this
+ * year?" for whatever the query matched - a plain sum of the matched rows
+ * would count a monthly subscription once.
+ *
+ * Entries of an income-tracking business are not counted, same as the
+ * report (utils/businessProfit).
+ */
+export const summarizeYearForEntries = (
+  year: number,
+  entries: BudgetEntry[],
+  entryIds: ReadonlySet<string>
+): YearEntriesSummary => {
+  const summary: YearEntriesSummary = {
+    year,
+    spent: 0,
+    spentCount: 0,
+    earned: 0,
+    earnedCount: 0,
+  };
+  if (entryIds.size === 0) return summary;
+
+  const tracked = incomeTrackedBusinessIds(entries);
+  const lastMonthIndex = lastCountedMonthIndex(year);
+  for (let m = 0; m <= lastMonthIndex; m++) {
+    const month = personalMonth(entries, monthKeyFor(year, m), tracked);
+    for (const entry of month.entries) {
+      if (!entryIds.has(entry.id)) continue;
+      if (!Number.isFinite(entry.amount) || entry.amount <= 0) continue;
+      if (isEarnedIncome(entry)) {
+        summary.earned += entry.amount;
+        summary.earnedCount += 1;
+      } else {
+        summary.spent += spendingAmount(entry);
+        summary.spentCount += 1;
+      }
+    }
+  }
+  return summary;
+};
+
 /**
  * Builds the shareable summary. Aggregates and percentages only - no debt
  * names, entry descriptions, or account labels - so sharing leaks no PII.

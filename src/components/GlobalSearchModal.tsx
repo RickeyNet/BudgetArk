@@ -50,6 +50,7 @@ import {
   type SearchFilters,
   type SearchScope,
 } from "../utils/searchFilter";
+import { summarizeYearForEntries } from "../utils/annualReport";
 
 const DEBT_CLASS_GLYPHS: Record<DebtClass, string> = {
   personal_credit: "💳",
@@ -132,6 +133,21 @@ const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     () => searchRecords({ debts, payments, entries }, filters, now),
     [debts, payments, entries, filters, now]
   );
+
+  // What the matched entries came to this calendar year, counted like the
+  // yearly Insights (a monthly bill once per month). Only when the date
+  // filter is off or already "this year" - a year total under a "last 30
+  // days" filter would contradict the rows below it.
+  const yearSummary = useMemo(() => {
+    if (filters.datePreset !== "any" && filters.datePreset !== "year") return null;
+    if (results.matchedEntryIds.length === 0) return null;
+    const summary = summarizeYearForEntries(
+      now.getFullYear(),
+      entries,
+      new Set(results.matchedEntryIds)
+    );
+    return summary.spentCount > 0 || summary.earnedCount > 0 ? summary : null;
+  }, [entries, filters.datePreset, now, results.matchedEntryIds]);
 
   // The engine drops standing debts while entry-only or date filters are
   // active; say so instead of letting them vanish silently.
@@ -459,6 +475,31 @@ const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                     <Text style={[styles.sectionHeader, { color: colors.accent }]}>
                       {t("budget.tools.search.sectionEntries", { count: results.totals.entries })}
                     </Text>
+                    {yearSummary && (
+                      <View style={styles.yearSummary}>
+                        {yearSummary.spentCount > 0 && (
+                          <Text style={styles.yearSummaryText}>
+                            {t("budget.tools.search.yearSpent", {
+                              year: yearSummary.year,
+                              amount:
+                                yearSummary.spent < 0
+                                  ? `−${formatCurrency(-yearSummary.spent)}`
+                                  : formatCurrency(yearSummary.spent),
+                              count: yearSummary.spentCount,
+                            })}
+                          </Text>
+                        )}
+                        {yearSummary.earnedCount > 0 && (
+                          <Text style={styles.yearSummaryText}>
+                            {t("budget.tools.search.yearEarned", {
+                              year: yearSummary.year,
+                              amount: formatCurrency(yearSummary.earned),
+                              count: yearSummary.earnedCount,
+                            })}
+                          </Text>
+                        )}
+                      </View>
+                    )}
                     {results.entries.map((entry) => (
                       <TouchableOpacity
                         key={entry.id}
@@ -626,6 +667,21 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
     /* Results */
     resultList: {
       gap: tokens.gapSm,
+    },
+    yearSummary: {
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      backgroundColor: colors.card,
+      borderRadius: tokens.radiusSm + 2,
+      paddingHorizontal: tokens.padSm + 4,
+      paddingVertical: tokens.padSm,
+      gap: 2,
+    },
+    yearSummaryText: {
+      fontSize: scale(13),
+      fontWeight: "700",
+      color: colors.text,
+      fontVariant: ["tabular-nums"] as any,
     },
     sectionHeader: {
       fontSize: scale(10),
