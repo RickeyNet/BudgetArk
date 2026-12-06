@@ -16,11 +16,11 @@ import type { dataSpotlights as en } from "../en/dataSpotlights";
 export const dataSpotlights: Localized<typeof en> = {
   "card-benefits": {
     title: "Hol dir jedes Guthaben, das dir deine Karte schuldet",
-    blurb: "Premium-Karten mit hoher Jahresgebühr bringen Guthaben mit, die leicht verfallen. Kartenvorteile im Schulden-Tab erkennt diese Gutschriften bei der Banksynchronisierung, zeigt, was jetzt noch offen ist, und sagt dir, was bald verfällt, was du immer wieder verpasst und ob die Karte ihre Gebühr wert ist.",
+    blurb: "Premium-Karten mit hoher Jahresgebühr bringen Guthaben mit, die leicht verfallen. Karteneinblicke im Schulden-Tab erkennt diese Gutschriften bei der Banksynchronisierung, zeigt, was jetzt noch offen ist, und sagt dir, was bald verfällt, was du immer wieder verpasst und ob die Karte ihre Gebühr wert ist.",
     cta: "Schulden-Tab öffnen",
     guide: {
-      where: "Schulden-Tab → Kartenvorteile",
-      step1: "Öffne den Schulden-Tab und tippe auf Kartenvorteile. Eine Karte auf einem verbundenen Bankkonto wird von selbst hinzugefügt, wenn ihr Name erkannt wird.",
+      where: "Schulden-Tab → Karteneinblicke",
+      step1: "Öffne den Schulden-Tab und tippe auf Karteneinblicke. Eine Karte auf einem verbundenen Bankkonto wird von selbst hinzugefügt, wenn ihr Name erkannt wird.",
       step2: "Wird deine Karte nicht erkannt, bearbeite sie im Tab Schulden und wähle ihren Kartentyp aus der durchsuchbaren Liste. Eine Karte, die nicht dabei ist, kannst du selbst beschreiben.",
       step3: "Lies zuerst „Was du jetzt tun kannst“: Guthaben, die bald verfallen, Guthaben, die du wiederholt verpasst, und Einkäufe, für die eine Gutschrift fällig gewesen wäre.",
       step4: "Unter jeder Karte siehst du, wie viel sie dir im Verhältnis zur Jahresgebühr zurückgegeben hat, und jeden Vorteil mit dem Restbetrag und den verbleibenden Tagen.",

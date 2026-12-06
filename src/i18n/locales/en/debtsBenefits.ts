@@ -1,5 +1,5 @@
 /**
- * BudgetArk - English strings: Debts tab (card benefits)
+ * BudgetArk - English strings: Debts tab (card insights)
  * File: src/i18n/locales/en/debtsBenefits.ts
  *
  * Covers: CardBenefitsCard (the Debts-tab tile), CardBenefitsModal and
@@ -10,15 +10,15 @@
 
 export const debtsBenefits = {
   tile: {
-    eyebrow: "CARD BENEFITS",
-    emptyTitle: "Are your cards paying for themselves?",
-    emptyBody: "See the credits that come with your premium cards and which ones you have not used yet.",
+    eyebrow: "CARD INSIGHTS",
+    emptyTitle: "What are your cards giving back, and costing you?",
+    emptyBody: "See the interest each card has charged you, and for premium cards the credits you have and have not used.",
     leftNow: "{{amount}} in credits to use",
     allUsed: "Every current credit is used",
     tracked: "Cards tracked: {{count}}",
-    openA11y: "Open card benefits",
+    openA11y: "Open card insights",
   },
-  title: "Card benefits",
+  title: "Card insights",
   subtitle: "Terms checked {{date}}",
   insights: {
     title: "What to do next",
@@ -89,8 +89,40 @@ export const debtsBenefits = {
     perksOnlyBody: "These benefits have no dollar value to set against the {{fee}} fee.",
     tooEarly: "Too early to tell",
     tooEarlyBody: "Tracking started recently. A month of use is needed before this can be judged.",
-    heroAhead: "You are {{amount}} ahead of your fees this year.",
-    heroBehind: "You are {{amount}} short of covering your fees so far.",
+    heroAhead: "You are {{amount}} ahead after fees and interest this year.",
+    heroBehind: "Fees and interest are {{amount}} more than what you got back so far.",
+  },
+  interest: {
+    eyebrow: "INTEREST",
+    hero: "INTEREST THIS YEAR",
+    heroSub: "Across {{count}} cards",
+    thisMonth: "THIS MONTH",
+    thisYear: "THIS YEAR",
+    total: "ALL RECORDED",
+    sourceBank: "Recorded from your bank sync.",
+    sourceManual: "Typed from your statements.",
+    sourceBoth: "From your bank sync and typed entries.",
+    add: "Add interest from a statement",
+    amount: "Interest charged",
+    addHint: "Enter 0 to clear a month. A month your bank already reported cannot be typed over.",
+    netAhead: "After the fee and interest you are {{amount}} ahead.",
+    netBehind: "After the fee and interest this card has cost you {{amount}}.",
+    tilePaying: "{{amount}} interest this year",
+    tileEstimate: "About {{amount}} a month in interest",
+    tileUnderwater: "Minimum doesn't cover the interest",
+    verdict: {
+      clear: "No interest",
+      noneRecorded: "None recorded",
+      paying: "Paying interest",
+      underwater: "Minimum too low",
+    },
+    body: {
+      clear: "Nothing is owed at a rate, so this card is costing no interest.",
+      noneRecorded: "No interest has been recorded this year. Carrying today's balance would cost about {{estimate}} a month.",
+      paying: "{{year}} in interest so far this year.",
+      payingEst: "{{year}} in interest so far this year. Today's balance costs about {{estimate}} a month (estimate).",
+      underwater: "A month of interest is about {{estimate}}, which your {{minimum}} minimum payment does not cover, so the balance grows even when you pay it.",
+    },
   },
   addHint: "To track a card's benefits, edit the card on the Debts tab and choose its card type.",
   customCard: "Your own card",
@@ -110,7 +142,7 @@ export const debtsBenefits = {
     benefitCount: "Benefits: {{count}}",
     detected: "statement credits are detected from your bank sync",
     byHand: "tap a benefit when you use it",
-    customHint: "Enter the yearly fee and each benefit. You mark them as used on the Card benefits sheet.",
+    customHint: "Enter the yearly fee and each benefit. You mark them as used on the Card insights sheet.",
     customFee: "ANNUAL FEE",
     customBenefits: "BENEFITS",
     benefitName: "Benefit, such as Dining credit",

@@ -91,6 +91,13 @@ interface DebtCardProps {
   } | null;
 
   /**
+   * One quiet line about interest for a card with no benefits set
+   * ("$84 interest this year"), already translated. Tapping it opens Card
+   * insights. Null when there is nothing worth saying.
+   */
+  interestLine?: { text: string; warn: boolean; onPress: () => void } | null;
+
+  /**
    * Fired when the inline pay input gains focus so the parent list can
    * scroll this card above the keyboard. Needed on Android, where nothing
    * auto-scrolls a FlatList to a focused input (iOS is covered by the
@@ -110,7 +117,7 @@ interface DebtCardProps {
 }
 
 /* ─── Component ─── */
-const DebtCard: React.FC<DebtCardProps> = ({ debt, onPayment, onDelete, onEdit, onKeepAliveUse, onPayInputFocus, bankLink = null, benefits = null, isFocusDebt = false, payRequestNonce }) => {
+const DebtCard: React.FC<DebtCardProps> = ({ debt, onPayment, onDelete, onEdit, onKeepAliveUse, onPayInputFocus, bankLink = null, benefits = null, interestLine = null, isFocusDebt = false, payRequestNonce }) => {
   /** Get current theme colors */
   const { colors } = useTheme();
   const { formatCurrency } = useCurrency();
@@ -473,6 +480,32 @@ const DebtCard: React.FC<DebtCardProps> = ({ debt, onPayment, onDelete, onEdit, 
             trackColor={colors.cardBorder}
             height={3}
           />
+        </TouchableOpacity>
+      ) : null}
+
+      {!benefits && interestLine ? (
+        <TouchableOpacity
+          style={styles.benefitsStrip}
+          onPress={interestLine.onPress}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={t("debts.benefits.tile.openA11y")}
+        >
+          <View style={styles.benefitsStripRow}>
+            <View
+              style={[
+                styles.benefitsDot,
+                {
+                  backgroundColor: interestLine.warn
+                    ? colors.warning
+                    : colors.textMuted,
+                },
+              ]}
+            />
+            <Text style={styles.benefitsStripName} numberOfLines={1}>
+              {interestLine.text}
+            </Text>
+          </View>
         </TouchableOpacity>
       ) : null}
 

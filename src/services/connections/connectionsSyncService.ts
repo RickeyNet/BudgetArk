@@ -68,6 +68,7 @@ import { fetchTellerData } from "./tellerClient";
 import { identityKeyFor, planIngest, planStalePending } from "./ingest";
 import { updateCardBenefitsState } from "../../storage/cardBenefitsStorage";
 import { planCardBenefitsSync } from "../../utils/cardBenefits";
+import { planInterestSync } from "../../utils/cardInterest";
 import {
   applyEntryAmountCorrections,
   autoApproveInboxByRules,
@@ -250,26 +251,35 @@ const applyCardBenefits = async (
       };
     });
     const nowISO = new Date(nowMs).toISOString();
-    await updateCardBenefitsState(
-      (state) =>
-        planCardBenefitsSync({
-          state,
-          accounts,
-          transactions: transactions.map((tx) => ({
-            externalAccountId: tx.externalAccountId,
-            postedAt: tx.postedAt,
-            amount: tx.amount,
-            description: tx.description,
-            pending: tx.pending,
-            key: identityKeyFor(
-              connection.provider,
-              tx.externalAccountId,
-              tx.providerTxId,
-            ),
-          })),
-          nowISO,
-        }).state,
-    );
+    const keyed = transactions.map((tx) => ({
+      externalAccountId: tx.externalAccountId,
+      postedAt: tx.postedAt,
+      amount: tx.amount,
+      description: tx.description,
+      pending: tx.pending,
+      key: identityKeyFor(
+        connection.provider,
+        tx.externalAccountId,
+        tx.providerTxId,
+      ),
+    }));
+    await updateCardBenefitsState((state) => {
+      const benefits = planCardBenefitsSync({
+        state,
+        accounts,
+        transactions: keyed,
+        nowISO,
+      }).state;
+      // Interest lines on any linked card, premium or not.
+      const interest = planInterestSync({
+        records: benefits.interest ?? [],
+        accounts,
+        transactions: keyed,
+      });
+      return interest.changed
+        ? { ...benefits, interest: interest.records }
+        : benefits;
+    });
   } catch (error) {
     if (__DEV__) console.error("Card benefits update failed:", error);
   }

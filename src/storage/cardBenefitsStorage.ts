@@ -62,6 +62,23 @@ const isBenefitUsage = (value: unknown): value is BenefitUsage => {
   );
 };
 
+const isInterestRecord = (
+  value: unknown
+): value is NonNullable<CardBenefitsState["interest"]>[number] => {
+  if (!value || typeof value !== "object") return false;
+  const record = value as Record<string, unknown>;
+  return (
+    isString(record.id) &&
+    isString(record.debtId) &&
+    isString(record.date) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(record.date) &&
+    typeof record.amount === "number" &&
+    Number.isFinite(record.amount) &&
+    record.amount > 0 &&
+    (record.source === "bank" || record.source === "manual")
+  );
+};
+
 const CADENCES = ["monthly", "quarterly", "semiannual", "annual"];
 
 /** A hand-described card: every field the summary maths reads is checked. */
@@ -107,6 +124,9 @@ export const getCardBenefitsState = async (): Promise<CardBenefitsState> => {
       usage: Array.isArray(parsed.usage) ? parsed.usage.filter(isBenefitUsage) : [],
       customProducts: Array.isArray(parsed.customProducts)
         ? parsed.customProducts.filter(isCustomProduct)
+        : [],
+      interest: Array.isArray(parsed.interest)
+        ? parsed.interest.filter(isInterestRecord)
         : [],
     };
   } catch {

@@ -84,6 +84,7 @@ import CardKeepAliveBanner from "../components/CardKeepAliveBanner";
 import CardBenefitsCard from "../components/CardBenefitsCard";
 import CardBenefitsModal from "../components/CardBenefitsModal";
 import { applyCardSetting, cardNowProgress, cardVerdict } from "../utils/cardBenefits";
+import { summarizeInterest } from "../utils/cardInterest";
 import { useCardBenefits } from "../hooks/useCardBenefits";
 import {
   dismissCardKeepAliveForMonth,
@@ -1489,12 +1490,39 @@ const DebtTrackerScreen: React.FC = () => {
     return map;
   }, [cardBenefits.summaries, cardBenefits.now, openBenefits, t]);
 
+  /** Interest line for credit cards that have no benefits bar. */
+  const interestLineByDebt = React.useMemo(() => {
+    const map = new Map<string, { text: string; warn: boolean; onPress: () => void }>();
+    const records = cardBenefits.state.interest ?? [];
+    for (const debt of debts) {
+      if (debt.debtClass !== "personal_credit" || benefitsByDebt.has(debt.id)) continue;
+      const summary = summarizeInterest(debt, records, cardBenefits.now);
+      if (summary.verdict === "clear") continue;
+      map.set(debt.id, {
+        warn: summary.verdict !== "noneRecorded",
+        onPress: openBenefits,
+        text:
+          summary.verdict === "underwater"
+            ? t("debts.benefits.interest.tileUnderwater")
+            : summary.verdict === "paying"
+              ? t("debts.benefits.interest.tilePaying", {
+                  amount: formatCurrency(summary.thisYear),
+                })
+              : t("debts.benefits.interest.tileEstimate", {
+                  amount: formatCurrency(summary.estimatedMonthly),
+                }),
+      });
+    }
+    return map;
+  }, [debts, benefitsByDebt, cardBenefits.state.interest, cardBenefits.now, openBenefits, formatCurrency, t]);
+
   const renderDebtCard = useCallback(
     ({ item }: { item: Debt }) => (
       <DebtCard
         debt={item}
         bankLink={bankLinkByDebt.get(item.id) ?? null}
         benefits={benefitsByDebt.get(item.id) ?? null}
+        interestLine={interestLineByDebt.get(item.id) ?? null}
         onPayment={handleInlinePayment}
         onDelete={handleDelete}
         onEdit={handleEdit}
@@ -1504,7 +1532,7 @@ const DebtTrackerScreen: React.FC = () => {
         payRequestNonce={payRequest?.debtId === item.id ? payRequest.nonce : undefined}
       />
     ),
-    [handleInlinePayment, handleDelete, handleEdit, handleKeepAliveUse, handlePayInputFocus, bankLinkByDebt, benefitsByDebt, focusDebtId, payRequest]
+    [handleInlinePayment, handleDelete, handleEdit, handleKeepAliveUse, handlePayInputFocus, bankLinkByDebt, benefitsByDebt, interestLineByDebt, focusDebtId, payRequest]
   );
 
   /** Summary + section header rendered above the debt list */
@@ -1808,6 +1836,7 @@ const DebtTrackerScreen: React.FC = () => {
         visible={showBenefitsModal}
         onClose={() => setShowBenefitsModal(false)}
         view={cardBenefits}
+        debts={debts}
       />
 
       {showSearch && searchNow !== null && (

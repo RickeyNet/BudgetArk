@@ -1,5 +1,5 @@
 /**
- * BudgetArk - Deutsche Texte: Schulden-Tab (Kartenvorteile)
+ * BudgetArk - Deutsche Texte: Schulden-Tab (Karteneinblicke)
  * File: src/i18n/locales/de/debtsBenefits.ts
  *
  * German counterpart of en/debtsBenefits.ts. Informal "du" throughout; see
@@ -12,15 +12,15 @@ import type { debtsBenefits as en } from "../en/debtsBenefits";
 
 export const debtsBenefits: Localized<typeof en> = {
   tile: {
-    eyebrow: "KARTENVORTEILE",
-    emptyTitle: "Lohnen sich deine Karten?",
-    emptyBody: "Sieh dir die Guthaben deiner Premium-Karten an und welche du noch nicht genutzt hast.",
+    eyebrow: "KARTENEINBLICKE",
+    emptyTitle: "Was bringen deine Karten, und was kosten sie dich?",
+    emptyBody: "Sieh, wie viele Zinsen jede Karte berechnet hat, und bei Premiumkarten die genutzten und ungenutzten Guthaben.",
     leftNow: "{{amount}} Guthaben noch offen",
     allUsed: "Alle aktuellen Guthaben sind genutzt",
     tracked: "Erfasste Karten: {{count}}",
-    openA11y: "Kartenvorteile öffnen",
+    openA11y: "Karteneinblicke öffnen",
   },
-  title: "Kartenvorteile",
+  title: "Karteneinblicke",
   subtitle: "Bedingungen geprüft: {{date}}",
   insights: {
     title: "Was du jetzt tun kannst",
@@ -91,8 +91,40 @@ export const debtsBenefits: Localized<typeof en> = {
     perksOnlyBody: "Diese Vorteile haben keinen Geldwert, der sich mit der Gebühr von {{fee}} vergleichen lässt.",
     tooEarly: "Noch zu früh",
     tooEarlyBody: "Die Verfolgung hat erst begonnen. Für ein Urteil braucht es einen Monat Nutzung.",
-    heroAhead: "Du liegst dieses Jahr {{amount}} über deinen Gebühren.",
-    heroBehind: "Dir fehlen bisher {{amount}}, um deine Gebühren zu decken.",
+    heroAhead: "Nach Gebühren und Zinsen liegst du dieses Jahr {{amount}} im Plus.",
+    heroBehind: "Gebühren und Zinsen liegen bisher {{amount}} über dem, was du zurückbekommen hast.",
+  },
+  interest: {
+    eyebrow: "ZINSEN",
+    hero: "ZINSEN DIESES JAHR",
+    heroSub: "Über {{count}} Karten",
+    thisMonth: "DIESER MONAT",
+    thisYear: "DIESES JAHR",
+    total: "ALLES ERFASSTE",
+    sourceBank: "Aus deinem Bankabgleich erfasst.",
+    sourceManual: "Von deinen Abrechnungen eingetragen.",
+    sourceBoth: "Aus Bankabgleich und eigenen Einträgen.",
+    add: "Zinsen von einer Abrechnung eintragen",
+    amount: "Berechnete Zinsen",
+    addHint: "Mit 0 löschst du einen Monat. Ein Monat, den deine Bank schon gemeldet hat, lässt sich nicht überschreiben.",
+    netAhead: "Nach Gebühr und Zinsen liegst du {{amount}} im Plus.",
+    netBehind: "Nach Gebühr und Zinsen hat dich diese Karte {{amount}} gekostet.",
+    tilePaying: "{{amount}} Zinsen dieses Jahr",
+    tileEstimate: "Etwa {{amount}} Zinsen im Monat",
+    tileUnderwater: "Mindestrate deckt die Zinsen nicht",
+    verdict: {
+      clear: "Keine Zinsen",
+      noneRecorded: "Keine erfasst",
+      paying: "Zahlt Zinsen",
+      underwater: "Mindestrate zu niedrig",
+    },
+    body: {
+      clear: "Es ist nichts verzinst offen, also kostet diese Karte keine Zinsen.",
+      noneRecorded: "Dieses Jahr wurden keine Zinsen erfasst. Der heutige Saldo würde etwa {{estimate}} im Monat kosten.",
+      paying: "Bisher {{year}} Zinsen in diesem Jahr.",
+      payingEst: "Bisher {{year}} Zinsen in diesem Jahr. Der heutige Saldo kostet etwa {{estimate}} im Monat (Schätzung).",
+      underwater: "Ein Monat Zinsen sind etwa {{estimate}}. Deine Mindestrate von {{minimum}} deckt das nicht, also wächst der Saldo trotz Zahlung.",
+    },
   },
   addHint: "Um die Vorteile einer Karte zu verfolgen, bearbeite die Karte im Tab Schulden und wähle ihren Kartentyp.",
   customCard: "Eigene Karte",
@@ -112,7 +144,7 @@ export const debtsBenefits: Localized<typeof en> = {
     benefitCount: "Vorteile: {{count}}",
     detected: "Gutschriften auf der Abrechnung werden beim Bankabgleich erkannt",
     byHand: "tippe auf einen Vorteil, wenn du ihn nutzt",
-    customHint: "Gib die Jahresgebühr und jeden Vorteil ein. Als genutzt markierst du sie in der Übersicht Kartenvorteile.",
+    customHint: "Gib die Jahresgebühr und jeden Vorteil ein. Als genutzt markierst du sie in der Übersicht Karteneinblicke.",
     customFee: "JAHRESGEBÜHR",
     customBenefits: "VORTEILE",
     benefitName: "Vorteil, z. B. Restaurantguthaben",

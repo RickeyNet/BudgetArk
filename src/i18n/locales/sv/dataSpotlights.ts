@@ -15,11 +15,11 @@ import type { dataSpotlights as en } from "../en/dataSpotlights";
 export const dataSpotlights: Localized<typeof en> = {
   "card-benefits": {
     title: "Få varje kredit som ditt kort är skyldigt dig",
-    blurb: "Premiumkort med hög årsavgift har krediter som är lätta att missa. Kortförmåner på fliken Skulder upptäcker krediterna från banksynkroniseringen, visar vad som finns kvar just nu och berättar vad som snart går ut, vad du ofta missar och om kortet är värt sin avgift.",
+    blurb: "Premiumkort med hög årsavgift har krediter som är lätta att missa. Kortinsikter på fliken Skulder upptäcker krediterna från banksynkroniseringen, visar vad som finns kvar just nu och berättar vad som snart går ut, vad du ofta missar och om kortet är värt sin avgift.",
     cta: "Öppna fliken Skulder",
     guide: {
-      where: "Fliken Skulder → Kortförmåner",
-      step1: "Öppna fliken Skulder och tryck på Kortförmåner. Ett kort på ett kopplat bankkonto läggs till av sig självt när namnet känns igen.",
+      where: "Fliken Skulder → Kortinsikter",
+      step1: "Öppna fliken Skulder och tryck på Kortinsikter. Ett kort på ett kopplat bankkonto läggs till av sig självt när namnet känns igen.",
       step2: "Om ditt kort inte känns igen redigerar du kortet på fliken Skulder och väljer korttyp i den sökbara listan. Ett kort som inte finns i listan kan du beskriva själv.",
       step3: "Läs ”Vad du bör göra nu” först: krediter som snart går ut, krediter du ofta missar och köp som borde ha gett en kredit.",
       step4: "Under varje kort ser du hur mycket det har gett tillbaka jämfört med årsavgiften, och varje förmån med beloppet som är kvar och dagarna som återstår.",

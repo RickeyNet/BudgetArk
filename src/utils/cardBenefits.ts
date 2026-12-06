@@ -86,6 +86,17 @@ export interface CardBenefitsState {
    * state written before this existed still reads.
    */
   customProducts?: CardProductDef[];
+  /**
+   * Interest charged on the user's cards (see utils/cardInterest.ts).
+   * Typed structurally here so this module does not import that one.
+   */
+  interest?: {
+    id: string;
+    debtId: string;
+    date: string;
+    amount: number;
+    source: "bank" | "manual";
+  }[];
 }
 
 export const CUSTOM_PRODUCT_PREFIX = "custom:";

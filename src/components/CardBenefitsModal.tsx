@@ -48,11 +48,20 @@ import {
   type CardInsight,
 } from "../utils/cardBenefits";
 import type { CardBenefitsView } from "../hooks/useCardBenefits";
+import type { Debt } from "../types";
+import CardInterestBlock from "./CardInterestBlock";
+import {
+  interestBetween,
+  setManualInterest,
+  summarizeInterest,
+} from "../utils/cardInterest";
 
 interface CardBenefitsModalProps {
   visible: boolean;
   onClose: () => void;
   view: CardBenefitsView;
+  /** Every debt; the credit cards among them get an interest panel. */
+  debts: readonly Debt[];
 }
 
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
@@ -182,6 +191,7 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
   visible,
   onClose,
   view,
+  debts,
 }) => {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
@@ -201,6 +211,34 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
         ? colors.warning
         : colors.textMuted;
   const totals = useMemo(() => cardDashboardTotals(summaries), [summaries]);
+
+  // Interest: every credit card on the Debts tab, premium or not.
+  const interestRecords = useMemo(() => view.state.interest ?? [], [view.state.interest]);
+  const creditCards = useMemo(
+    () => debts.filter((d) => d.debtClass === "personal_credit" && !d.deletedAt),
+    [debts]
+  );
+  const interestByDebt = useMemo(
+    () =>
+      new Map(
+        creditCards.map((debt) => [
+          debt.id,
+          { debt, summary: summarizeInterest(debt, interestRecords, now) },
+        ])
+      ),
+    [creditCards, interestRecords, now]
+  );
+  const interestThisYear = useMemo(() => {
+    let sum = 0;
+    for (const entry of interestByDebt.values()) sum += entry.summary.thisYear;
+    return Math.round(sum * 100) / 100;
+  }, [interestByDebt]);
+  const benefitDebtIds = useMemo(
+    () => new Set(summaries.map((s) => s.card.debtId).filter(Boolean)),
+    [summaries]
+  );
+  const interestOnlyCards = creditCards.filter((d) => !benefitDebtIds.has(d.id));
+  const heroNet = totals.captured - totals.fees - interestThisYear;
 
   const asOf = useMemo(() => {
     const [year, month] = CARD_BENEFITS_CATALOG_AS_OF.split("-").map(Number);
@@ -222,6 +260,12 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
     },
     [apply]
   );
+
+  const saveInterest = (debtId: string, monthKey: string, amount: number) =>
+    run((state) => ({
+      ...state,
+      interest: setManualInterest(state.interest ?? [], debtId, monthKey, amount),
+    }));
 
   const confirmRemove = (summary: CardBenefitsSummary) => {
     Alert.alert(
@@ -287,6 +331,8 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
         >
           <View style={styles.header}>
             <View style={styles.headerTextBlock}>
@@ -324,21 +370,15 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                       styles.heroVerdict,
                       {
                         color:
-                          totals.captured >= totals.fees
-                            ? colors.success
-                            : colors.warning,
+                          heroNet >= 0 ? colors.success : colors.warning,
                       },
                     ]}
                   >
                     {t(
-                      totals.captured >= totals.fees
+                      heroNet >= 0
                         ? "debts.benefits.verdict.heroAhead"
                         : "debts.benefits.verdict.heroBehind",
-                      {
-                        amount: formatCurrency(
-                          Math.abs(totals.captured - totals.fees)
-                        ),
-                      }
+                      { amount: formatCurrency(Math.abs(heroNet)) }
                     )}
                   </Text>
                   <Text style={styles.meta}>
@@ -358,17 +398,31 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                   <Text style={styles.statValue}>{formatCurrency(totals.fees)}</Text>
                 </View>
                 <View style={[styles.stat, styles.statDivider]}>
-                  <Text style={styles.statLabel}>{t("debts.benefits.dash.missed")}</Text>
+                  <Text style={styles.statLabel}>
+                    {t("debts.benefits.interest.eyebrow")}
+                  </Text>
                   <Text
                     style={[
                       styles.statValue,
-                      totals.missed > 0 && { color: colors.warning },
+                      interestThisYear > 0 && { color: colors.warning },
                     ]}
                   >
-                    {formatCurrency(totals.missed)}
+                    {formatCurrency(interestThisYear)}
                   </Text>
                 </View>
               </View>
+            </View>
+          )}
+
+          {summaries.length === 0 && creditCards.length > 0 && (
+            <View style={styles.hero}>
+              <Text style={styles.eyebrow}>{t("debts.benefits.interest.hero")}</Text>
+              <Text style={styles.heroNumber}>
+                {formatCurrency(interestThisYear)}
+              </Text>
+              <Text style={styles.muted}>
+                {t("debts.benefits.interest.heroSub", { count: creditCards.length })}
+              </Text>
             </View>
           )}
 
@@ -406,6 +460,21 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                   : 0;
             const pickerOpen = monthPickerFor === summary.card.id;
             const verdict = cardVerdict(summary, now);
+            const cardInterest = summary.card.debtId
+              ? interestByDebt.get(summary.card.debtId)
+              : undefined;
+            // Net for the card's own fee year: back, minus fee, minus interest.
+            const cardNet =
+              summary.captured -
+              summary.fee -
+              (summary.card.debtId
+                ? interestBetween(
+                    interestRecords,
+                    summary.card.debtId,
+                    summary.yearStart,
+                    summary.yearEnd
+                  )
+                : 0);
             const tone = verdictColor(verdict.kind);
             return (
               <View key={summary.card.id} style={styles.card}>
@@ -624,6 +693,34 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                     ? t("debts.benefits.card.linked")
                     : t("debts.benefits.card.unlinked")}
                 </Text>
+
+                {cardInterest && summary.card.debtId && (
+                  <View style={styles.interestSection}>
+                    <CardInterestBlock
+                      summary={cardInterest.summary}
+                      minPayment={cardInterest.debt.minPayment}
+                      now={now}
+                      onSaveManual={(monthKey, amount) =>
+                        saveInterest(cardInterest.debt.id, monthKey, amount)
+                      }
+                    />
+                    {summary.fee > 0 && (
+                      <Text
+                        style={[
+                          styles.netLine,
+                          { color: cardNet >= 0 ? colors.success : colors.warning },
+                        ]}
+                      >
+                        {t(
+                          cardNet >= 0
+                            ? "debts.benefits.interest.netAhead"
+                            : "debts.benefits.interest.netBehind",
+                          { amount: formatCurrency(Math.abs(cardNet)) }
+                        )}
+                      </Text>
+                    )}
+                  </View>
+                )}
                 <TouchableOpacity
                   onPress={() => confirmRemove(summary)}
                   accessibilityRole="button"
@@ -632,6 +729,26 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                     {t("debts.benefits.card.remove")}
                   </Text>
                 </TouchableOpacity>
+              </View>
+            );
+          })}
+
+          {interestOnlyCards.map((debt) => {
+            const entry = interestByDebt.get(debt.id);
+            if (!entry) return null;
+            return (
+              <View key={debt.id} style={styles.card}>
+                <Text style={styles.cardName}>{debt.name}</Text>
+                <View style={styles.interestOnly}>
+                  <CardInterestBlock
+                    summary={entry.summary}
+                    minPayment={debt.minPayment}
+                    now={now}
+                    onSaveManual={(monthKey, amount) =>
+                      saveInterest(debt.id, monthKey, amount)
+                    }
+                  />
+                </View>
               </View>
             );
           })}
@@ -753,6 +870,15 @@ const makeStyles = (colors: ThemeColors) =>
       backgroundColor: `${colors.success}20`,
     },
     badgeText: { fontSize: 11, fontWeight: "700", color: colors.success },
+    interestSection: {
+      marginTop: 14,
+      paddingTop: 14,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.cardBorder,
+      gap: 10,
+    },
+    interestOnly: { marginTop: 10 },
+    netLine: { fontSize: 13, fontWeight: "700" },
     verdictBody: {
       fontSize: 13,
       lineHeight: 19,
