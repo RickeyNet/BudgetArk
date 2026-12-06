@@ -9,6 +9,7 @@
 
 import {
   EMPTY_CARD_BENEFITS_STATE,
+  INBOX_STATEMENT_RECORD_PREFIX,
   planCardBenefitsSync,
   type CardBenefitsState,
   type TrackedCard,
@@ -215,6 +216,24 @@ describe("a statement and a bank sync describing the same line", () => {
     ]);
     expect(result.alreadyCounted).toBe(1);
     expect(result.credits).toHaveLength(1);
+  });
+
+  it("skips a credit already labelled by hand on a statement row in the inbox", () => {
+    const state = stateWith({
+      usage: [
+        {
+          id: `${INBOX_STATEMENT_RECORD_PREFIX}csv-abc`,
+          cardId: "gold",
+          benefitId: "dining",
+          amount: 10,
+          date: "2026-11-08",
+          source: "credit",
+        },
+      ],
+    });
+    const result = plan(state, [line("2026-11-08", 10, "DINING CREDIT")]);
+    expect(result.alreadyCounted).toBe(1);
+    expect(result.credits).toHaveLength(0);
   });
 
   it("lets the bank's record replace an imported credit", () => {

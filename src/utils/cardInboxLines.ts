@@ -15,12 +15,14 @@
 
 import {
   ANNUAL_FEE_PATTERNS,
+  INBOX_STATEMENT_RECORD_PREFIX,
   matchCreditBenefit,
   matchesAnyPattern,
   parseBenefitDate,
   resolveCardProduct,
   type CardBenefitsState,
 } from "./cardBenefits";
+import type { CardBenefitDef } from "../data/cardBenefitsCatalog";
 import { isInterestCharge } from "./cardInterest";
 
 export type CardLineKind = "annualFee" | "benefitCredit" | "interest";
@@ -105,6 +107,85 @@ export const classifyCardLine = (
     if (benefit) return { kind: "benefitCredit", ...named, benefitName: benefit.name };
   }
   return null;
+};
+
+/**
+ * The id a hand-labelled credit is stored under for a statement-file
+ * inbox row, which has no bank identity key. Bank rows use
+ * ingest.identityKeyFor instead, the id the sync itself records.
+ */
+export const inboxStatementCreditKey = (providerTxId: string): string =>
+  `${INBOX_STATEMENT_RECORD_PREFIX}${providerTxId}`;
+
+/**
+ * The credit already recorded under an inbox row's key, as a card line.
+ * This is how a row the user labelled by hand keeps its label (and its
+ * undo) when its account is not the card's own linked account, where
+ * classifyCardLine has nothing to go on.
+ */
+export const recordedCreditLine = (
+  state: CardBenefitsState,
+  creditKey: string
+): CardLine | null => {
+  const record = state.usage.find(
+    (usage) => usage.id === creditKey && usage.source === "credit"
+  );
+  if (!record) return null;
+  const card = state.cards.find(
+    (candidate) => candidate.id === record.cardId && !candidate.removedAt
+  );
+  const product = card ? resolveCardProduct(state, card.productId) : undefined;
+  const benefit = product?.benefits.find((b) => b.id === record.benefitId);
+  if (!card || !product || !benefit) return null;
+  return {
+    kind: "benefitCredit",
+    cardId: card.id,
+    cardName: product.name,
+    benefitName: benefit.name,
+  };
+};
+
+/** A tracked card an inbox deposit can be labelled as a credit for. */
+export interface CreditTarget {
+  cardId: string;
+  /** The card type's name, plus the Debts-tab name when it adds something. */
+  name: string;
+  benefits: readonly CardBenefitDef[];
+}
+
+/**
+ * Every tracked card with benefits, for the "which card?" step. The
+ * row's own linked card (when it has one) comes first so the common
+ * case is one tap; the rest are there because a credit can reach the
+ * inbox from a statement file or an account that is not linked to its
+ * Debts-tab card, and the user still knows which card it belongs to.
+ */
+export const creditTargets = (
+  state: CardBenefitsState,
+  options: {
+    accountKey?: string;
+    debtNames?: ReadonlyMap<string, string>;
+  } = {}
+): CreditTarget[] => {
+  const targets: (CreditTarget & { own: boolean })[] = [];
+  for (const card of state.cards) {
+    if (card.removedAt) continue;
+    const product = resolveCardProduct(state, card.productId);
+    if (!product || product.benefits.length === 0) continue;
+    const debtName = card.debtId ? options.debtNames?.get(card.debtId) : undefined;
+    targets.push({
+      cardId: card.id,
+      name:
+        debtName && debtName.trim().toLowerCase() !== product.name.toLowerCase()
+          ? `${product.name} (${debtName.trim()})`
+          : product.name,
+      benefits: product.benefits,
+      own: Boolean(options.accountKey) && card.accountKey === options.accountKey,
+    });
+  }
+  return targets
+    .sort((a, b) => Number(b.own) - Number(a.own))
+    .map(({ own: _own, ...target }) => target);
 };
 
 /** Custom category names that read as the right home for a card line. */

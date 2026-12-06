@@ -207,8 +207,10 @@ export const debtsBenefits = {
     },
   },
   inbox: {
-    markCredit: "This is a benefit credit",
+    markCredit: "Label as a card benefit credit",
     pickBenefit: "Which {{card}} benefit is it?",
+    pickCard: "Which card is it from?",
+    otherCard: "Choose another card",
     notCredit: "Not a benefit credit",
     annualFee: "Annual fee · {{card}}",
     benefitCredit: "Benefit credit · {{benefit}}",

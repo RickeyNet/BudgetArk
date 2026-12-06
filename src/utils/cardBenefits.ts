@@ -1219,6 +1219,17 @@ export const isStatementRecordId = (id: string): boolean =>
   id.startsWith(STATEMENT_RECORD_PREFIX);
 
 /**
+ * A credit the user labelled by hand on a Review Inbox row that came
+ * from a statement file. It has no bank identity key, so it is filed as
+ * a statement record: a later bank sync that reports the same credit
+ * replaces it, and the Card insights statement import treats it as
+ * already counted (see planCardStatementImport).
+ */
+export const INBOX_STATEMENT_RECORD_PREFIX = `${STATEMENT_RECORD_PREFIX}inbox:`;
+export const isInboxStatementRecordId = (id: string): boolean =>
+  id.startsWith(INBOX_STATEMENT_RECORD_PREFIX);
+
+/**
  * A statement file and a bank sync describe the same charge with
  * different ids, and their dates can differ by a day or two (transaction
  * date against posting date). Two records for the same thing and the

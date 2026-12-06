@@ -211,6 +211,8 @@ export const debtsBenefits: Localized<typeof en> = {
   inbox: {
     markCredit: "Dette er en kortkreditt",
     pickBenefit: "Hvilken fordel på {{card}} er det?",
+    pickCard: "Hvilket kort er det fra?",
+    otherCard: "Velg et annet kort",
     notCredit: "Ikke en kortkreditt",
     annualFee: "Årsavgift · {{card}}",
     benefitCredit: "Kortkreditt · {{benefit}}",

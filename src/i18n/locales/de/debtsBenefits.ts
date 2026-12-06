@@ -211,6 +211,8 @@ export const debtsBenefits: Localized<typeof en> = {
   inbox: {
     markCredit: "Das ist ein Kartenguthaben",
     pickBenefit: "Welcher Vorteil von {{card}} ist es?",
+    pickCard: "Von welcher Karte stammt es?",
+    otherCard: "Andere Karte wählen",
     notCredit: "Kein Kartenguthaben",
     annualFee: "Jahresgebühr · {{card}}",
     benefitCredit: "Kartenguthaben · {{benefit}}",

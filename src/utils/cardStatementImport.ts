@@ -37,6 +37,7 @@ import {
   ANNUAL_FEE_PATTERNS,
   STATEMENT_RECORD_PREFIX,
   USAGE_RETENTION_DAYS,
+  isInboxStatementRecordId,
   isStatementRecordId,
   matchCreditBenefit,
   matchesAnyPattern,
@@ -164,7 +165,9 @@ export const planCardStatementImport = (input: {
       (record) =>
         record.cardId === card.id &&
         record.source === "credit" &&
-        !isStatementRecordId(record.id)
+        // A credit labelled by hand on a statement row in the Review
+        // Inbox is the same line under another id, so it counts here.
+        (!isStatementRecordId(record.id) || isInboxStatementRecordId(record.id))
     );
     const claimed = new Set<string>();
 

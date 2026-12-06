@@ -7,8 +7,19 @@
  * the same card is left alone.
  */
 
-import type { CardBenefitsState } from "../cardBenefits";
-import { classifyCardLine, suggestedCategoryForCardLine } from "../cardInboxLines";
+import {
+  isStatementRecordId,
+  markInboxCredit,
+  unmarkInboxCredit,
+  type CardBenefitsState,
+} from "../cardBenefits";
+import {
+  classifyCardLine,
+  creditTargets,
+  inboxStatementCreditKey,
+  recordedCreditLine,
+  suggestedCategoryForCardLine,
+} from "../cardInboxLines";
 import { findCardProduct } from "../../data/cardBenefitsCatalog";
 
 const RESERVE_NAME = findCardProduct("chase-sapphire-reserve")?.name ?? "";
@@ -94,5 +105,81 @@ describe("suggestedCategoryForCardLine", () => {
     // No category of their own: the built-in ones.
     expect(suggestedCategoryForCardLine("annualFee", ["Pets"])).toBe("Card Fees");
     expect(suggestedCategoryForCardLine("interest", [])).toBe("Interest");
+  });
+});
+
+describe("labelling a credit by hand", () => {
+  const twoCards: CardBenefitsState = {
+    ...state,
+    cards: [
+      ...state.cards,
+      {
+        id: "manual",
+        productId: "chase-sapphire-reserve",
+        debtId: "d9",
+        source: "manual",
+        trackedSince: "2026-01-01",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+      {
+        id: "gone",
+        productId: "chase-sapphire-reserve",
+        source: "manual",
+        removedAt: "2026-02-01T00:00:00.000Z",
+        trackedSince: "2026-01-01",
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-02-01T00:00:00.000Z",
+      },
+    ],
+  };
+
+  it("offers every tracked card, the row's own card first", () => {
+    const targets = creditTargets(twoCards, {
+      accountKey: "c1:a1",
+      debtNames: new Map([["d9", "Travel card"]]),
+    });
+    expect(targets.map((target) => target.cardId)).toEqual(["csr", "manual"]);
+    expect(targets[0].name).toBe(RESERVE_NAME);
+    expect(targets[1].name).toBe(`${RESERVE_NAME} (Travel card)`);
+    expect(targets[0].benefits.length).toBeGreaterThan(0);
+  });
+
+  it("still offers cards for a statement-file row with no linked card", () => {
+    const targets = creditTargets(twoCards, { accountKey: "csv-import:csv:Amex" });
+    expect(targets.map((target) => target.cardId)).toEqual(["csr", "manual"]);
+  });
+
+  it("offers nothing when no card is tracked", () => {
+    expect(creditTargets({ ...state, cards: [] })).toEqual([]);
+  });
+
+  it("keeps the label on a row whose account is not the card's own", () => {
+    const key = inboxStatementCreditKey("csv-abc");
+    expect(isStatementRecordId(key)).toBe(true);
+    const benefitId = creditTargets(twoCards)[0].benefits[0].id;
+    const marked = markInboxCredit(twoCards, {
+      cardId: "manual",
+      benefitId,
+      txKey: key,
+      amount: 25,
+      date: "2026-06-14",
+      description: "SOME UNFAMILIAR CREDIT",
+      nowISO: "2026-06-15T00:00:00.000Z",
+    });
+    expect(recordedCreditLine(marked, key)).toEqual({
+      kind: "benefitCredit",
+      cardId: "manual",
+      cardName: RESERVE_NAME,
+      benefitName: creditTargets(twoCards)[0].benefits[0].name,
+    });
+    expect(recordedCreditLine(twoCards, key)).toBeNull();
+    const undone = unmarkInboxCredit(marked, {
+      cardId: "manual",
+      txKey: key,
+      description: "SOME UNFAMILIAR CREDIT",
+      nowISO: "2026-06-16T00:00:00.000Z",
+    });
+    expect(recordedCreditLine(undone, key)).toBeNull();
   });
 });
