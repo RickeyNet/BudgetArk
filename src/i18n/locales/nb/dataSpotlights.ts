@@ -20,7 +20,7 @@ export const dataSpotlights: Localized<typeof en> = {
     guide: {
       where: "Gjeld-fanen → Kortfordeler",
       step1: "Åpne Gjeld-fanen og trykk på Kortfordeler. Et kort på en tilkoblet bankkonto legges til av seg selv når navnet gjenkjennes.",
-      step2: "Hvis kortet ditt ikke gjenkjennes, trykker du på det under Legg til et kort og velger bankkontoen det hører til.",
+      step2: "Hvis kortet ditt ikke gjenkjennes, rediger kortet i Gjeld-fanen og velg korttype fra den søkbare listen. Et kort som ikke står på listen, kan du beskrive selv.",
       step3: "Les «Hva du bør gjøre nå» først: kreditter som snart utløper, kreditter du stadig går glipp av, og kjøp som burde ha gitt en kreditt.",
       step4: "Under hvert kort ser du hvor mye det har gitt tilbake i forhold til årsavgiften, og hver fordel med beløpet som står igjen og dagene som er igjen.",
       step5: "Kreditter på kontoutskriften fylles inn ved hver banksynkronisering. Kreditter i apper og andre fordeler trykker du på når du bruker dem; trykk igjen for å angre.",

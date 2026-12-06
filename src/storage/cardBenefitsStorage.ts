@@ -15,8 +15,10 @@
  */
 
 import * as EncryptedStorage from "./encryptedStorage";
+import type { CardProductDef } from "../data/cardBenefitsCatalog";
 import {
   EMPTY_CARD_BENEFITS_STATE,
+  isCustomProductId,
   type BenefitUsage,
   type CardBenefitsState,
   type TrackedCard,
@@ -36,6 +38,7 @@ const isTrackedCard = (value: unknown): value is TrackedCard => {
     isString(card.trackedSince) &&
     (card.source === "auto" || card.source === "manual") &&
     (card.accountKey === undefined || isString(card.accountKey)) &&
+    (card.debtId === undefined || isString(card.debtId)) &&
     (card.anniversaryMonth === undefined ||
       (typeof card.anniversaryMonth === "number" &&
         Number.isInteger(card.anniversaryMonth) &&
@@ -59,6 +62,40 @@ const isBenefitUsage = (value: unknown): value is BenefitUsage => {
   );
 };
 
+const CADENCES = ["monthly", "quarterly", "semiannual", "annual"];
+
+/** A hand-described card: every field the summary maths reads is checked. */
+const isCustomProduct = (value: unknown): value is CardProductDef => {
+  if (!value || typeof value !== "object") return false;
+  const product = value as Record<string, unknown>;
+  return (
+    isString(product.id) &&
+    isCustomProductId(product.id) &&
+    typeof product.name === "string" &&
+    typeof product.issuer === "string" &&
+    typeof product.annualFee === "number" &&
+    Number.isFinite(product.annualFee) &&
+    product.annualFee >= 0 &&
+    Array.isArray(product.namePatterns) &&
+    Array.isArray(product.benefits) &&
+    product.benefits.every((entry: unknown) => {
+      if (!entry || typeof entry !== "object") return false;
+      const benefit = entry as Record<string, unknown>;
+      return (
+        isString(benefit.id) &&
+        typeof benefit.name === "string" &&
+        typeof benefit.amount === "number" &&
+        Number.isFinite(benefit.amount) &&
+        benefit.amount >= 0 &&
+        typeof benefit.cadence === "string" &&
+        CADENCES.includes(benefit.cadence) &&
+        (benefit.basis === "calendar" || benefit.basis === "cardYear") &&
+        (benefit.tracking === "manual" || benefit.tracking === "statementCredit")
+      );
+    })
+  );
+};
+
 export const getCardBenefitsState = async (): Promise<CardBenefitsState> => {
   const raw = await EncryptedStorage.getItem(STORAGE_KEY);
   if (!raw) return EMPTY_CARD_BENEFITS_STATE;
@@ -68,6 +105,9 @@ export const getCardBenefitsState = async (): Promise<CardBenefitsState> => {
     return {
       cards: Array.isArray(parsed.cards) ? parsed.cards.filter(isTrackedCard) : [],
       usage: Array.isArray(parsed.usage) ? parsed.usage.filter(isBenefitUsage) : [],
+      customProducts: Array.isArray(parsed.customProducts)
+        ? parsed.customProducts.filter(isCustomProduct)
+        : [],
     };
   } catch {
     return EMPTY_CARD_BENEFITS_STATE;

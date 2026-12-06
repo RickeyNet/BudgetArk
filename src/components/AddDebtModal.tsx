@@ -63,6 +63,17 @@ import type { ThemeColors } from "../theme/themes";
 import { parseMoneyInput } from "../utils/parseMoneyInput";
 import { sanitizeTextInput } from "../utils/sanitize";
 import { useValueChanged } from "../hooks/useValueChanged";
+import CardTypeField from "./CardTypeField";
+import { getCardBenefitsState } from "../storage/cardBenefitsStorage";
+import {
+  EMPTY_CARD_TYPE_DRAFT,
+  cardSettingForDebt,
+  cardSettingFromDraft,
+  detectCardProduct,
+  draftFromCardSetting,
+  type CardSetting,
+  type CardTypeDraft,
+} from "../utils/cardBenefits";
 import MonthYearPicker from "./MonthYearPicker";
 import SheetKeyboardAvoider from "./SheetKeyboardAvoider";
 
@@ -78,6 +89,12 @@ import SheetKeyboardAvoider from "./SheetKeyboardAvoider";
 export interface DebtBankLinkExtras {
   linkId: string | null;
   updateBalance: boolean;
+  /**
+   * The card-type setting (card benefits), saved by the screen once the
+   * debt's id is known. Absent when it was left alone and empty, so an
+   * untouched sheet never clears what a bank sync recognised.
+   */
+  card?: { setting: CardSetting; accountKey?: string; accountName?: string };
 }
 
 /** "Jun 25" (in the app language) for a link's lastExternalBalanceAt, or null when unknown. */
@@ -254,6 +271,13 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
   // Balance half of the link (ExternalAccountLink.updateDebtBalance): on by
   // default, and undefined on a stored link counts as on.
   const [bankUpdateBalance, setBankUpdateBalance] = useState(true);
+  // Card type (card benefits). Lives in its own per-device store, so it is
+  // loaded per open like the links; `touched` is what lets an untouched
+  // sheet save without disturbing it, and `declined` stops the name-based
+  // suggestion for a card the user already removed benefits from.
+  const [cardType, setCardType] = useState<CardTypeDraft>(EMPTY_CARD_TYPE_DRAFT);
+  const [cardTypeTouched, setCardTypeTouched] = useState(false);
+  const [cardTypeDeclined, setCardTypeDeclined] = useState(false);
   // MonthYearPicker (confirm mode) owns the year/tentative-month state and
   // seeds it from goalMonth on each open, so cancelling leaves the saved
   // goal untouched.
@@ -283,6 +307,10 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
     setKeepAliveEnabled(next.keepAliveEnabled);
     setKeepAliveWindowMonths(next.keepAliveWindowMonths);
     setKeepAliveLeadDays(next.keepAliveLeadDays);
+    // The stored card type arrives with the links load below.
+    setCardType(EMPTY_CARD_TYPE_DRAFT);
+    setCardTypeTouched(false);
+    setCardTypeDeclined(false);
   }
 
   // Load connected-account links each time the modal opens and seed the
@@ -292,7 +320,7 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
     if (!visible) return;
     let cancelled = false;
     void getLinks()
-      .then((links) => {
+      .then(async (links) => {
         if (cancelled) return;
         setAccountLinks(links);
         const linked = editDebt
@@ -300,6 +328,18 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
           : undefined;
         setBankLinkId(linked?.id ?? null);
         setBankUpdateBalance(linked ? linked.updateDebtBalance !== false : true);
+        if (!editDebt) return;
+        // Best-effort: a failed read leaves the field empty and untouched,
+        // which saves nothing.
+        const benefits = await getCardBenefitsState().catch(() => null);
+        if (cancelled || !benefits) return;
+        const stored = cardSettingForDebt(
+          benefits,
+          editDebt.id,
+          linked ? `${linked.connectionId}:${linked.externalAccountId}` : undefined
+        );
+        setCardType(draftFromCardSetting(stored.setting));
+        setCardTypeDeclined(stored.declined);
       })
       .catch(() => {
         if (!cancelled) setAccountLinks([]);
@@ -335,6 +375,21 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
         : null,
     [bankLink, bankUpdateBalance]
   );
+
+  /** A catalog card the linked account's name or the typed name reads as. */
+  const cardTypeSuggestion = React.useMemo(
+    () =>
+      isCreditCard && cardType.kind === "none" && !cardTypeDeclined
+        ? (detectCardProduct(
+            bankLink ? [bankLink.externalName, name] : [name]
+          ) ?? null)
+        : null,
+    [isCreditCard, cardType.kind, cardTypeDeclined, bankLink, name]
+  );
+  const handleCardTypeChange = useCallback((next: CardTypeDraft) => {
+    setCardType(next);
+    setCardTypeTouched(true);
+  }, []);
 
   const bankAsOfDate = bankLink
     ? formatBankAsOfDate(bankLink.lastExternalBalanceAt, i18n.language)
@@ -442,8 +497,22 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
           new Date().toISOString()
         )
       : {};
+    const cardSetting = cardSettingFromDraft(cardType, parseMoneyInput);
     const bankLinkExtras: DebtBankLinkExtras | undefined = isCreditCard
-      ? { linkId: bankLinkId, updateBalance: bankUpdateBalance }
+      ? {
+          linkId: bankLinkId,
+          updateBalance: bankUpdateBalance,
+          card:
+            cardTypeTouched || cardSetting.kind !== "none"
+              ? {
+                  setting: cardSetting,
+                  accountKey: bankLink
+                    ? `${bankLink.connectionId}:${bankLink.externalAccountId}`
+                    : undefined,
+                  accountName: bankLink?.externalName,
+                }
+              : undefined,
+        }
       : undefined;
     // Bank-owned balance: originalBalance is a high-water mark so the payoff
     // ring can't go negative after new charges (same rule as the sync path).
@@ -517,7 +586,12 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
     setKeepAliveLeadDays(KEEP_ALIVE_DEFAULT_LEAD_DAYS);
     setBankLinkId(null);
     setBankUpdateBalance(true);
+    setCardType(EMPTY_CARD_TYPE_DRAFT);
+    setCardTypeTouched(false);
   }, [
+    cardType,
+    cardTypeTouched,
+    bankLink,
     name,
     balance,
     rate,
@@ -884,6 +958,16 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
                     </>
                   )}
                 </View>
+              )}
+
+              {/* ── Card type / benefits (credit cards only) ── */}
+              {isCreditCard && (
+                <CardTypeField
+                  draft={cardType}
+                  onChange={handleCardTypeChange}
+                  suggestion={cardTypeSuggestion}
+                  linked={bankLink !== null}
+                />
               )}
 
               {/* ── Card Keep-Alive (credit cards only) ── */}

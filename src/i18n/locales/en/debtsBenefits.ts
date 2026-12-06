@@ -2,7 +2,8 @@
  * BudgetArk - English strings: Debts tab (card benefits)
  * File: src/i18n/locales/en/debtsBenefits.ts
  *
- * Covers: CardBenefitsCard (the Debts-tab tile) and CardBenefitsModal.
+ * Covers: CardBenefitsCard (the Debts-tab tile), CardBenefitsModal and
+ * CardTypeField (the card-type setting in a credit card's edit sheet).
  * Card and benefit NAMES are not here: they are US product names kept in
  * data/cardBenefitsCatalog.ts and shown as written.
  */
@@ -61,12 +62,32 @@ export const debtsBenefits = {
     markA11y: "Mark {{benefit}} as used",
     unmarkA11y: "Undo marking {{benefit}} as used",
   },
-  add: {
-    title: "Add a card",
-    hint: "A card on a linked bank account is added by itself when its name is recognised. Add any other card here.",
-    fee: "{{fee}} a year",
-    whichAccount: "Which account is your {{card}}?",
-    noAccount: "None of these",
+  addHint: "To track a card's benefits, edit the card on the Debts tab and choose its card type.",
+  customCard: "Your own card",
+  form: {
+    label: "CARD TYPE",
+    hint: "Pick your card to track the credits and perks that come with it.",
+    useSuggestion: "Use {{card}}",
+    choose: "Choose your card",
+    chooseOther: "Choose a different card",
+    change: "Change card",
+    remove: "Don't track benefits",
+    searchPlaceholder: "Search cards",
+    noMatches: "No cards match.",
+    notListed: "My card isn't listed",
+    notListedHint: "Enter its fee and benefits yourself.",
+    feeLine: "{{issuer}} · {{fee}} a year",
+    benefitCount: "Benefits: {{count}}",
+    detected: "statement credits are detected from your bank sync",
+    byHand: "tap a benefit when you use it",
+    customHint: "Enter the yearly fee and each benefit. You mark them as used on the Card benefits sheet.",
+    customFee: "ANNUAL FEE",
+    customBenefits: "BENEFITS",
+    benefitName: "Benefit, such as Dining credit",
+    benefitAmount: "Amount",
+    addBenefit: "Add a benefit",
+    removeBenefit: "Remove benefit",
+    pickFromList: "Pick from the list instead",
   },
   footer: "Benefit terms were last checked in {{date}}, and issuers change them often, so confirm the details on your card's own page. Only credits that appear on your statement can be detected. In-app credits and perks are marked by hand.",
 };

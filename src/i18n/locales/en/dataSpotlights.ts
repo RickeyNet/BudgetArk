@@ -17,7 +17,7 @@ export const dataSpotlights = {
     guide: {
       where: "Debts tab → Card benefits",
       step1: "Open the Debts tab and tap Card benefits. A card on a linked bank account is added by itself when its name is recognised.",
-      step2: "If your card is not recognised, tap it under Add a card and pick the bank account it belongs to.",
+      step2: "If your card is not recognised, edit the card on the Debts tab and choose its card type from the searchable list. A card that is not listed can be described by hand.",
       step3: "Read What to do next first: credits about to expire, credits you keep missing, and purchases that should have earned a credit.",
       step4: "Under each card, see how much it has given back against its annual fee, and every benefit with the amount left and the days remaining.",
       step5: "Statement credits fill in on each bank sync. For in-app credits and perks, tap the benefit when you use it; tap again to undo.",

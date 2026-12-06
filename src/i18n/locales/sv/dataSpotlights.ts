@@ -20,7 +20,7 @@ export const dataSpotlights: Localized<typeof en> = {
     guide: {
       where: "Fliken Skulder → Kortförmåner",
       step1: "Öppna fliken Skulder och tryck på Kortförmåner. Ett kort på ett kopplat bankkonto läggs till av sig självt när namnet känns igen.",
-      step2: "Om ditt kort inte känns igen trycker du på det under Lägg till ett kort och väljer bankkontot det hör till.",
+      step2: "Om ditt kort inte känns igen redigerar du kortet på fliken Skulder och väljer korttyp i den sökbara listan. Ett kort som inte finns i listan kan du beskriva själv.",
       step3: "Läs ”Vad du bör göra nu” först: krediter som snart går ut, krediter du ofta missar och köp som borde ha gett en kredit.",
       step4: "Under varje kort ser du hur mycket det har gett tillbaka jämfört med årsavgiften, och varje förmån med beloppet som är kvar och dagarna som återstår.",
       step5: "Krediter på kontoutdraget fylls i vid varje banksynkronisering. Krediter i appar och andra förmåner trycker du på när du använder dem; tryck igen för att ångra.",

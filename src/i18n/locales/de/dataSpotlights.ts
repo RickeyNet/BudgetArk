@@ -21,7 +21,7 @@ export const dataSpotlights: Localized<typeof en> = {
     guide: {
       where: "Schulden-Tab → Kartenvorteile",
       step1: "Öffne den Schulden-Tab und tippe auf Kartenvorteile. Eine Karte auf einem verbundenen Bankkonto wird von selbst hinzugefügt, wenn ihr Name erkannt wird.",
-      step2: "Wird deine Karte nicht erkannt, tippe unter Karte hinzufügen auf sie und wähle das Bankkonto, zu dem sie gehört.",
+      step2: "Wird deine Karte nicht erkannt, bearbeite sie im Tab Schulden und wähle ihren Kartentyp aus der durchsuchbaren Liste. Eine Karte, die nicht dabei ist, kannst du selbst beschreiben.",
       step3: "Lies zuerst „Was du jetzt tun kannst“: Guthaben, die bald verfallen, Guthaben, die du wiederholt verpasst, und Einkäufe, für die eine Gutschrift fällig gewesen wäre.",
       step4: "Unter jeder Karte siehst du, wie viel sie dir im Verhältnis zur Jahresgebühr zurückgegeben hat, und jeden Vorteil mit dem Restbetrag und den verbleibenden Tagen.",
       step5: "Gutschriften auf der Abrechnung werden bei jeder Banksynchronisierung eingetragen. Guthaben in Apps und sonstige Vorteile tippst du an, wenn du sie nutzt; erneutes Tippen nimmt es zurück.",

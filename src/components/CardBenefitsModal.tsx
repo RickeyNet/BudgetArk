@@ -17,7 +17,7 @@
  * other sheet); nothing here is shared, notified or written to a widget.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   Alert,
   LayoutAnimation,
@@ -32,18 +32,10 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { useCurrency } from "../currency/CurrencyProvider";
 import type { ThemeColors } from "../theme/themes";
-import type { ExternalAccountLink } from "../types";
 import AnimatedBar from "./AnimatedBar";
-import FadeSlide from "./FadeSlide";
 import { triggerHaptic } from "../utils/haptics";
-import { getLinks } from "../storage/externalAccountLinksStorage";
+import { CARD_BENEFITS_CATALOG_AS_OF } from "../data/cardBenefitsCatalog";
 import {
-  CARD_BENEFITS_CATALOG_AS_OF,
-  CARD_PRODUCTS,
-  type CardProductDef,
-} from "../data/cardBenefitsCatalog";
-import {
-  addTrackedCard,
   removeTrackedCard,
   setCardAnniversaryMonth,
   toggleManualUsage,
@@ -146,26 +138,8 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const insightText = useCardInsightText();
 
-  const [links, setLinks] = useState<ExternalAccountLink[]>([]);
   /** Card whose renewal-month picker is open. */
   const [monthPickerFor, setMonthPickerFor] = useState<string | null>(null);
-  /** Product picked in "Add a card", waiting for its account. */
-  const [pendingProduct, setPendingProduct] = useState<CardProductDef | null>(null);
-
-  useEffect(() => {
-    if (!visible) return;
-    let cancelled = false;
-    getLinks()
-      .then((stored) => {
-        if (!cancelled) setLinks(stored);
-      })
-      .catch(() => {
-        // Only used to offer accounts when adding a card.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [visible]);
 
   const { summaries, insights, apply } = view;
 
@@ -189,49 +163,6 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
     },
     [apply]
   );
-
-  const trackedProductIds = useMemo(
-    () => new Set(summaries.map((s) => s.product.id)),
-    [summaries]
-  );
-  const addable = CARD_PRODUCTS.filter((p) => !trackedProductIds.has(p.id));
-  const freeAccounts = useMemo(() => {
-    const used = new Set(
-      summaries.map((s) => s.card.accountKey).filter(Boolean)
-    );
-    return links
-      .map((link) => ({
-        key: `${link.connectionId}:${link.externalAccountId}`,
-        name: link.externalName,
-      }))
-      .filter((account) => !used.has(account.key));
-  }, [links, summaries]);
-
-  const addCard = (product: CardProductDef, account?: { key: string; name: string }) => {
-    void triggerHaptic("success");
-    ease();
-    setPendingProduct(null);
-    const nowISO = new Date().toISOString();
-    run((state) =>
-      addTrackedCard(state, {
-        id: `manual:${Date.now().toString(36)}`,
-        productId: product.id,
-        accountKey: account?.key,
-        label: account?.name,
-        nowISO,
-      })
-    );
-  };
-
-  const pickProduct = (product: CardProductDef) => {
-    if (freeAccounts.length === 0) {
-      addCard(product);
-      return;
-    }
-    void triggerHaptic("selection");
-    ease();
-    setPendingProduct(product);
-  };
 
   const confirmRemove = (summary: CardBenefitsSummary) => {
     Alert.alert(
@@ -349,8 +280,10 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                 <Text style={styles.cardName}>{summary.product.name}</Text>
                 <Text style={styles.muted}>
                   {summary.card.label
-                    ? `${summary.product.issuer} · ${summary.card.label}`
-                    : summary.product.issuer}
+                    ? [summary.product.issuer, summary.card.label]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : summary.product.issuer || t("debts.benefits.customCard")}
                 </Text>
 
                 <Text style={styles.earned}>
@@ -530,80 +463,7 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
             );
           })}
 
-          {(addable.length > 0 || pendingProduct) && (
-            <View style={styles.card}>
-              <FadeSlide
-                transitionKey={pendingProduct ? pendingProduct.id : "products"}
-                direction={pendingProduct ? "forward" : "back"}
-              >
-                {pendingProduct ? (
-                  <>
-                    <Text style={styles.cardTitle}>
-                      {t("debts.benefits.add.whichAccount", {
-                        card: pendingProduct.name,
-                      })}
-                    </Text>
-                    {freeAccounts.map((account, index) => (
-                      <TouchableOpacity
-                        key={account.key}
-                        style={[styles.addRow, index > 0 && styles.rowDivider]}
-                        onPress={() => addCard(pendingProduct, account)}
-                        accessibilityRole="button"
-                      >
-                        <Text style={styles.addName}>{account.name}</Text>
-                        <Text style={styles.chevron}>›</Text>
-                      </TouchableOpacity>
-                    ))}
-                    <TouchableOpacity
-                      style={[styles.addRow, styles.rowDivider]}
-                      onPress={() => addCard(pendingProduct)}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.addName}>
-                        {t("debts.benefits.add.noAccount")}
-                      </Text>
-                      <Text style={styles.chevron}>›</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => {
-                        ease();
-                        setPendingProduct(null);
-                      }}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.link}>{t("common.cancel")}</Text>
-                    </TouchableOpacity>
-                  </>
-                ) : (
-                  <>
-                    <Text style={styles.cardTitle}>
-                      {t("debts.benefits.add.title")}
-                    </Text>
-                    <Text style={styles.muted}>{t("debts.benefits.add.hint")}</Text>
-                    {addable.map((product) => (
-                      <TouchableOpacity
-                        key={product.id}
-                        style={[styles.addRow, styles.rowDivider]}
-                        onPress={() => pickProduct(product)}
-                        accessibilityRole="button"
-                      >
-                        <View style={styles.benefitText}>
-                          <Text style={styles.addName}>{product.name}</Text>
-                          <Text style={styles.muted}>
-                            {product.issuer} ·{" "}
-                            {t("debts.benefits.add.fee", {
-                              fee: formatCurrency(product.annualFee),
-                            })}
-                          </Text>
-                        </View>
-                        <Text style={styles.plus}>＋</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </>
-                )}
-              </FadeSlide>
-            </View>
-          )}
+          <Text style={styles.muted}>{t("debts.benefits.addHint")}</Text>
 
           <Text style={styles.footer}>
             {t("debts.benefits.footer", { date: asOf })}

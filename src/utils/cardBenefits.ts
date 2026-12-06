@@ -39,6 +39,13 @@ export interface TrackedCard {
   /** `auto:<accountKey>` for a recognised linked account, else caller-made. */
   id: string;
   productId: string;
+  /**
+   * The Debts-tab credit card this belongs to. The card's edit sheet is
+   * where the user picks its type, so this is the usual anchor; it is
+   * absent only for an account recognised during a bank sync that is not
+   * linked to any card on the Debts tab.
+   */
+  debtId?: string;
   /** `<connectionId>:<externalAccountId>` of the linked account feeding it. */
   accountKey?: string;
   /** The linked account's display name, to tell two cards apart. */
@@ -73,7 +80,27 @@ export interface BenefitUsage {
 export interface CardBenefitsState {
   cards: TrackedCard[];
   usage: BenefitUsage[];
+  /**
+   * Cards the user described by hand because they are not in the catalog:
+   * same shape as a catalog product, id `custom:<debtId>`. Optional so
+   * state written before this existed still reads.
+   */
+  customProducts?: CardProductDef[];
 }
+
+export const CUSTOM_PRODUCT_PREFIX = "custom:";
+
+export const isCustomProductId = (productId: string): boolean =>
+  productId.startsWith(CUSTOM_PRODUCT_PREFIX);
+
+/** A card's product: the user's own description first, else the catalog. */
+export const resolveCardProduct = (
+  state: Pick<CardBenefitsState, "customProducts">,
+  productId: string
+): CardProductDef | undefined =>
+  isCustomProductId(productId)
+    ? state.customProducts?.find((product) => product.id === productId)
+    : findCardProduct(productId);
 
 export const EMPTY_CARD_BENEFITS_STATE: CardBenefitsState = {
   cards: [],
@@ -512,7 +539,15 @@ export const summarizeCardBenefits = (
   now: Date
 ): CardBenefitsSummary[] =>
   state.cards
-    .map((card) => summarizeCard(card, state.usage, spend, now))
+    .map((card) =>
+      summarizeCard(
+        card,
+        state.usage,
+        spend,
+        now,
+        resolveCardProduct(state, card.productId)
+      )
+    )
     .filter((summary): summary is CardBenefitsSummary => summary !== null);
 
 /* ─── Insights ─── */
@@ -685,6 +720,8 @@ export interface BenefitAccountRef {
   externalAccountId: string;
   /** Provider account name first, then the linked debt's name if any. */
   names: readonly string[];
+  /** The Debts-tab card this account is linked to, if any. */
+  debtId?: string;
 }
 
 /** The slice of a fetched bank transaction this module reads. */
@@ -708,7 +745,9 @@ export const autoCardId = (accountKey: string): string => `auto:${accountKey}`;
  * state and whether anything changed (so the shell writes only then).
  *
  *  - A linked account that reads as exactly one catalog card, and has no
- *    card yet (a removed one counts), starts being tracked.
+ *    card yet (a removed one counts), starts being tracked. An account
+ *    linked to a Debts-tab card whose type was already picked by hand is
+ *    attached to that card instead, so its credits start being detected.
  *  - Each POSTED credit on a tracked account that matches a benefit's
  *    credit patterns is recorded once, keyed by the transaction identity.
  *    Pending rows are skipped: their id can change when they post.
@@ -741,12 +780,34 @@ export const planCardBenefitsSync = (input: {
   const cards = input.state.cards.map((card) => ({ ...card }));
 
   for (const account of input.accounts) {
-    if (cards.some((card) => card.accountKey === account.accountKey)) continue;
+    const byAccount = cards.find((card) => card.accountKey === account.accountKey);
+    if (byAccount) {
+      // Keep the card pointed at whichever Debts-tab card the account feeds.
+      if (account.debtId && byAccount.debtId !== account.debtId && !byAccount.removedAt) {
+        byAccount.debtId = account.debtId;
+        byAccount.updatedAt = input.nowISO;
+        changed = true;
+      }
+      continue;
+    }
+    const byDebt = account.debtId
+      ? cards.find((card) => card.debtId === account.debtId)
+      : undefined;
+    if (byDebt) {
+      if (!byDebt.accountKey) {
+        byDebt.accountKey = account.accountKey;
+        byDebt.label = byDebt.label ?? account.names[0];
+        byDebt.updatedAt = input.nowISO;
+        changed = true;
+      }
+      continue;
+    }
     const product = detectCardProduct(account.names);
     if (!product) continue;
     cards.push({
       id: autoCardId(account.accountKey),
       productId: product.id,
+      debtId: account.debtId,
       accountKey: account.accountKey,
       label: account.names[0],
       source: "auto",
@@ -781,7 +842,7 @@ export const planCardBenefitsSync = (input: {
     if (tx.pending) continue;
     const card = cardByExternalId.get(tx.externalAccountId);
     if (!card) continue;
-    const product = findCardProduct(card.productId);
+    const product = resolveCardProduct(input.state, card.productId);
     if (!product) continue;
     const date = parseBenefitDate(tx.postedAt);
     if (!date) continue;
@@ -828,37 +889,342 @@ export const planCardBenefitsSync = (input: {
   }
 
   return changed
-    ? { state: { cards, usage: [...kept, ...added] }, changed: true }
+    ? {
+        state: { ...input.state, cards, usage: [...kept, ...added] },
+        changed: true,
+      }
     : { state: input.state, changed: false };
 };
 
 /* ─── User edits (pure) ─── */
 
-/** Add a card the user picked by hand. Replaces a removed twin. */
-export const addTrackedCard = (
+/** One benefit as typed into the card's edit sheet. */
+export interface CustomBenefitInput {
+  /** Present when editing an existing benefit, so its history is kept. */
+  id?: string;
+  name: string;
+  /** Dollars per period; 0 for a perk with no dollar value. */
+  amount: number;
+  cadence: BenefitCadence;
+}
+
+/**
+ * What the card's edit sheet says about benefits. "catalog" is a card
+ * picked from the list; "custom" is one the user described because it is
+ * not listed (its benefits are marked by hand - there is no known
+ * statement wording to detect them by).
+ */
+export type CardSetting =
+  | { kind: "none" }
+  | { kind: "catalog"; productId: string; anniversaryMonth?: number }
+  | {
+      kind: "custom";
+      annualFee: number;
+      benefits: CustomBenefitInput[];
+      anniversaryMonth?: number;
+    };
+
+export const customProductIdFor = (debtId: string): string =>
+  `${CUSTOM_PRODUCT_PREFIX}${debtId}`;
+
+const cardForDebt = (
+  state: CardBenefitsState,
+  debtId: string,
+  accountKey?: string
+): TrackedCard | undefined =>
+  state.cards.find((card) => card.debtId === debtId) ??
+  (accountKey
+    ? state.cards.find((card) => card.accountKey === accountKey)
+    : undefined);
+
+/**
+ * Catalog cards matching what was typed, for the card-type search. Every
+ * typed word must appear somewhere in the issuer, name or id; an empty
+ * search lists everything.
+ */
+export const searchCardProducts = (
+  query: string,
+  products: readonly CardProductDef[] = CARD_PRODUCTS
+): CardProductDef[] => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return products.filter((product) => {
+    // The id carries the short issuer name people type ("amex", "boa").
+    const haystack = `${product.issuer} ${product.name} ${product.id}`.toLowerCase();
+    return words.every((word) => haystack.includes(word));
+  });
+};
+
+/** One benefit row while it is being typed (amount is still text). */
+export interface CustomBenefitDraft {
+  /** Stable React key; not stored. */
+  key: string;
+  id?: string;
+  name: string;
+  amount: string;
+  cadence: BenefitCadence;
+}
+
+/** The card-type part of the edit sheet while it is being edited. */
+export interface CardTypeDraft {
+  kind: CardSetting["kind"];
+  productId?: string;
+  annualFee: string;
+  benefits: CustomBenefitDraft[];
+  anniversaryMonth?: number;
+}
+
+export const EMPTY_CARD_TYPE_DRAFT: CardTypeDraft = {
+  kind: "none",
+  annualFee: "",
+  benefits: [],
+};
+
+export const draftFromCardSetting = (setting: CardSetting): CardTypeDraft => {
+  if (setting.kind === "catalog") {
+    return {
+      ...EMPTY_CARD_TYPE_DRAFT,
+      kind: "catalog",
+      productId: setting.productId,
+      anniversaryMonth: setting.anniversaryMonth,
+    };
+  }
+  if (setting.kind === "custom") {
+    return {
+      kind: "custom",
+      annualFee: setting.annualFee > 0 ? String(setting.annualFee) : "",
+      anniversaryMonth: setting.anniversaryMonth,
+      benefits: setting.benefits.map((benefit, index) => ({
+        key: benefit.id ?? `row${index}`,
+        id: benefit.id,
+        name: benefit.name,
+        amount: benefit.amount > 0 ? String(benefit.amount) : "",
+        cadence: benefit.cadence,
+      })),
+    };
+  }
+  return EMPTY_CARD_TYPE_DRAFT;
+};
+
+/**
+ * What the draft saves as. Unnamed benefit rows are dropped, an amount
+ * that does not parse counts as a perk with no dollar value, and a custom
+ * card left with no fee and no benefits saves as "none" - there would be
+ * nothing to show for it.
+ */
+export const cardSettingFromDraft = (
+  draft: CardTypeDraft,
+  parseAmount: (text: string) => number | null
+): CardSetting => {
+  if (draft.kind === "catalog" && draft.productId) {
+    return {
+      kind: "catalog",
+      productId: draft.productId,
+      anniversaryMonth: draft.anniversaryMonth,
+    };
+  }
+  if (draft.kind !== "custom") return { kind: "none" };
+  const amountOf = (text: string): number => {
+    const parsed = parseAmount(text);
+    return parsed !== null && Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  };
+  const benefits = draft.benefits
+    .filter((benefit) => benefit.name.trim().length > 0)
+    .map((benefit) => ({
+      id: benefit.id,
+      name: benefit.name.trim(),
+      amount: amountOf(benefit.amount),
+      cadence: benefit.cadence,
+    }));
+  const annualFee = amountOf(draft.annualFee);
+  if (benefits.length === 0 && annualFee === 0) return { kind: "none" };
+  return {
+    kind: "custom",
+    annualFee,
+    benefits,
+    anniversaryMonth: draft.anniversaryMonth,
+  };
+};
+
+/** The setting to show when a card's edit sheet opens. */
+export const cardSettingForDebt = (
+  state: CardBenefitsState,
+  debtId: string,
+  accountKey?: string
+): { setting: CardSetting; declined: boolean } => {
+  const card = cardForDebt(state, debtId, accountKey);
+  if (!card) return { setting: { kind: "none" }, declined: false };
+  // A removal marker means the user said no: do not suggest it again.
+  if (card.removedAt) return { setting: { kind: "none" }, declined: true };
+  const product = resolveCardProduct(state, card.productId);
+  if (!product) return { setting: { kind: "none" }, declined: false };
+  if (isCustomProductId(product.id)) {
+    return {
+      declined: false,
+      setting: {
+        kind: "custom",
+        annualFee: product.annualFee,
+        anniversaryMonth: card.anniversaryMonth,
+        benefits: product.benefits.map((benefit) => ({
+          id: benefit.id,
+          name: benefit.name,
+          amount: benefit.amount,
+          cadence: benefit.cadence,
+        })),
+      },
+    };
+  }
+  return {
+    declined: false,
+    setting: {
+      kind: "catalog",
+      productId: product.id,
+      anniversaryMonth: card.anniversaryMonth,
+    },
+  };
+};
+
+/**
+ * Save the benefits setting from a card's edit sheet. Pure.
+ *
+ *  - "none" stops tracking. A card fed by a linked account leaves a
+ *    removal marker so the next sync does not recognise it again.
+ *  - Keeping the same card type keeps its history; switching type starts
+ *    over (the old benefits no longer apply).
+ *  - A custom card keeps the history of every benefit that is still in
+ *    the list, matched by id, and forgets the ones that were removed.
+ *  - The renewal month is only touched when the sheet's value differs,
+ *    so a month learned from the annual fee is not relabelled as manual.
+ */
+export const applyCardSetting = (
   state: CardBenefitsState,
   input: {
-    id: string;
-    productId: string;
+    debtId: string;
+    /** The card's name on the Debts tab (a custom card is named after it). */
+    name: string;
+    /** `<connectionId>:<externalAccountId>` of the account linked to it. */
     accountKey?: string;
-    label?: string;
+    accountName?: string;
+    setting: CardSetting;
     nowISO: string;
   }
 ): CardBenefitsState => {
-  const now = parseBenefitDate(input.nowISO) ?? new Date();
+  const { debtId, setting, nowISO } = input;
+  const existing = cardForDebt(state, debtId, input.accountKey);
+  const customId = customProductIdFor(debtId);
+  const withoutCustom = (state.customProducts ?? []).filter(
+    (product) => product.id !== customId
+  );
+
+  if (setting.kind === "none") {
+    if (!existing || existing.removedAt) return state;
+    const accountKey = input.accountKey ?? existing.accountKey;
+    return {
+      ...state,
+      customProducts: withoutCustom,
+      cards: state.cards.flatMap((card) => {
+        if (card.id !== existing.id) return [card];
+        return accountKey
+          ? [{ ...card, debtId, accountKey, removedAt: nowISO, updatedAt: nowISO }]
+          : [];
+      }),
+      usage: state.usage.filter((record) => record.cardId !== existing.id),
+    };
+  }
+
+  const productId = setting.kind === "catalog" ? setting.productId : customId;
+  const sameProduct =
+    existing !== undefined &&
+    !existing.removedAt &&
+    existing.productId === productId;
+  const now = parseBenefitDate(nowISO) ?? new Date();
+  const month = validMonth(setting.anniversaryMonth)
+    ? setting.anniversaryMonth
+    : undefined;
+
+  const base: TrackedCard =
+    sameProduct && existing
+      ? existing
+      : {
+          id: existing?.id ?? `debt:${debtId}`,
+          productId,
+          source: "manual",
+          trackedSince: toDateKey(now),
+          createdAt: nowISO,
+          updatedAt: nowISO,
+        };
+  const monthChanged = base.anniversaryMonth !== month;
   const card: TrackedCard = {
-    id: input.accountKey ? autoCardId(input.accountKey) : input.id,
-    productId: input.productId,
+    ...base,
+    productId,
+    debtId,
     accountKey: input.accountKey,
-    label: input.label,
-    source: "manual",
-    trackedSince: toDateKey(now),
-    createdAt: input.nowISO,
-    updatedAt: input.nowISO,
+    label: input.accountName,
+    anniversaryMonth: month,
+    anniversarySource: monthChanged
+      ? month === undefined
+        ? undefined
+        : "manual"
+      : base.anniversarySource,
+    removedAt: undefined,
+    updatedAt: nowISO,
   };
+
+  let customProducts = withoutCustom;
+  let keptBenefitIds: Set<string> | null = null;
+  if (setting.kind === "custom") {
+    const benefits: CardBenefitDef[] = setting.benefits
+      .filter((benefit) => benefit.name.trim().length > 0)
+      .map((benefit, index) => ({
+        id: benefit.id ?? `b${index}-${now.getTime().toString(36)}`,
+        name: benefit.name.trim(),
+        amount: roundToCents(Math.max(0, benefit.amount)),
+        cadence: benefit.cadence,
+        basis: "calendar",
+        tracking: "manual",
+      }));
+    keptBenefitIds = new Set(benefits.map((benefit) => benefit.id));
+    customProducts = [
+      ...withoutCustom,
+      {
+        id: customId,
+        issuer: "",
+        name: input.name.trim(),
+        annualFee: roundToCents(Math.max(0, setting.annualFee)),
+        namePatterns: [],
+        benefits,
+      },
+    ];
+  }
+
   return {
-    cards: [...state.cards.filter((c) => c.id !== card.id), card],
-    usage: state.usage.filter((record) => record.cardId !== card.id),
+    ...state,
+    customProducts,
+    // One card per bank account: a twin the sync created for the same
+    // account is replaced by this one.
+    cards: [
+      ...state.cards.filter(
+        (c) =>
+          c.id !== card.id &&
+          !(card.accountKey !== undefined && c.accountKey === card.accountKey)
+      ),
+      card,
+    ],
+    usage: state.usage.filter((record) => {
+      if (
+        record.cardId !== card.id &&
+        state.cards.some(
+          (c) =>
+            c.id === record.cardId &&
+            card.accountKey !== undefined &&
+            c.accountKey === card.accountKey
+        )
+      ) {
+        return false;
+      }
+      if (record.cardId !== card.id) return true;
+      if (!sameProduct) return false;
+      return keptBenefitIds ? keptBenefitIds.has(record.benefitId) : true;
+    }),
   };
 };
 
@@ -870,15 +1236,22 @@ export const removeTrackedCard = (
   state: CardBenefitsState,
   cardId: string,
   nowISO: string
-): CardBenefitsState => ({
-  cards: state.cards.flatMap((card) => {
-    if (card.id !== cardId) return [card];
-    return card.accountKey
-      ? [{ ...card, removedAt: nowISO, updatedAt: nowISO }]
-      : [];
-  }),
-  usage: state.usage.filter((record) => record.cardId !== cardId),
-});
+): CardBenefitsState => {
+  const removed = state.cards.find((card) => card.id === cardId);
+  return {
+    ...state,
+    customProducts: (state.customProducts ?? []).filter(
+      (product) => product.id !== removed?.productId
+    ),
+    cards: state.cards.flatMap((card) => {
+      if (card.id !== cardId) return [card];
+      return card.accountKey
+        ? [{ ...card, removedAt: nowISO, updatedAt: nowISO }]
+        : [];
+    }),
+    usage: state.usage.filter((record) => record.cardId !== cardId),
+  };
+};
 
 /**
  * A bank connection was removed: its cards stay (with their history) but

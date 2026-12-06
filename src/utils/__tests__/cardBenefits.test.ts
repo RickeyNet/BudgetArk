@@ -8,7 +8,12 @@
 
 import {
   EMPTY_CARD_BENEFITS_STATE,
-  addTrackedCard,
+  applyCardSetting,
+  cardSettingForDebt,
+  cardSettingFromDraft,
+  draftFromCardSetting,
+  searchCardProducts,
+  summarizeCardBenefits,
   autoCardId,
   benefitPeriodAmount,
   benefitPeriodFor,
@@ -423,16 +428,6 @@ describe("planCardBenefitsSync", () => {
 });
 
 describe("user edits", () => {
-  it("adds a hand-picked card and removes it completely", () => {
-    const added = addTrackedCard(EMPTY_CARD_BENEFITS_STATE, {
-      id: "m1",
-      productId: "amex-platinum",
-      nowISO: NOW_ISO,
-    });
-    expect(added.cards[0]).toMatchObject({ id: "m1", source: "manual" });
-    expect(removeTrackedCard(added, "m1", NOW_ISO).cards).toHaveLength(0);
-  });
-
   it("marks what is left as used, and takes the mark back on a second tap", () => {
     const state: CardBenefitsState = { cards: [gold()], usage: [] };
     const status = () => {
@@ -459,5 +454,204 @@ describe("user edits", () => {
     expect(unlinked.cards[0].accountKey).toBeUndefined();
     expect(unlinked.usage).toHaveLength(1);
     expect(unlinkCardsForConnection(first, "other", NOW_ISO)).toBe(first);
+  });
+});
+
+describe("card type setting (the card's edit sheet)", () => {
+  const pick = (state: CardBenefitsState, productId: string, accountKey?: string) =>
+    applyCardSetting(state, {
+      debtId: "d1",
+      name: "My card",
+      accountKey,
+      setting: { kind: "catalog", productId },
+      nowISO: NOW_ISO,
+    });
+
+  it("searches the catalog by any words of issuer and name", () => {
+    expect(searchCardProducts("sapphire res").map((p) => p.id)).toEqual([
+      "chase-sapphire-reserve",
+      "chase-sapphire-reserve-business",
+    ]);
+    expect(searchCardProducts("amex gold").map((p) => p.id)).toContain("amex-gold");
+    expect(searchCardProducts("zzz")).toEqual([]);
+    expect(searchCardProducts("").length).toBeGreaterThan(40);
+  });
+
+  it("tracks a picked card against its debt and reads it back", () => {
+    const state = pick(EMPTY_CARD_BENEFITS_STATE, "amex-gold");
+    expect(state.cards).toHaveLength(1);
+    expect(state.cards[0]).toMatchObject({ debtId: "d1", productId: "amex-gold" });
+    expect(cardSettingForDebt(state, "d1")).toEqual({
+      declined: false,
+      setting: { kind: "catalog", productId: "amex-gold", anniversaryMonth: undefined },
+    });
+  });
+
+  it("keeps history when the same type is saved again, drops it on a change", () => {
+    let state = pick(EMPTY_CARD_BENEFITS_STATE, "amex-gold");
+    const cardId = state.cards[0].id;
+    state = {
+      ...state,
+      usage: [
+        {
+          id: "u1",
+          cardId,
+          benefitId: "uber-cash",
+          date: "2026-12-02",
+          amount: 10,
+          source: "manual",
+        },
+      ],
+    };
+    expect(pick(state, "amex-gold").usage).toHaveLength(1);
+    const changed = pick(state, "amex-platinum");
+    expect(changed.usage).toHaveLength(0);
+    expect(changed.cards).toHaveLength(1);
+    expect(changed.cards[0].productId).toBe("amex-platinum");
+  });
+
+  it("removing a linked card leaves a marker so sync does not re-add it", () => {
+    const tracked = pick(EMPTY_CARD_BENEFITS_STATE, "amex-gold", "c1:a1");
+    const removed = applyCardSetting(tracked, {
+      debtId: "d1",
+      name: "My card",
+      accountKey: "c1:a1",
+      setting: { kind: "none" },
+      nowISO: NOW_ISO,
+    });
+    expect(removed.cards[0].removedAt).toBe(NOW_ISO);
+    expect(cardSettingForDebt(removed, "d1").declined).toBe(true);
+    const plan = planCardBenefitsSync({
+      state: removed,
+      accounts: [
+        {
+          accountKey: "c1:a1",
+          externalAccountId: "a1",
+          names: ["American Express Gold Card"],
+          debtId: "d1",
+        },
+      ],
+      transactions: [],
+      nowISO: NOW_ISO,
+    });
+    expect(plan.state.cards.filter((c) => !c.removedAt)).toHaveLength(0);
+    // An unlinked card has nothing to re-detect, so it is simply gone.
+    const plain = pick(EMPTY_CARD_BENEFITS_STATE, "amex-gold");
+    expect(
+      applyCardSetting(plain, {
+        debtId: "d1",
+        name: "My card",
+        setting: { kind: "none" },
+        nowISO: NOW_ISO,
+      }).cards
+    ).toHaveLength(0);
+  });
+
+  it("replaces a card the sync created for the same account", () => {
+    const synced = planCardBenefitsSync({
+      state: EMPTY_CARD_BENEFITS_STATE,
+      accounts: [
+        {
+          accountKey: "c1:a1",
+          externalAccountId: "a1",
+          names: ["American Express Gold Card"],
+        },
+      ],
+      transactions: [],
+      nowISO: NOW_ISO,
+    }).state;
+    expect(synced.cards).toHaveLength(1);
+    // Found through the account even before a sync stamps the debt on it.
+    expect(cardSettingForDebt(synced, "d1", "c1:a1").setting).toMatchObject({
+      kind: "catalog",
+      productId: "amex-gold",
+    });
+    const state = pick(synced, "amex-platinum", "c1:a1");
+    expect(state.cards).toHaveLength(1);
+    expect(state.cards[0]).toMatchObject({ debtId: "d1", productId: "amex-platinum" });
+  });
+
+  it("sync attaches a newly linked account to a hand-picked card", () => {
+    const state = pick(EMPTY_CARD_BENEFITS_STATE, "amex-gold");
+    const plan = planCardBenefitsSync({
+      state,
+      accounts: [
+        {
+          accountKey: "c1:a1",
+          externalAccountId: "a1",
+          names: ["CREDIT CARD 1234"],
+          debtId: "d1",
+        },
+      ],
+      transactions: [],
+      nowISO: NOW_ISO,
+    });
+    expect(plan.changed).toBe(true);
+    expect(plan.state.cards).toHaveLength(1);
+    expect(plan.state.cards[0].accountKey).toBe("c1:a1");
+  });
+
+  it("stores a hand-described card and summarises its benefits", () => {
+    const setting = cardSettingFromDraft(
+      {
+        kind: "custom",
+        annualFee: "250",
+        benefits: [
+          { key: "a", name: " Dining credit ", amount: "10", cadence: "monthly" },
+          { key: "b", name: "Lounge visits", amount: "", cadence: "annual" },
+          { key: "c", name: "   ", amount: "99", cadence: "annual" },
+        ],
+      },
+      (text) => (text.trim() === "" ? null : Number(text))
+    );
+    expect(setting).toMatchObject({ kind: "custom", annualFee: 250 });
+    const state = applyCardSetting(EMPTY_CARD_BENEFITS_STATE, {
+      debtId: "d1",
+      name: "Credit Union Rewards",
+      setting,
+      nowISO: NOW_ISO,
+    });
+    const [summary] = summarizeCardBenefits(state, [], NOW);
+    expect(summary.product).toMatchObject({ name: "Credit Union Rewards", annualFee: 250 });
+    expect(summary.benefits.map((b) => [b.benefit.name, b.benefit.amount, b.benefit.tracking])).toEqual([
+      ["Dining credit", 10, "manual"],
+      ["Lounge visits", 0, "manual"],
+    ]);
+
+    // Round trip through the sheet keeps benefit ids, so history survives.
+    const reopened = cardSettingForDebt(state, "d1").setting;
+    const draft = draftFromCardSetting(reopened);
+    expect(draft.benefits.map((b) => b.id)).toEqual(summary.benefits.map((b) => b.benefit.id));
+    const diningId = summary.benefits[0].benefit.id;
+    const used: CardBenefitsState = {
+      ...state,
+      usage: [
+        {
+          id: "u1",
+          cardId: state.cards[0].id,
+          benefitId: diningId,
+          date: "2026-12-02",
+          amount: 10,
+          source: "manual",
+        },
+      ],
+    };
+    const resaved = applyCardSetting(used, {
+      debtId: "d1",
+      name: "Credit Union Rewards",
+      setting: cardSettingFromDraft(draft, (text) => Number(text)),
+      nowISO: NOW_ISO,
+    });
+    expect(resaved.usage).toHaveLength(1);
+    expect(resaved.customProducts).toHaveLength(1);
+  });
+
+  it("an empty custom card saves as nothing", () => {
+    expect(
+      cardSettingFromDraft(
+        { kind: "custom", annualFee: "", benefits: [{ key: "a", name: "", amount: "", cadence: "annual" }] },
+        () => null
+      )
+    ).toEqual({ kind: "none" });
   });
 });

@@ -83,6 +83,7 @@ import DebtDuePaymentPromptModal from "../components/DebtDuePaymentPromptModal";
 import CardKeepAliveBanner from "../components/CardKeepAliveBanner";
 import CardBenefitsCard from "../components/CardBenefitsCard";
 import CardBenefitsModal from "../components/CardBenefitsModal";
+import { applyCardSetting } from "../utils/cardBenefits";
 import { useCardBenefits } from "../hooks/useCardBenefits";
 import {
   dismissCardKeepAliveForMonth,
@@ -763,6 +764,35 @@ const DebtTrackerScreen: React.FC = () => {
     []
   );
 
+  /**
+   * Save the card-type setting from the edit sheet (card benefits live in
+   * their own per-device store, keyed by this debt's id). Best-effort like
+   * the bank link: the debt is already saved and must not report failure.
+   */
+  const applyCardBenefitsUpdate = cardBenefits.apply;
+  const applyCardType = useCallback(
+    async (debtId: string, name: string, extras?: DebtBankLinkExtras) => {
+      const card = extras?.card;
+      if (!card) return;
+      try {
+        const nowISO = new Date().toISOString();
+        await applyCardBenefitsUpdate((state) =>
+          applyCardSetting(state, {
+            debtId,
+            name,
+            accountKey: card.accountKey,
+            accountName: card.accountName,
+            setting: card.setting,
+            nowISO,
+          })
+        );
+      } catch (error) {
+        if (__DEV__) console.error("Card type update failed:", error);
+      }
+    },
+    [applyCardBenefitsUpdate]
+  );
+
   /** Add a new debt */
   const handleAddDebt = useCallback(async (
     input: NewDebtInput,
@@ -795,6 +825,7 @@ const DebtTrackerScreen: React.FC = () => {
     // failed save: the follow-up steps only refresh derived state.
     setDebts(updated);
     await applyBankLink(newDebt.id, bankLink);
+    await applyCardType(newDebt.id, newDebt.name, bankLink);
     void rescheduleCardKeepAliveReminders();
     await refreshNetWorthSnapshot();
     setShowModal(false);
@@ -803,7 +834,7 @@ const DebtTrackerScreen: React.FC = () => {
     // (payments, milestones, ...) and let the loader clear the banner.
     if (loadError) setReloadTick((tick) => tick + 1);
     return true;
-  }, [applyBankLink, loadError, notifyAchievementCheck, t]);
+  }, [applyBankLink, applyCardType, loadError, notifyAchievementCheck, t]);
 
   const advanceDuePrompt = useCallback(
     (
@@ -1009,6 +1040,11 @@ const DebtTrackerScreen: React.FC = () => {
     const paidOffDebt = getNewlyPaidOffDebt(debts, updated);
     setDebts(updated);
     await applyBankLink(debtId, bankLink);
+    await applyCardType(
+      debtId,
+      updates.name ?? prior?.name ?? "",
+      bankLink
+    );
     void rescheduleCardKeepAliveReminders();
     await refreshNetWorthSnapshot();
     setShowModal(false);
@@ -1043,7 +1079,7 @@ const DebtTrackerScreen: React.FC = () => {
     }
     void notifyAchievementCheck();
     return true;
-  }, [applyBankLink, debts, notifyAchievementCheck, presentAfterDismiss, pushUndo, t]);
+  }, [applyBankLink, applyCardType, debts, notifyAchievementCheck, presentAfterDismiss, pushUndo, t]);
 
   /** Delete a debt */
   const handleDelete = useCallback(async (debtId: string) => {

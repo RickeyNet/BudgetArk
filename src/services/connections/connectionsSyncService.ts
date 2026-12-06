@@ -246,6 +246,7 @@ const applyCardBenefits = async (
         accountKey: `${connection.id}:${link.externalAccountId}`,
         externalAccountId: link.externalAccountId,
         names: debt ? [link.externalName, debt.name] : [link.externalName],
+        debtId: debt?.id,
       };
     });
     const nowISO = new Date(nowMs).toISOString();
