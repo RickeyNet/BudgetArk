@@ -102,6 +102,8 @@ export const profileSettings: Localized<typeof en> = {
     checkInsAndMonthStart: "Check-ins & Planung zum Monatsanfang",
     monthStart: "Planung zum Monatsanfang",
     nothingSelected: "Nichts ausgewählt",
+    paymentsDue: "Fällige Zahlungen",
+    withPayments: "{{what}} + fällige Zahlungen",
     mornings: "morgens",
     afternoons: "nachmittags",
     evenings: "abends",

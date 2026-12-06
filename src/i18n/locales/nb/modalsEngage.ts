@@ -47,7 +47,7 @@ export const modalsEngage: Localized<typeof en> = {
   reminders: {
     title: "Loggpåminnelser",
     intro:
-      "Milde dult som holder budsjettet ærlig - en avstemming når du har vært stille en stund, og en påminnelse ved ny måned om å planlegge fremover.",
+      "Milde dult som holder budsjettet ærlig - en avstemming når du har vært stille en stund, en påminnelse ved ny måned om å planlegge fremover, og om du vil et varsel før en regning eller betaling forfaller.",
     enable: {
       label: "Slå på påminnelser",
       on: "Planlagt på denne enheten ut fra din egen aktivitet",
@@ -63,6 +63,8 @@ export const modalsEngage: Localized<typeof en> = {
       remindAbout: "MINN MEG PÅ",
       afterQuietFor: "ETTER IKKE Å HA LOGGET I",
       timeOfDay: "TID PÅ DAGEN",
+      payments: "BETALINGER SOM FORFALLER",
+      paymentLead: "MINN MEG",
     },
     checkIns: {
       label: "Logge utgifter",
@@ -84,8 +86,29 @@ export const modalsEngage: Localized<typeof en> = {
       "13": "Ettermiddag",
       "19": "Kveld",
     },
+    /** Payment reminders: one switch per kind, all off until chosen. */
+    billsDue: {
+      label: "Regninger",
+      description: "Gjentakende regninger som ikke er betalt ennå",
+    },
+    cardPayments: {
+      label: "Kredittkortbetalinger",
+      description:
+        "Kort med saldo og valgt forfallsdag, til du logger betalingen",
+    },
+    loanPayments: {
+      label: "Lånebetalinger",
+      description:
+        "Bil- og boliglån med valgt forfallsdag, til du logger betalingen",
+    },
+    /** Keyed by PaymentLeadDays. */
+    paymentLead: {
+      "0": "Samme dag",
+      "1": "1 dag før",
+      "3": "3 dager før",
+    },
     privacy:
-      "Avstemmingene planlegges helt på denne enheten og inneholder ingen beløp eller kontoopplysninger. Ingenting sendes noe sted - BudgetArk har ingen server.",
+      "Påminnelsene planlegges helt på denne enheten og viser aldri beløp, navn eller kontoopplysninger. Ingenting sendes noe sted - BudgetArk har ingen server.",
   },
   spotlight: {
     newIn: "NYTT I {{version}}",

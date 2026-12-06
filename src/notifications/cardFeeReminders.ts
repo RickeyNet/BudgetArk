@@ -4,8 +4,8 @@
  * LOCAL notifications only, planned on-device from Card insights: a
  * nudge some weeks before a premium card's annual fee posts, so the
  * keep / downgrade / close decision is made in time. This is not a
- * bill-due alert (those were rejected - banks send them): no bank tells
- * you to reconsider a card before its fee.
+ * bill-due alert (those are the opt-in paymentReminders.ts): no bank
+ * tells you to reconsider a card before its fee.
  *
  * The text is generic by design - no card name, no amount - per security
  * rule 11. The Debts-tab banner (CardFeeBanner) is where the details

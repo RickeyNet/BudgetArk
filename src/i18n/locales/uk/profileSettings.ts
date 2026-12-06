@@ -103,6 +103,8 @@ export const profileSettings: LocalizedPlural<typeof en> = {
     checkInsAndMonthStart: "Нагадування та планування місяця",
     monthStart: "Планування місяця",
     nothingSelected: "Нічого не вибрано",
+    paymentsDue: "Майбутні платежі",
+    withPayments: "{{what}} + майбутні платежі",
     mornings: "зранку",
     afternoons: "удень",
     evenings: "увечері",

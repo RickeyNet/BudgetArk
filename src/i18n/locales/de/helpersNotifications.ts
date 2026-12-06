@@ -85,4 +85,38 @@ export const helpersNotifications: Localized<typeof en> = {
       },
     },
   },
+  /**
+   * Payment reminders (paymentReminderPlanner). Generic by design: never a
+   * payee, card or loan name, an amount or a count (security rule 11).
+   * Titles are keyed by kind, then by PaymentLeadDays.
+   */
+  payments: {
+    channel: {
+      name: "Zahlungserinnerungen",
+      description: "Ein Hinweis, bevor eine Rechnung oder Rate fällig wird",
+    },
+    titles: {
+      bill: {
+        "0": "Eine Rechnung ist heute fällig",
+        "1": "Eine Rechnung ist morgen fällig",
+        "3": "Eine Rechnung ist in 3 Tagen fällig",
+      },
+      card: {
+        "0": "Eine Kartenzahlung ist heute fällig",
+        "1": "Eine Kartenzahlung ist morgen fällig",
+        "3": "Eine Kartenzahlung ist in 3 Tagen fällig",
+      },
+      loan: {
+        "0": "Eine Kreditrate ist heute fällig",
+        "1": "Eine Kreditrate ist morgen fällig",
+        "3": "Eine Kreditrate ist in 3 Tagen fällig",
+      },
+      mixed: {
+        "0": "Heute sind Zahlungen fällig",
+        "1": "Morgen sind Zahlungen fällig",
+        "3": "In 3 Tagen sind Zahlungen fällig",
+      },
+    },
+    body: "Öffne BudgetArk, um zu sehen, was fällig ist.",
+  },
 };

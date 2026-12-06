@@ -21,6 +21,7 @@ import i18n, { getDeviceLanguageTags } from "./index";
 import * as EncryptedStorage from "../storage/encryptedStorage";
 import { LANGUAGE_KEY, getAppearanceBoot } from "../theme/appearanceBoot";
 import { rescheduleTrackingReminders } from "../notifications/trackingReminders";
+import { reschedulePaymentReminders } from "../notifications/paymentReminders";
 import { rescheduleCardKeepAliveReminders } from "../notifications/cardKeepAliveReminders";
 import {
   DEFAULT_APP_LANGUAGE_ID,
@@ -123,9 +124,10 @@ export const LanguageProvider: React.FC<React.PropsWithChildren> = ({ children }
     await EncryptedStorage.setItem(LANGUAGE_KEY, id);
     if (resolved !== before) {
       // Pending notifications were rendered in the old language at schedule
-      // time; both reschedulers are idempotent, best-effort and never throw.
+      // time; the reschedulers are idempotent, best-effort and never throw.
       void rescheduleTrackingReminders();
       void rescheduleCardKeepAliveReminders();
+      void reschedulePaymentReminders();
       refreshAndroidWidget();
     }
   }, []);

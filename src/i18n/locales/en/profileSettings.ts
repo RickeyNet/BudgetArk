@@ -113,6 +113,8 @@ export const profileSettings = {
     checkInsAndMonthStart: "Check-ins & month-start planning",
     monthStart: "Month-start planning",
     nothingSelected: "Nothing selected",
+    paymentsDue: "Payments due",
+    withPayments: "{{what}} + payments due",
     mornings: "mornings",
     afternoons: "afternoons",
     evenings: "evenings",

@@ -48,7 +48,7 @@ export const modalsEngage = {
   reminders: {
     title: "Tracking Reminders",
     intro:
-      "Gentle nudges that keep your budget honest - a check-in when you've gone quiet, and a fresh-month reminder to plan ahead.",
+      "Gentle nudges that keep your budget honest - a check-in when you've gone quiet, a fresh-month reminder to plan ahead, and an optional heads-up before a bill or payment is due.",
     enable: {
       label: "Enable reminders",
       on: "Scheduled on this device from your own activity",
@@ -64,6 +64,8 @@ export const modalsEngage = {
       remindAbout: "REMIND ME ABOUT",
       afterQuietFor: "AFTER NOT TRACKING FOR",
       timeOfDay: "TIME OF DAY",
+      payments: "PAYMENTS COMING DUE",
+      paymentLead: "REMIND ME",
     },
     checkIns: {
       label: "Logging expenses",
@@ -86,8 +88,29 @@ export const modalsEngage = {
       "13": "Afternoon",
       "19": "Evening",
     },
+    /** Payment reminders: one switch per kind, all off until chosen. */
+    billsDue: {
+      label: "Bills",
+      description: "Recurring bills that haven't been paid yet",
+    },
+    cardPayments: {
+      label: "Credit card payments",
+      description:
+        "Cards with a balance and a due day set, until you log the payment",
+    },
+    loanPayments: {
+      label: "Loan payments",
+      description:
+        "Car and home loans with a due day set, until you log the payment",
+    },
+    /** Keyed by PaymentLeadDays. */
+    paymentLead: {
+      "0": "On the day",
+      "1": "1 day before",
+      "3": "3 days before",
+    },
     privacy:
-      "Check-ins are scheduled entirely on this device and contain no amounts or account details. Nothing is sent anywhere - BudgetArk has no server.",
+      "Reminders are scheduled entirely on this device and never show amounts, names or account details. Nothing is sent anywhere - BudgetArk has no server.",
   },
   spotlight: {
     newIn: "NEW IN {{version}}",

@@ -88,4 +88,38 @@ export const helpersNotifications = {
       },
     },
   },
+  /**
+   * Payment reminders (paymentReminderPlanner). Generic by design: never a
+   * payee, card or loan name, an amount or a count (security rule 11).
+   * Titles are keyed by kind, then by PaymentLeadDays.
+   */
+  payments: {
+    channel: {
+      name: "Payment reminders",
+      description: "A heads-up before a bill or debt payment is due",
+    },
+    titles: {
+      bill: {
+        "0": "A bill is due today",
+        "1": "A bill is due tomorrow",
+        "3": "A bill is due in 3 days",
+      },
+      card: {
+        "0": "A card payment is due today",
+        "1": "A card payment is due tomorrow",
+        "3": "A card payment is due in 3 days",
+      },
+      loan: {
+        "0": "A loan payment is due today",
+        "1": "A loan payment is due tomorrow",
+        "3": "A loan payment is due in 3 days",
+      },
+      mixed: {
+        "0": "You have payments due today",
+        "1": "You have payments due tomorrow",
+        "3": "You have payments due in 3 days",
+      },
+    },
+    body: "Open BudgetArk to see what's due.",
+  },
 } as const;

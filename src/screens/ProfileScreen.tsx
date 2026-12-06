@@ -80,6 +80,7 @@ import { describeError } from "../utils/errorMessage";
 import { triggerHaptic } from "../utils/haptics";
 import { getTrackingReminderSettings } from "../storage/trackingReminderSettingsStorage";
 import { cancelAllTrackingReminders } from "../notifications/trackingReminders";
+import { cancelAllPaymentReminders } from "../notifications/paymentReminders";
 import { cancelAllCardKeepAliveReminders } from "../notifications/cardKeepAliveReminders";
 import type { TrackingReminderSettings } from "../utils/trackingReminderPlanner";
 import {
@@ -569,6 +570,7 @@ const ProfileScreen: React.FC = () => {
     // for keep-alive nudges: the debts they were planned from are gone.
     await cancelAllTrackingReminders();
     await cancelAllCardKeepAliveReminders();
+    await cancelAllPaymentReminders();
     setReminderSettings(null);
     await deleteAccount();
     // The fresh account starts with onboardingComplete=false, so the gate

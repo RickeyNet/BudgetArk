@@ -47,7 +47,7 @@ export const modalsEngage: Localized<typeof en> = {
   reminders: {
     title: "Erinnerungen",
     intro:
-      "Sanfte Anstöße, die dein Budget ehrlich halten - ein Check-in, wenn du länger nichts erfasst hast, und eine Erinnerung zum Monatsstart, um vorauszuplanen.",
+      "Sanfte Anstöße, die dein Budget ehrlich halten - ein Check-in, wenn du länger nichts erfasst hast, eine Erinnerung zum Monatsstart, um vorauszuplanen, und auf Wunsch ein Hinweis, bevor eine Rechnung oder Zahlung fällig wird.",
     enable: {
       label: "Erinnerungen aktivieren",
       on: "Auf diesem Gerät anhand deiner eigenen Aktivität geplant",
@@ -63,6 +63,8 @@ export const modalsEngage: Localized<typeof en> = {
       remindAbout: "ERINNERE MICH AN",
       afterQuietFor: "WENN NICHTS ERFASST SEIT",
       timeOfDay: "TAGESZEIT",
+      payments: "FÄLLIGE ZAHLUNGEN",
+      paymentLead: "ERINNERE MICH",
     },
     checkIns: {
       label: "Ausgaben erfassen",
@@ -84,8 +86,29 @@ export const modalsEngage: Localized<typeof en> = {
       "13": "Nachmittags",
       "19": "Abends",
     },
+    /** Payment reminders: one switch per kind, all off until chosen. */
+    billsDue: {
+      label: "Rechnungen",
+      description: "Wiederkehrende Rechnungen, die noch nicht bezahlt sind",
+    },
+    cardPayments: {
+      label: "Kreditkartenzahlungen",
+      description:
+        "Karten mit Saldo und festgelegtem Fälligkeitstag, bis du die Zahlung erfasst",
+    },
+    loanPayments: {
+      label: "Kreditraten",
+      description:
+        "Auto- und Immobilienkredite mit festgelegtem Fälligkeitstag, bis du die Zahlung erfasst",
+    },
+    /** Keyed by PaymentLeadDays. */
+    paymentLead: {
+      "0": "Am Tag selbst",
+      "1": "1 Tag vorher",
+      "3": "3 Tage vorher",
+    },
     privacy:
-      "Check-ins werden vollständig auf diesem Gerät geplant und enthalten keine Beträge oder Kontodaten. Nichts wird irgendwohin gesendet - BudgetArk hat keinen Server.",
+      "Erinnerungen werden vollständig auf diesem Gerät geplant und zeigen nie Beträge, Namen oder Kontodaten. Nichts wird irgendwohin gesendet - BudgetArk hat keinen Server.",
   },
   spotlight: {
     newIn: "NEU IN {{version}}",

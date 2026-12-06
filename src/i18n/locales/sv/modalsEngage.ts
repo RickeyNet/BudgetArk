@@ -47,7 +47,7 @@ export const modalsEngage: Localized<typeof en> = {
   reminders: {
     title: "Loggpåminnelser",
     intro:
-      "Milda knuffar som håller din budget ärlig - en avstämning när du varit tyst ett tag och en påminnelse vid ny månad om att planera framåt.",
+      "Milda knuffar som håller din budget ärlig - en avstämning när du varit tyst ett tag, en påminnelse vid ny månad om att planera framåt och, om du vill, en avisering innan en räkning eller betalning förfaller.",
     enable: {
       label: "Aktivera påminnelser",
       on: "Schemalagda på den här enheten utifrån din egen aktivitet",
@@ -63,6 +63,8 @@ export const modalsEngage: Localized<typeof en> = {
       remindAbout: "PÅMINN MIG OM",
       afterQuietFor: "EFTER ATT INTE HA LOGGAT PÅ",
       timeOfDay: "TID PÅ DAGEN",
+      payments: "BETALNINGAR SOM FÖRFALLER",
+      paymentLead: "PÅMINN MIG",
     },
     checkIns: {
       label: "Logga utgifter",
@@ -84,8 +86,29 @@ export const modalsEngage: Localized<typeof en> = {
       "13": "Eftermiddag",
       "19": "Kväll",
     },
+    /** Payment reminders: one switch per kind, all off until chosen. */
+    billsDue: {
+      label: "Räkningar",
+      description: "Återkommande räkningar som inte är betalda än",
+    },
+    cardPayments: {
+      label: "Kreditkortsbetalningar",
+      description:
+        "Kort med saldo och vald förfallodag, tills du loggar betalningen",
+    },
+    loanPayments: {
+      label: "Lånebetalningar",
+      description:
+        "Bil- och bolån med vald förfallodag, tills du loggar betalningen",
+    },
+    /** Keyed by PaymentLeadDays. */
+    paymentLead: {
+      "0": "Samma dag",
+      "1": "1 dag före",
+      "3": "3 dagar före",
+    },
     privacy:
-      "Avstämningarna schemaläggs helt på den här enheten och innehåller inga belopp eller kontouppgifter. Ingenting skickas någonstans - BudgetArk har ingen server.",
+      "Påminnelserna schemaläggs helt på den här enheten och visar aldrig belopp, namn eller kontouppgifter. Ingenting skickas någonstans - BudgetArk har ingen server.",
   },
   spotlight: {
     newIn: "NYTT I {{version}}",

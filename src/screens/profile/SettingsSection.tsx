@@ -99,14 +99,23 @@ const reminderRowSubtext = (
     settings.cadenceDays === 7
       ? t("profile.settings.reminders.afterQuietWeek")
       : t("profile.settings.reminders.afterQuietDays", { count: settings.cadenceDays });
-  const what =
+  const nudges =
     settings.checkInsEnabled && settings.monthStartEnabled
       ? t("profile.settings.reminders.checkInsAndMonthStart")
       : settings.checkInsEnabled
         ? cadence
         : settings.monthStartEnabled
           ? t("profile.settings.reminders.monthStart")
-          : t("profile.settings.reminders.nothingSelected");
+          : null;
+  const paymentsOn =
+    settings.billsDueEnabled ||
+    settings.cardPaymentsDueEnabled ||
+    settings.loanPaymentsDueEnabled;
+  const what = paymentsOn
+    ? nudges
+      ? t("profile.settings.reminders.withPayments", { what: nudges })
+      : t("profile.settings.reminders.paymentsDue")
+    : (nudges ?? t("profile.settings.reminders.nothingSelected"));
   const when =
     settings.hour === 9
       ? t("profile.settings.reminders.mornings")

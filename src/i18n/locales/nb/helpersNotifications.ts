@@ -85,4 +85,38 @@ export const helpersNotifications: Localized<typeof en> = {
       },
     },
   },
+  /**
+   * Payment reminders (paymentReminderPlanner). Generic by design: never a
+   * payee, card or loan name, an amount or a count (security rule 11).
+   * Titles are keyed by kind, then by PaymentLeadDays.
+   */
+  payments: {
+    channel: {
+      name: "Betalingspåminnelser",
+      description: "Et varsel før en regning eller gjeldsbetaling forfaller",
+    },
+    titles: {
+      bill: {
+        "0": "En regning forfaller i dag",
+        "1": "En regning forfaller i morgen",
+        "3": "En regning forfaller om 3 dager",
+      },
+      card: {
+        "0": "En kortbetaling forfaller i dag",
+        "1": "En kortbetaling forfaller i morgen",
+        "3": "En kortbetaling forfaller om 3 dager",
+      },
+      loan: {
+        "0": "En lånebetaling forfaller i dag",
+        "1": "En lånebetaling forfaller i morgen",
+        "3": "En lånebetaling forfaller om 3 dager",
+      },
+      mixed: {
+        "0": "Du har betalinger som forfaller i dag",
+        "1": "Du har betalinger som forfaller i morgen",
+        "3": "Du har betalinger som forfaller om 3 dager",
+      },
+    },
+    body: "Åpne BudgetArk for å se hva som forfaller.",
+  },
 };

@@ -86,6 +86,7 @@ Tests live next to the code under `__tests__/` folders: `src/utils/`,
 | `cardKeepAlive.test.ts` / `cardKeepAlivePlanner.test.ts` | `cardKeepAlive.ts` / `cardKeepAlivePlanner.ts` | Card inactivity deadlines, banner state, reminder planning |
 | `entryPeople.test.ts` | `entryPeople.ts` | Multi-person assignment: `personId`/`personIds` reconciliation, write normalization, even shares |
 | `trackingReminderPlanner.test.ts` | `trackingReminderPlanner.ts` | Check-in reminder scheduling plan |
+| `paymentReminderPlanner.test.ts` | `paymentReminderPlanner.ts` | Opt-in bill / card / loan payment reminders: what is included, lead time, one per day, generic copy only |
 | `achievements.test.ts` | `achievements.ts` | Achievement evaluator: unlock-once, revoke rules, first-run gating |
 
 ### Currency, money input & formatting
@@ -202,7 +203,7 @@ faithful `updateItem` read-modify-write) and run the real store logic.
 | `releaseNotes.test.ts` | `data/releaseNotes.ts` | Versions valid, strictly descending, unique; `RELEASE_NOTES[0]` matches `app.json` |
 | `achievementDefs.test.ts` / `featureSpotlights.test.ts` / `coachmarkContent.test.ts` / `connectionGuides.test.ts` / `lessonIndex.test.ts` | `src/data/*` | Badge rules, spotlight gating, coachmark/guide content integrity, lesson topic index |
 | `useSliderValueEditor.test.ts` | `hooks/useSliderValueEditor.ts` | Tap-to-type slider helpers: text sanitizing per field type, commit rounding/snapping, below-min rejection |
-| `trackingReminders.test.ts` / `cardKeepAliveReminders.test.ts` | `notifications/*` | Rule 11: scheduled notification content is a fixed string that never carries amounts, balances, or account/card names |
+| `trackingReminders.test.ts` / `cardKeepAliveReminders.test.ts` / `paymentReminders.test.ts` | `notifications/*` | Rule 11: scheduled notification content is a fixed string that never carries amounts, balances, or account/card names |
 | `attachmentStore.test.ts` / `attachmentSweep.test.ts` | `services/attachments/*` | Encrypted receipt files, half-pair cleanup, orphan sweep |
 | `autoBackupPlan.test.ts` / `autoBackupStore.test.ts` | `services/autoBackup/*` | Weekly backup decision rules; encrypted writes, prune-after-write, fail-closed reads |
 

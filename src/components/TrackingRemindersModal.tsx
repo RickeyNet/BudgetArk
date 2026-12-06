@@ -5,7 +5,9 @@
  * Opt-in check-in notifications that nudge the user to keep logging their
  * spending. Nudges are anchored to the last logged entry, so an active
  * tracker never hears from them - only someone who has gone quiet for the
- * chosen cadence. Everything is planned and scheduled on-device - no push
+ * chosen cadence. The same sheet holds the opt-in payment reminders (bills,
+ * credit card minimums, loan payments), each behind its own switch and off
+ * until chosen. Everything is planned and scheduled on-device - no push
  * token, no server, nothing leaves the phone.
  *
  * Mount only while open (like TipJarModal):
@@ -17,10 +19,12 @@ import {
   Alert,
   Linking,
   Modal,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -29,6 +33,7 @@ import type { ThemeColors } from "../theme/themes";
 import { triggerHaptic } from "../utils/haptics";
 import {
   DEFAULT_TRACKING_REMINDER_SETTINGS,
+  type PaymentLeadDays,
   type ReminderCadenceDays,
   type ReminderHour,
   type TrackingReminderSettings,
@@ -41,6 +46,7 @@ import {
   ensureTrackingReminderPermissions,
   rescheduleTrackingReminders,
 } from "../notifications/trackingReminders";
+import { reschedulePaymentReminders } from "../notifications/paymentReminders";
 
 interface TrackingRemindersModalProps {
   onClose: () => void;
@@ -49,6 +55,15 @@ interface TrackingRemindersModalProps {
 /** Labels live at `modals.engage.reminders.cadence.<days>` / `.hour.<hour>`. */
 const CADENCE_OPTIONS: ReminderCadenceDays[] = [1, 3, 7];
 const HOUR_OPTIONS: ReminderHour[] = [9, 13, 19];
+/** Labels live at `modals.engage.reminders.paymentLead.<days>`. */
+const PAYMENT_LEAD_OPTIONS: PaymentLeadDays[] = [0, 1, 3];
+
+/** The three payment-reminder switches, in display order. */
+const PAYMENT_TOGGLES = [
+  { key: "billsDueEnabled", copy: "billsDue" },
+  { key: "cardPaymentsDueEnabled", copy: "cardPayments" },
+  { key: "loanPaymentsDueEnabled", copy: "loanPayments" },
+] as const;
 
 const TrackingRemindersModal: React.FC<TrackingRemindersModalProps> = ({
   onClose,
@@ -56,6 +71,7 @@ const TrackingRemindersModal: React.FC<TrackingRemindersModalProps> = ({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const styles = useMemo(
     () => makeStyles(colors, insets.bottom),
     [colors, insets.bottom]
@@ -86,6 +102,7 @@ const TrackingRemindersModal: React.FC<TrackingRemindersModalProps> = ({
       return;
     }
     void rescheduleTrackingReminders();
+    void reschedulePaymentReminders();
   }, []);
 
   const handleToggleEnabled = useCallback(async () => {
@@ -123,6 +140,9 @@ const TrackingRemindersModal: React.FC<TrackingRemindersModalProps> = ({
   );
 
   const enabled = settings?.enabled === true;
+  const anyPaymentOn =
+    settings !== null &&
+    PAYMENT_TOGGLES.some((toggle) => settings[toggle.key]);
 
   return (
     <Modal visible animationType="slide" transparent onRequestClose={onClose}>
@@ -140,6 +160,14 @@ const TrackingRemindersModal: React.FC<TrackingRemindersModalProps> = ({
               {t("modals.engage.reminders.intro")}
             </Text>
 
+            {/* The option list outgrows a small phone once the payment
+                switches are showing, so it scrolls inside the sheet while
+                the title and Done button stay put. */}
+            <ScrollView
+              style={{ maxHeight: windowHeight * 0.58 }}
+              contentContainerStyle={styles.options}
+              showsVerticalScrollIndicator={false}
+            >
             <TouchableOpacity
               style={styles.row}
               onPress={handleToggleEnabled}
@@ -262,8 +290,69 @@ const TrackingRemindersModal: React.FC<TrackingRemindersModalProps> = ({
                     );
                   })}
                 </View>
+
+                <Text style={styles.sectionLabel}>
+                  {t("modals.engage.reminders.sections.payments")}
+                </Text>
+                {PAYMENT_TOGGLES.map((toggle) => (
+                  <TouchableOpacity
+                    key={toggle.key}
+                    style={styles.row}
+                    onPress={() =>
+                      updateSetting({ [toggle.key]: !settings[toggle.key] })
+                    }
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rowLabel}>
+                        {t(`modals.engage.reminders.${toggle.copy}.label`)}
+                      </Text>
+                      <Text style={styles.rowSubtext}>
+                        {t(`modals.engage.reminders.${toggle.copy}.description`)}
+                      </Text>
+                    </View>
+                    <Text style={styles.rowValue}>
+                      {settings[toggle.key] ? t("common.on") : t("common.off")}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+
+                {anyPaymentOn ? (
+                  <>
+                    <Text style={styles.sectionLabel}>
+                      {t("modals.engage.reminders.sections.paymentLead")}
+                    </Text>
+                    <View style={styles.chipRow}>
+                      {PAYMENT_LEAD_OPTIONS.map((paymentLeadDays) => {
+                        const selected =
+                          settings.paymentLeadDays === paymentLeadDays;
+                        return (
+                          <TouchableOpacity
+                            key={paymentLeadDays}
+                            style={[
+                              styles.chip,
+                              selected && styles.chipSelected,
+                            ]}
+                            onPress={() => updateSetting({ paymentLeadDays })}
+                          >
+                            <Text
+                              style={[
+                                styles.chipText,
+                                selected && styles.chipTextSelected,
+                              ]}
+                            >
+                              {t(
+                                `modals.engage.reminders.paymentLead.${paymentLeadDays}`
+                              )}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </>
+                ) : null}
               </>
             ) : null}
+            </ScrollView>
 
             <Text style={styles.privacyText}>
               {t("modals.engage.reminders.privacy")}
@@ -306,6 +395,9 @@ const makeStyles = (colors: ThemeColors, bottomInset: number) =>
       fontSize: 14,
       color: colors.textDim,
       lineHeight: 20,
+    },
+    options: {
+      gap: 14,
     },
     sectionLabel: {
       fontSize: 11,

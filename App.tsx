@@ -34,6 +34,7 @@ import AppLockGate from "./src/components/AppLockGate";
 import DebtDueReminderHost from "./src/components/DebtDueReminderHost";
 import TrackingReminderHost from "./src/components/TrackingReminderHost";
 import CardKeepAliveReminderHost from "./src/components/CardKeepAliveReminderHost";
+import PaymentReminderHost from "./src/components/PaymentReminderHost";
 import QuickAddLinkHost from "./src/components/QuickAddLinkHost";
 import SynthwaveGrid from "./src/components/SynthwaveGrid";
 import { LanguageProvider } from "./src/i18n/LanguageProvider";
@@ -695,6 +696,11 @@ const AppContent: React.FC = () => {
       {/* Keeps card keep-alive "use it or lose it" nudges in sync with the
           debts' keep-alive state, and routes taps to the DebtTracker tab. */}
       <CardKeepAliveReminderHost navigationRef={navigationRef} />
+
+      {/* Keeps the opt-in "a bill / card payment is due" reminders in sync
+          with bills, debts and logged payments, and routes taps to the
+          Budget or DebtTracker tab. */}
+      <PaymentReminderHost navigationRef={navigationRef} />
 
       {/* Routes the home-screen Quick Entry widget's deep links
           (budgetark://quick-add) to the Budget tab's Add Entry modal. */}

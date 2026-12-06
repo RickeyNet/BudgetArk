@@ -83,4 +83,38 @@ export const helpersNotifications: LocalizedPlural<typeof en> = {
       },
     },
   },
+  /**
+   * Payment reminders (paymentReminderPlanner). Generic by design: never a
+   * payee, card or loan name, an amount or a count (security rule 11).
+   * Titles are keyed by kind, then by PaymentLeadDays.
+   */
+  payments: {
+    channel: {
+      name: "Напоминания о платежах",
+      description: "Напоминание перед сроком счёта или платежа по долгу",
+    },
+    titles: {
+      bill: {
+        "0": "Сегодня срок оплаты счёта",
+        "1": "Завтра срок оплаты счёта",
+        "3": "Через 3 дня срок оплаты счёта",
+      },
+      card: {
+        "0": "Сегодня срок платежа по карте",
+        "1": "Завтра срок платежа по карте",
+        "3": "Через 3 дня срок платежа по карте",
+      },
+      loan: {
+        "0": "Сегодня срок платежа по кредиту",
+        "1": "Завтра срок платежа по кредиту",
+        "3": "Через 3 дня срок платежа по кредиту",
+      },
+      mixed: {
+        "0": "Сегодня срок платежей",
+        "1": "Завтра срок платежей",
+        "3": "Через 3 дня срок платежей",
+      },
+    },
+    body: "Открой BudgetArk, чтобы посмотреть, что нужно оплатить.",
+  },
 };

@@ -21,6 +21,12 @@ export type ReminderCadenceDays = 1 | 3 | 7;
 /** Local hour the reminder fires at: morning, afternoon, or evening. */
 export type ReminderHour = 9 | 13 | 19;
 
+/**
+ * How many days before a due date a payment reminder fires: on the day, the
+ * day before, or three days ahead (see utils/paymentReminderPlanner).
+ */
+export type PaymentLeadDays = 0 | 1 | 3;
+
 export interface TrackingReminderSettings {
   /** Master switch. Off by default - reminders are strictly opt-in. */
   enabled: boolean;
@@ -35,6 +41,18 @@ export interface TrackingReminderSettings {
   monthStartEnabled: boolean;
   /** Local hour of day (see ReminderHour) all reminders fire at. */
   hour: ReminderHour;
+  /**
+   * Payment reminders (utils/paymentReminderPlanner), one switch per kind.
+   * All off by default, also for someone who already had check-ins on: a
+   * new kind of notification never starts on its own after an update.
+   */
+  billsDueEnabled: boolean;
+  /** Credit card minimums (`debtClass === "personal_credit"`). */
+  cardPaymentsDueEnabled: boolean;
+  /** Car and home loan payments (every other debt class). */
+  loanPaymentsDueEnabled: boolean;
+  /** Days before the due date a payment reminder fires. */
+  paymentLeadDays: PaymentLeadDays;
 }
 
 export const DEFAULT_TRACKING_REMINDER_SETTINGS: TrackingReminderSettings = {
@@ -43,6 +61,10 @@ export const DEFAULT_TRACKING_REMINDER_SETTINGS: TrackingReminderSettings = {
   cadenceDays: 3,
   monthStartEnabled: true,
   hour: 19,
+  billsDueEnabled: false,
+  cardPaymentsDueEnabled: false,
+  loanPaymentsDueEnabled: false,
+  paymentLeadDays: 1,
 };
 
 /**

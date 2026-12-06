@@ -198,8 +198,11 @@ EAS build by the user - say so explicitly instead of claiming a UI flow works.
 ### What appears on screen / OS surfaces
 
 11. **No financial details on the lock screen.** Notifications may never
-    contain amounts, account names, or balances. Notifications are engagement
-    nudges only - bill-due alerts were explicitly rejected (banks do those).
+    contain amounts, account names, payee names, or balances. Payment
+    reminders (bills, card and loan payments) exist as an opt-in, with
+    fixed generic copy only ("A bill is due tomorrow") - the details stay
+    inside the app. Every notification type is off until the user turns
+    it on.
 12. **Respect privacy mode.** FlagSecure (Android) / ScreenGuard (iOS) block
     screenshots when enabled; new surfaces showing financial data must not
     bypass or disable it.

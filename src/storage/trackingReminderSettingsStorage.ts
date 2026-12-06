@@ -1,6 +1,7 @@
 import * as EncryptedStorage from "./encryptedStorage";
 import {
   DEFAULT_TRACKING_REMINDER_SETTINGS,
+  type PaymentLeadDays,
   type ReminderCadenceDays,
   type ReminderHour,
   type TrackingReminderSettings,
@@ -12,6 +13,7 @@ const OFFER_KEY = "@budgetark_tracking_reminder_offer" as const;
 
 const VALID_CADENCES: readonly ReminderCadenceDays[] = [1, 3, 7];
 const VALID_HOURS: readonly ReminderHour[] = [9, 13, 19];
+const VALID_PAYMENT_LEADS: readonly PaymentLeadDays[] = [0, 1, 3];
 
 const sanitize = (raw: unknown): TrackingReminderSettings => {
   if (typeof raw !== "object" || raw === null) {
@@ -28,6 +30,16 @@ const sanitize = (raw: unknown): TrackingReminderSettings => {
     hour: VALID_HOURS.includes(obj.hour as ReminderHour)
       ? (obj.hour as ReminderHour)
       : DEFAULT_TRACKING_REMINDER_SETTINGS.hour,
+    // Strictly opt-in: a record saved before payment reminders existed has
+    // none of these fields and must read as "off".
+    billsDueEnabled: obj.billsDueEnabled === true,
+    cardPaymentsDueEnabled: obj.cardPaymentsDueEnabled === true,
+    loanPaymentsDueEnabled: obj.loanPaymentsDueEnabled === true,
+    paymentLeadDays: VALID_PAYMENT_LEADS.includes(
+      obj.paymentLeadDays as PaymentLeadDays
+    )
+      ? (obj.paymentLeadDays as PaymentLeadDays)
+      : DEFAULT_TRACKING_REMINDER_SETTINGS.paymentLeadDays,
   };
 };
 
