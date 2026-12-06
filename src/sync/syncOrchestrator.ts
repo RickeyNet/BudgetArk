@@ -10,7 +10,20 @@
  */
 
 import { getOrCreateUser } from "../storage/userStorage";
-import { getPairingState, getSyncMetadata, updateSyncMetadata } from "./pairingStorage";
+import {
+  getPairingState,
+  getPeerSyncGroups,
+  getSyncMetadata,
+  getSyncPreferences,
+  resetSyncWatermark,
+  savePeerSyncGroups,
+  updateSyncMetadata,
+} from "./pairingStorage";
+import {
+  enabledSyncGroups,
+  filterDiffByGroups,
+  syncGroupsGained,
+} from "./syncPreferences";
 import * as Discovery from "./discoveryService";
 import * as Transport from "./transportService";
 import {
@@ -101,7 +114,16 @@ const syncAsServer = (onStatus: SyncStatusCallback): ServerSyncHandle => {
             const received = await applyIncomingDiff(partnerDiff);
 
             // Compute and send our diff
-            const ourDiff = await computeOutgoingDiff(syncMeta.lastSyncTimestamp);
+            // The partner just switched a group back on: everything
+            // changed here while it was off predates our watermark, so
+            // send in full this once (last-write-wins keeps it harmless).
+            const peerGained = syncGroupsGained(
+              await getPeerSyncGroups(),
+              partnerDiff.syncGroups
+            );
+            const ourDiff = await computeOutgoingDiff(
+              peerGained ? null : syncMeta.lastSyncTimestamp
+            );
             connection.send("SYNC_RESPONSE", ourDiff);
 
             // Wait for ACK
@@ -114,6 +136,7 @@ const syncAsServer = (onStatus: SyncStatusCallback): ServerSyncHandle => {
                 // stay newer than lastSyncTimestamp so the next diff re-sends
                 // them (see computeOutgoingDiff).
                 await updateSyncMetadata(ourDiff.syncTimestamp);
+                await savePeerSyncGroups(partnerDiff.syncGroups);
                 const now = new Date().toISOString();
                 // Full-history backlog (net worth, categories) has been
                 // delivered - future diffs can go back to incremental. The
@@ -131,7 +154,7 @@ const syncAsServer = (onStatus: SyncStatusCallback): ServerSyncHandle => {
                   recordsSent: countDiffEntries(ourDiff),
                   recordsReceived: received,
                   timestamp: now,
-                  receivedCounts: summarizeIncomingDiff(partnerDiff),
+                  receivedCounts: summarizeIncomingDiff(await acceptedPart(partnerDiff)),
                 });
               }
             });
@@ -208,6 +231,15 @@ const syncAsClient = async (
           // Same early-watermark rule as the server path (see
           // computeOutgoingDiff): mid-sync edits must outlive the stamp.
           await updateSyncMetadata(ourDiff.syncTimestamp);
+          // As the client our diff went out before the partner's groups
+          // were known. If the partner just switched a group back on, the
+          // watermark is cleared again so the NEXT sync sends in full.
+          if (
+            syncGroupsGained(await getPeerSyncGroups(), partnerDiff.syncGroups)
+          ) {
+            await resetSyncWatermark();
+          }
+          await savePeerSyncGroups(partnerDiff.syncGroups);
           const now = new Date().toISOString();
           // Same backlog stamp as the server path.
           await markBackfillSyncDone(peerSupportsDismissals(partnerDiff));
@@ -221,7 +253,7 @@ const syncAsClient = async (
             recordsSent: countDiffEntries(ourDiff),
             recordsReceived: received,
             timestamp: now,
-            receivedCounts: summarizeIncomingDiff(partnerDiff),
+            receivedCounts: summarizeIncomingDiff(await acceptedPart(partnerDiff)),
           });
         }
       } catch (err) {
@@ -310,6 +342,14 @@ export const syncNow = async (
 };
 
 /** Count total diff entries for reporting */
+/**
+ * The partner's diff as this phone took it: groups the user switched
+ * off were dropped before the merge, so the activity log must not count
+ * them as received.
+ */
+const acceptedPart = async (diff: SyncDiff): Promise<SyncDiff> =>
+  filterDiffByGroups(diff, enabledSyncGroups(await getSyncPreferences()));
+
 const countDiffEntries = (diff: SyncDiff): number => {
   return (
     diff.debts.length +
@@ -328,6 +368,7 @@ const countDiffEntries = (diff: SyncDiff): number => {
     Object.keys(diff.monthStartBalances ?? {}).length +
     (diff.netWorthSnapshots?.length ?? 0) +
     (diff.debtMilestonePlan ? 1 : 0) +
-    (diff.payoffStrategy ? 1 : 0)
+    (diff.payoffStrategy ? 1 : 0) +
+    (diff.cardInsights?.length ?? 0)
   );
 };

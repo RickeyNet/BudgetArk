@@ -1195,3 +1195,84 @@ describe("dismissed bank transactions sync", () => {
     expect(mockState.ledger).toEqual({ [KEY_A]: dismissed(NEW) });
   });
 });
+
+describe("what is synced (sync preferences) and card insights", () => {
+  const PREFS_KEY = "@budgetark_sync_preferences";
+  const CARDS_KEY = "@budgetark_card_benefits";
+  const interestPart = {
+    debtId: "d1",
+    part: "interest",
+    updatedAt: NEW,
+    state: {
+      cards: [],
+      usage: [],
+      interest: [{ id: "i1", debtId: "d1", date: "2026-11-15", amount: 20, source: "manual" }],
+    },
+  };
+  const storedCards = () => JSON.parse(mockState.encStore.get(CARDS_KEY) ?? "{}");
+
+  it("says which groups it syncs and sends nothing from a group that is off", async () => {
+    mockState.debts = [debt({ id: "d1" })];
+    mockState.budgetEntries = [budgetEntry()];
+    mockState.encStore.set(PREFS_KEY, JSON.stringify({ budget: false }));
+    const diff = await computeOutgoingDiff(null);
+    expect(diff.syncGroups).toEqual(["debts", "savings", "netWorth", "cardInsights"]);
+    expect(diff.debts).toHaveLength(1);
+    expect(diff.budgetEntries).toEqual([]);
+    // Kept as an empty map: its presence is the capability signal.
+    expect(diff.dismissedTransactions).toEqual({});
+  });
+
+  it("sends card insights per card without the bank-account pointer", async () => {
+    mockState.encStore.set(
+      CARDS_KEY,
+      JSON.stringify({
+        cards: [
+          {
+            id: "debt:d1",
+            productId: "amex-gold",
+            debtId: "d1",
+            accountKey: "conn-1:acct-9",
+            label: "Gold 1234",
+            source: "manual",
+            trackedSince: "2026-01-01",
+            createdAt: OLD,
+            updatedAt: OLD,
+          },
+        ],
+        usage: [],
+        touched: { "card|d1": NEW },
+      })
+    );
+    const diff = await computeOutgoingDiff(MID);
+    expect(diff.cardInsights).toMatchObject([{ debtId: "d1", part: "card", updatedAt: NEW }]);
+    expect(JSON.stringify(diff)).not.toMatch(/accountKey|conn-1|acct-9|1234/);
+
+    mockState.encStore.set(PREFS_KEY, JSON.stringify({ cardInsights: false }));
+    expect((await computeOutgoingDiff(MID)).cardInsights).toBeUndefined();
+  });
+
+  it("merges received card insights, keeping the partner's stamp", async () => {
+    const changed = await applyIncomingDiff(emptyDiff({ cardInsights: [interestPart] as never }));
+    expect(changed).toBe(1);
+    expect(storedCards().interest).toHaveLength(1);
+    expect(storedCards().touched).toEqual({ "interest|d1": NEW });
+  });
+
+  it("does not take in a group that is switched off", async () => {
+    mockState.encStore.set(PREFS_KEY, JSON.stringify({ cardInsights: false }));
+    const changed = await applyIncomingDiff(emptyDiff({ cardInsights: [interestPart] as never }));
+    expect(changed).toBe(0);
+    expect(mockState.encStore.has(CARDS_KEY)).toBe(false);
+  });
+
+  it("rejects a diff with malformed card insights or groups before writing anything", async () => {
+    await expect(
+      applyIncomingDiff(emptyDiff({ cardInsights: [{ ...interestPart, part: "secrets" }] as never }))
+    ).rejects.toThrow(/card insights/);
+    await expect(
+      applyIncomingDiff(emptyDiff({ syncGroups: "all" as never }))
+    ).rejects.toThrow(/sync groups/);
+    expect(mockState.encStore.has(CARDS_KEY)).toBe(false);
+  });
+});

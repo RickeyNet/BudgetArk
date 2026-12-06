@@ -4,11 +4,12 @@
  *
  * Card insights state: which cards are tracked, the credits seen (or
  * hand-marked) on each, hand-described cards, perk values and interest.
- * PER-DEVICE and never partner-synced: a tracked card points at a bank
- * connection's account id, which means nothing on a partner's phone.
- * It IS included in backups (see utils/cardInsightsBackup.ts), with the
- * connection pointers stripped, because typed interest, perk values and
- * hand-described cards cannot be rebuilt from a bank sync.
+ * One blob per device: a tracked card points at a bank connection's
+ * account id, which means nothing on another phone. Two things leave
+ * with those pointers stripped: backups (utils/cardInsightsBackup.ts)
+ * and, when the user has Card insights ticked under "What syncs",
+ * partner sync (utils/cardInsightsSync.ts), which shares it per
+ * Debts-tab card. Local writes are stamped here for that sync.
  *
  * Reads go through parseCardBenefitsState, which drops anything
  * malformed (fail closed) before it can reach the summary maths.
@@ -20,6 +21,11 @@ import {
   type CardBenefitsState,
 } from "../utils/cardBenefits";
 import { parseCardBenefitsState } from "../utils/cardInsightsBackup";
+import {
+  applySyncedCardInsights,
+  stampCardInsightsTouched,
+  type SyncedCardInsights,
+} from "../utils/cardInsightsSync";
 
 const STORAGE_KEY = "@budgetark_card_benefits" as const;
 
@@ -47,9 +53,29 @@ export const updateCardBenefitsState = async (
   update: (state: CardBenefitsState) => CardBenefitsState
 ): Promise<CardBenefitsState> => {
   const current = await getCardBenefitsState();
-  const next = update(current);
-  if (next !== current) await saveCardBenefitsState(next);
+  const updated = update(current);
+  if (updated === current) return current;
+  // Every local edit lands here, so this is the one place parts are
+  // stamped for partner sync - no edit path has to remember to.
+  const next = stampCardInsightsTouched(current, updated, new Date().toISOString());
+  await saveCardBenefitsState(next);
   return next;
+};
+
+/**
+ * Merge card insights a partner sent. Deliberately NOT through
+ * updateCardBenefitsState: a received part keeps the partner's stamp,
+ * and restamping it "now" would bounce it back on every sync. Returns
+ * how many parts were applied.
+ */
+export const applyCardInsightsFromSync = async (
+  parts: readonly SyncedCardInsights[]
+): Promise<number> => {
+  if (parts.length === 0) return 0;
+  const current = await getCardBenefitsState();
+  const { state, applied } = applySyncedCardInsights(current, parts);
+  if (applied > 0) await saveCardBenefitsState(state);
+  return applied;
 };
 
 export const clearCardBenefitsState = async (): Promise<void> => {

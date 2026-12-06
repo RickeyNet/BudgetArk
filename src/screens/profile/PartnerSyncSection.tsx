@@ -31,6 +31,16 @@ import { useProfileStyles } from "./profileStyles";
 import { formatDateTime } from "./formatDateTime";
 import { getSyncActivityLog } from "../../storage/syncActivityStorage";
 import { describeSyncActivity, type SyncActivityRecord } from "../../sync/syncActivity";
+import {
+  getSyncPreferences,
+  saveSyncPreferences,
+} from "../../sync/pairingStorage";
+import {
+  DEFAULT_SYNC_PREFERENCES,
+  SYNC_GROUPS,
+  type SyncGroup,
+  type SyncPreferences,
+} from "../../sync/syncPreferences";
 
 /** Recent syncs shown under Sync Now - enough to answer "what changed lately". */
 const ACTIVITY_ROWS = 5;
@@ -70,6 +80,42 @@ const PartnerSyncSection: React.FC<PartnerSyncSectionProps> = ({
   const [showOptions, setShowOptions] = useState(false);
   const [showUnpairConfirm, setShowUnpairConfirm] = useState(false);
   const [activity, setActivity] = useState<SyncActivityRecord[]>([]);
+  // "What syncs": loaded each time the options sheet opens, saved on tap.
+  const [syncPrefs, setSyncPrefs] = useState<SyncPreferences>(
+    DEFAULT_SYNC_PREFERENCES
+  );
+  const [prefsError, setPrefsError] = useState(false);
+
+  useEffect(() => {
+    if (!showOptions) return;
+    let cancelled = false;
+    getSyncPreferences()
+      .then((prefs) => {
+        if (!cancelled) setSyncPrefs(prefs);
+      })
+      .catch(() => {
+        // Keeps showing the last known choices; a tap re-reads on save.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showOptions]);
+
+  const toggleSyncGroup = useCallback(
+    (group: SyncGroup) => {
+      const previous = syncPrefs;
+      const next = { ...syncPrefs, [group]: !syncPrefs[group] };
+      setSyncPrefs(next);
+      setPrefsError(false);
+      void triggerHaptic("selection");
+      saveSyncPreferences(next).catch(() => {
+        // Not saved, so the box goes back: it must show what is in effect.
+        setSyncPrefs(previous);
+        setPrefsError(true);
+      });
+    },
+    [syncPrefs],
+  );
 
   // Device-local log of what recent syncs delivered (counts only). Re-read
   // whenever a sync completes - the screen bumps lastSyncTime after logging.
@@ -323,6 +369,82 @@ const PartnerSyncSection: React.FC<PartnerSyncSectionProps> = ({
         {pairing ? (
           <Text style={sheet.subtitle}>{pairing.partnerName}</Text>
         ) : null}
+
+        {/* ── What syncs: inline in this sheet, never a second Modal ── */}
+        <Text
+          style={[styles.settingsSectionTitle, { color: colors.textMuted }]}
+        >
+          {t("profile.connections.partnerSync.whatSyncs")}
+        </Text>
+        <View
+          style={[
+            styles.groupedCard,
+            { backgroundColor: colors.card, borderColor: colors.cardBorder },
+          ]}
+        >
+          {SYNC_GROUPS.map((group, index) => {
+            // Card insights hangs off Debts-tab cards.
+            const blocked = group === "cardInsights" && !syncPrefs.debts;
+            const checked = syncPrefs[group] && !blocked;
+            return (
+              <React.Fragment key={group}>
+                {index > 0 ? (
+                  <View
+                    style={[
+                      styles.groupedDivider,
+                      { backgroundColor: colors.cardBorder },
+                    ]}
+                  />
+                ) : null}
+                <TouchableOpacity
+                  style={[styles.groupedRow, blocked && { opacity: 0.5 }]}
+                  onPress={() => toggleSyncGroup(group)}
+                  disabled={blocked}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked, disabled: blocked }}
+                  accessibilityLabel={t(
+                    `profile.connections.partnerSync.groups.${group}`
+                  )}
+                >
+                  <View style={styles.rowTextWrap}>
+                    <Text style={[styles.settingsRowText, { color: colors.text }]}>
+                      {t(`profile.connections.partnerSync.groups.${group}`)}
+                    </Text>
+                    <Text
+                      style={[styles.settingsRowSubtext, { color: colors.textDim }]}
+                    >
+                      {blocked
+                        ? t("profile.connections.partnerSync.cardInsightsNeedsDebts")
+                        : t(`profile.connections.partnerSync.groups.${group}Sub`)}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[
+                      styles.settingsRowArrow,
+                      { color: checked ? colors.accent : colors.textMuted },
+                    ]}
+                  >
+                    {checked ? "☑" : "☐"}
+                  </Text>
+                </TouchableOpacity>
+              </React.Fragment>
+            );
+          })}
+        </View>
+        <Text
+          style={[
+            styles.settingsRowSubtext,
+            {
+              color: prefsError ? colors.danger : colors.textDim,
+              marginTop: 8,
+              marginBottom: 16,
+            },
+          ]}
+        >
+          {prefsError
+            ? t("profile.connections.partnerSync.saveFailed")
+            : t("profile.connections.partnerSync.whatSyncsHint")}
+        </Text>
         <View
           style={[
             styles.groupedCard,

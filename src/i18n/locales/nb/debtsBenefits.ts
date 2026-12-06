@@ -46,7 +46,7 @@ export const debtsBenefits: Localized<typeof en> = {
     renewalHint: "Hvilken måned bokføres årsavgiften din?",
     remove: "Slutt å følge dette kortet",
     removeTitle: "Slutte å følge {{card}}?",
-    removeBody: "Historikken for fordelene på denne enheten slettes.",
+    removeBody: "Historikken for fordelene slettes. Hvis Kortinnsikt synkroniseres med partneren din, slettes den også på partnerens telefon.",
     removeConfirm: "Slutt å følge",
   },
   benefit: {

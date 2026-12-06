@@ -70,6 +70,10 @@ export const helpersMisc: LocalizedPlural<typeof en> = {
       netWorthSnapshots_few: "{{count}} знімки чистих активів",
       netWorthSnapshots_many: "{{count}} знімків чистих активів",
       netWorthSnapshots_other: "{{count}} знімка чистих активів",
+      cardInsights_one: "{{count}} оновлення аналітики карток",
+      cardInsights_few: "{{count}} оновлення аналітики карток",
+      cardInsights_many: "{{count}} оновлень аналітики карток",
+      cardInsights_other: "{{count}} оновлення аналітики карток",
     },
   },
   validation: {

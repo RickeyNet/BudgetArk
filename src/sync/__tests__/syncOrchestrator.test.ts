@@ -20,6 +20,10 @@ jest.mock("../pairingStorage", () => ({
   getPairingState: jest.fn(),
   getSyncMetadata: jest.fn(),
   updateSyncMetadata: jest.fn(),
+  getPeerSyncGroups: jest.fn(),
+  savePeerSyncGroups: jest.fn(),
+  resetSyncWatermark: jest.fn(),
+  getSyncPreferences: jest.fn(),
 }));
 jest.mock("../discoveryService", () => ({
   publish: jest.fn(),
@@ -91,6 +95,16 @@ beforeEach(() => {
   pairingStorage.getPairingState.mockResolvedValue(PAIRING);
   pairingStorage.getSyncMetadata.mockResolvedValue({ lastSyncTimestamp: "2020-06-01", syncCount: 2 });
   pairingStorage.updateSyncMetadata.mockResolvedValue(undefined);
+  pairingStorage.getPeerSyncGroups.mockResolvedValue(undefined);
+  pairingStorage.savePeerSyncGroups.mockResolvedValue(undefined);
+  pairingStorage.resetSyncWatermark.mockResolvedValue(undefined);
+  pairingStorage.getSyncPreferences.mockResolvedValue({
+    debts: true,
+    budget: true,
+    savings: true,
+    netWorth: true,
+    cardInsights: true,
+  });
   diffEngine.computeOutgoingDiff.mockResolvedValue(OUT_DIFF);
   diffEngine.applyIncomingDiff.mockResolvedValue(5); // 5 records received
   diffEngine.markBackfillSyncDone.mockResolvedValue(undefined);
@@ -163,6 +177,38 @@ describe("client role (partner discovered first)", () => {
     expect(result.success).toBe(true);
     expect(diffEngine.markBackfillSyncDone).toHaveBeenCalledTimes(1);
     expect(diffEngine.markBackfillSyncDone).toHaveBeenCalledWith(true);
+  });
+
+  it("clears the watermark when the partner switched a group back on, so the next sync sends in full", async () => {
+    // Last time the partner synced everything except Budget.
+    pairingStorage.getPeerSyncGroups.mockResolvedValue(["debts", "savings", "netWorth"]);
+    Discovery.discoverPartner.mockResolvedValue({ host: "10.0.0.2", port: 5000 });
+    const conn = makeConn();
+    Transport.connectToHost.mockResolvedValue(conn);
+
+    const p = syncNow();
+    await flush();
+    const groups = ["debts", "budget", "savings", "netWorth"];
+    conn.emit({ type: "SYNC_RESPONSE" }, JSON.stringify({ from: "partner", syncGroups: groups }));
+    await p;
+
+    expect(pairingStorage.resetSyncWatermark).toHaveBeenCalledTimes(1);
+    expect(pairingStorage.savePeerSyncGroups).toHaveBeenCalledWith(groups);
+  });
+
+  it("leaves the watermark alone when the partner's groups did not grow", async () => {
+    Discovery.discoverPartner.mockResolvedValue({ host: "10.0.0.2", port: 5000 });
+    const conn = makeConn();
+    Transport.connectToHost.mockResolvedValue(conn);
+
+    const p = syncNow();
+    await flush();
+    // An older peer sends no groups: it syncs the original set, as before.
+    conn.emit({ type: "SYNC_RESPONSE" }, JSON.stringify({ from: "partner" }));
+    await p;
+
+    expect(pairingStorage.resetSyncWatermark).not.toHaveBeenCalled();
+    expect(pairingStorage.savePeerSyncGroups).toHaveBeenCalledWith(undefined);
   });
 
   it("times out waiting for the partner's response", async () => {
@@ -255,6 +301,24 @@ describe("server role (partner not discovered)", () => {
     // Joiner's diff lacked dismissedTransactions -> older peer -> not stamped.
     expect(diffEngine.markBackfillSyncDone).toHaveBeenCalledTimes(1);
     expect(diffEngine.markBackfillSyncDone).toHaveBeenCalledWith(false);
+  });
+
+  it("sends in full, this once, when the joiner switched a group back on", async () => {
+    pairingStorage.getPeerSyncGroups.mockResolvedValue(["debts"]);
+    Discovery.discoverPartner.mockResolvedValue(null);
+    const conn = makeConn();
+    wireServer(conn, 7000);
+
+    const p = syncNow();
+    await flush();
+    const groups = ["debts", "budget"];
+    conn.emit({ type: "SYNC_REQUEST" }, JSON.stringify({ from: "joiner", syncGroups: groups }));
+    await flush();
+    // null watermark = everything, not just what changed since last time.
+    expect(diffEngine.computeOutgoingDiff).toHaveBeenCalledWith(null);
+    conn.emit({ type: "SYNC_ACK" });
+    await p;
+    expect(pairingStorage.savePeerSyncGroups).toHaveBeenCalledWith(groups);
   });
 
   it("stamps the dismissals backfill done when the joiner's diff carries the field", async () => {

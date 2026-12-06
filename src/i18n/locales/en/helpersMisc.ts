@@ -42,6 +42,8 @@ export const helpersMisc = {
       dismissedTransactions_other: "{{count}} skipped transactions",
       netWorthSnapshots_one: "{{count}} net worth snapshot",
       netWorthSnapshots_other: "{{count}} net worth snapshots",
+      cardInsights_one: "{{count}} card insights update",
+      cardInsights_other: "{{count}} card insights updates",
     },
   },
   validation: {

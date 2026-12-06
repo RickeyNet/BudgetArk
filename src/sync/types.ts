@@ -24,6 +24,7 @@ import type {
 } from "../types";
 import type { PayoffStrategyPreference } from "../storage/debtStorage";
 import type { SyncActivityCounts } from "./syncActivity";
+import type { SyncedCardInsights } from "../utils/cardInsightsSync";
 
 /* ─── Pairing ─── */
 
@@ -204,6 +205,23 @@ export interface SyncDiff {
    * treated as legacy and superseded by any envelope-stamped local value.
    */
   payoffStrategyUpdatedAt?: string;
+  /**
+   * Card insights (card type and benefit history, interest, offers,
+   * closed cards), one part per Debts-tab card - see
+   * utils/cardInsightsSync for the split and the merge. Parts carry no
+   * bank-account pointer: connection ids stay per-device. Incremental by
+   * each part's own stamp. Optional so a diff from an older peer still
+   * applies, and an older peer simply ignores it; the feature is new, so
+   * no backfill flag is needed.
+   */
+  cardInsights?: SyncedCardInsights[];
+  /**
+   * The groups the SENDER currently syncs (sync/syncPreferences). Lets a
+   * peer notice when a group is switched back on and send it in full
+   * once. Absent from peers that predate the setting: they sync the
+   * original groups, always.
+   */
+  syncGroups?: string[];
   syncTimestamp: string;
 }
 

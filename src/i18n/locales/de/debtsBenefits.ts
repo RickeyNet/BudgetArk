@@ -46,7 +46,7 @@ export const debtsBenefits: Localized<typeof en> = {
     renewalHint: "In welchem Monat wird deine Jahresgebühr gebucht?",
     remove: "Diese Karte nicht mehr erfassen",
     removeTitle: "{{card}} nicht mehr erfassen?",
-    removeBody: "Der Verlauf ihrer Vorteile auf diesem Gerät wird gelöscht.",
+    removeBody: "Der Verlauf ihrer Vorteile wird gelöscht. Wenn Karteneinblicke mit deinem Partner synchronisiert wird, auch auf dessen Telefon.",
     removeConfirm: "Nicht mehr erfassen",
   },
   benefit: {

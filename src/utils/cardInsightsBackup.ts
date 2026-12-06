@@ -112,6 +112,7 @@ const isTrackedCard = (value: unknown): value is TrackedCard => {
     (card.previous === undefined ||
       (Array.isArray(card.previous) && card.previous.every(isPreviousProduct))) &&
     (card.ignoredCredits === undefined || isStringList(card.ignoredCredits)) &&
+    (card.ignoredUsageIds === undefined || isStringList(card.ignoredUsageIds)) &&
     (card.learnedCredits === undefined ||
       (isPlainObject(card.learnedCredits) &&
         Object.values(card.learnedCredits).every(isStringList))) &&
@@ -215,6 +216,17 @@ export const parseCardBenefitsState = (
     closedCards: Array.isArray(parsed.closedCards)
       ? parsed.closedCards.filter(isClosedCard)
       : [],
+    ...(isPlainObject(parsed.touched)
+      ? {
+          touched: Object.fromEntries(
+            Object.entries(parsed.touched).filter(
+              (entry): entry is [string, string] =>
+                typeof entry[1] === "string" &&
+                Number.isFinite(new Date(entry[1]).getTime())
+            )
+          ),
+        }
+      : {}),
   };
 };
 

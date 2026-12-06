@@ -31,6 +31,7 @@ export const SYNC_ACTIVITY_COLLECTIONS = [
   "people",
   "dismissedTransactions",
   "netWorthSnapshots",
+  "cardInsights",
 ] as const;
 
 export type SyncActivityCollection = (typeof SYNC_ACTIVITY_COLLECTIONS)[number];
@@ -96,6 +97,13 @@ export const summarizeIncomingDiff = (diff: SyncDiff): SyncActivityCounts => {
     "netWorthSnapshots",
     diff.netWorthSnapshots && diff.netWorthSnapshots.length > 0
       ? { upserts: diff.netWorthSnapshots.length, deletes: 0 }
+      : null
+  );
+  // One part per card per kind of insight (type, interest, offers...).
+  put(
+    "cardInsights",
+    diff.cardInsights && diff.cardInsights.length > 0
+      ? { upserts: diff.cardInsights.length, deletes: 0 }
       : null
   );
   return out;

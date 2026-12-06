@@ -44,7 +44,7 @@ export const debtsBenefits = {
     renewalHint: "Which month does your annual fee post?",
     remove: "Stop tracking this card",
     removeTitle: "Stop tracking {{card}}?",
-    removeBody: "Its benefit history on this device is cleared.",
+    removeBody: "Its benefit history is cleared. If Card insights syncs with your partner, it is cleared on their phone too.",
     removeConfirm: "Stop tracking",
   },
   benefit: {

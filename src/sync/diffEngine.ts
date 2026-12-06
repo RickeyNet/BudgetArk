@@ -21,6 +21,16 @@ import {
   mergeLimitHistoryFromSync,
 } from "../storage/budgetStorage";
 import {
+  applyCardInsightsFromSync,
+  getCardBenefitsState,
+} from "../storage/cardBenefitsStorage";
+import {
+  cardInsightsPartsToSend,
+  sanitizeSyncedCardInsights,
+} from "../utils/cardInsightsSync";
+import { getSyncPreferences } from "./pairingStorage";
+import { enabledSyncGroups, filterDiffByGroups } from "./syncPreferences";
+import {
   getSavingsGoalsIncludingDeleted,
   mergeSavingsGoalsFromSync,
 } from "../storage/savingsGoalStorage";
@@ -131,6 +141,9 @@ const SYNC_DISMISSALS_BACKFILL_KEY = "@budgetark_sync_backfill_dismissals_v1";
  */
 export const MAX_SYNCED_DISMISSALS = 5000;
 
+/** A real peer lists a handful of groups; more is a corrupt diff. */
+const MAX_SYNC_GROUPS = 20;
+
 const isBackfillSyncDone = async (): Promise<boolean> =>
   (await EncryptedStorage.getItem(SYNC_BACKFILL_KEY)) === "true";
 
@@ -203,6 +216,8 @@ export const computeOutgoingDiff = async (
     backfillDone,
     ingestLedger,
     dismissalsBackfillDone,
+    cardInsightsState,
+    syncPreferences,
   ] = await Promise.all([
     getDebtsIncludingDeleted(),
     getPaymentsIncludingDeleted(),
@@ -221,6 +236,8 @@ export const computeOutgoingDiff = async (
     isBackfillSyncDone(),
     getIngestLedger(),
     isDismissalsBackfillDone(),
+    getCardBenefitsState(),
+    getSyncPreferences(),
   ]);
 
   const since = lastSyncTimestamp ? new Date(lastSyncTimestamp).getTime() : 0;
@@ -270,7 +287,15 @@ export const computeOutgoingDiff = async (
     }
   }
 
-  return {
+  const syncGroups = enabledSyncGroups(syncPreferences);
+  // Card insights: parts changed since the last sync, each stamped on its
+  // own (see utils/cardInsightsSync). New feature, so no backlog flag.
+  const cardInsightsParts = cardInsightsPartsToSend(
+    cardInsightsState,
+    lastSyncTimestamp ? since : null
+  );
+
+  const diff: SyncDiff = {
     debts: filterChanged(debts),
     payments: filterChanged(payments),
     // Private entries never leave the device - live or tombstoned. Filtered
@@ -356,8 +381,13 @@ export const computeOutgoingDiff = async (
         : undefined,
     payoffStrategy: strategyEnvelope?.value,
     payoffStrategyUpdatedAt: strategyEnvelope?.updatedAt,
+    cardInsights: cardInsightsParts.length > 0 ? cardInsightsParts : undefined,
+    syncGroups,
     syncTimestamp: computedAt,
   };
+  // The user's "what is synced" choice: groups that are off are emptied
+  // here, the single place outgoing diffs are built.
+  return filterDiffByGroups(diff, syncGroups);
 };
 
 /* ─── Incoming Diff Application ─── */
@@ -579,6 +609,22 @@ const validateIncomingDiff = (diff: SyncDiff): void => {
       throw new Error("Sync rejected: invalid payoff strategy timestamp");
     }
   }
+
+  if (
+    diff.cardInsights !== undefined &&
+    sanitizeSyncedCardInsights(diff.cardInsights) === null
+  ) {
+    throw new Error("Sync rejected: malformed card insights");
+  }
+
+  if (
+    diff.syncGroups !== undefined &&
+    (!Array.isArray(diff.syncGroups) ||
+      diff.syncGroups.length > MAX_SYNC_GROUPS ||
+      diff.syncGroups.some((group) => typeof group !== "string"))
+  ) {
+    throw new Error("Sync rejected: malformed sync groups");
+  }
 };
 
 /**
@@ -588,8 +634,14 @@ const validateIncomingDiff = (diff: SyncDiff): void => {
  * Validates every record before any storage write. If validation fails,
  * the entire diff is rejected and storage is left untouched.
  */
-export const applyIncomingDiff = async (diff: SyncDiff): Promise<number> => {
-  validateIncomingDiff(diff);
+export const applyIncomingDiff = async (incoming: SyncDiff): Promise<number> => {
+  validateIncomingDiff(incoming);
+  // Groups the user switched off are dropped before anything is merged:
+  // "not synced" means not received either.
+  const diff = filterDiffByGroups(
+    incoming,
+    enabledSyncGroups(await getSyncPreferences())
+  );
 
   let changedCount = 0;
 
@@ -895,6 +947,14 @@ export const applyIncomingDiff = async (diff: SyncDiff): Promise<number> => {
       });
       changedCount++;
     }
+  }
+
+  // Card insights: per-card parts, each last-write-wins on its own stamp.
+  // Re-sanitized here (validation only checked it): the sanitized copy is
+  // what strips bank pointers and anything not belonging to its card.
+  if (diff.cardInsights && diff.cardInsights.length > 0) {
+    const parts = sanitizeSyncedCardInsights(diff.cardInsights);
+    if (parts) changedCount += await applyCardInsightsFromSync(parts);
   }
 
   // The partner's approved entries and dismissals may cover transactions

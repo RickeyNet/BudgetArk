@@ -43,6 +43,8 @@ export const helpersMisc: Localized<typeof en> = {
       dismissedTransactions_other: "{{count}} übersprungene Umsätze",
       netWorthSnapshots_one: "{{count}} Nettovermögens-Momentaufnahme",
       netWorthSnapshots_other: "{{count}} Nettovermögens-Momentaufnahmen",
+      cardInsights_one: "{{count}} Karteneinblicke-Aktualisierung",
+      cardInsights_other: "{{count}} Karteneinblicke-Aktualisierungen",
     },
   },
   validation: {

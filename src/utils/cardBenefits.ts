@@ -97,6 +97,12 @@ export interface TrackedCard {
   learnedCredits?: Record<string, string[]>;
   /** Wording the user said is NOT a benefit credit. Wins over everything. */
   ignoredCredits?: string[];
+  /**
+   * Transaction keys of credits the user took back. Partner sync unions
+   * detected credits from both phones; without this list a credit undone
+   * here would come straight back from the partner's copy.
+   */
+  ignoredUsageIds?: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -177,6 +183,12 @@ export interface CardBenefitsState {
    * cards (no verdict, fee warning or reminder for a card that is gone).
    */
   closedCards?: ClosedCard[];
+  /**
+   * When each shareable part last changed, for partner sync (see
+   * utils/cardInsightsSync). Stamped by storage on every write; never
+   * edited by hand and not part of a backup.
+   */
+  touched?: Record<string, string>;
 }
 
 export const CUSTOM_PRODUCT_PREFIX = "custom:";
@@ -1036,6 +1048,9 @@ export const markInboxCredit = (
             ignoredCredits: (candidate.ignoredCredits ?? []).filter(
               (existing) => existing !== pattern
             ),
+            ignoredUsageIds: (candidate.ignoredUsageIds ?? []).filter(
+              (existing) => existing !== input.txKey
+            ),
             confirmedBenefits: candidate.confirmedBenefits?.includes(input.benefitId)
               ? candidate.confirmedBenefits
               : [...(candidate.confirmedBenefits ?? []), input.benefitId],
@@ -1085,6 +1100,9 @@ export const unmarkInboxCredit = (
               pattern && !(candidate.ignoredCredits ?? []).includes(pattern)
                 ? [...(candidate.ignoredCredits ?? []), pattern]
                 : candidate.ignoredCredits,
+            ignoredUsageIds: (candidate.ignoredUsageIds ?? []).includes(input.txKey)
+              ? candidate.ignoredUsageIds
+              : [...(candidate.ignoredUsageIds ?? []), input.txKey],
             updatedAt: input.nowISO,
           }
         : candidate
@@ -1223,6 +1241,7 @@ export const planCardBenefitsSync = (input: {
     }
 
     if (!(flow > 0) || knownUsage.has(tx.key)) continue;
+    if (card.ignoredUsageIds?.includes(tx.key)) continue;
     const benefit = matchCreditBenefit(card, product, tx.description);
     if (!benefit) continue;
     if (!card.confirmedBenefits?.includes(benefit.id)) {
