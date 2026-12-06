@@ -157,8 +157,8 @@ export const detectCardProduct = (
     .map((name) => name.toLowerCase());
   if (lowered.length === 0) return null;
   const matches = products.filter((product) => {
-    const excluded = (product.nameExcludes ?? []).some((word) =>
-      lowered.some((name) => name.includes(word))
+    const excluded = (product.nameExcludes ?? []).some((pattern) =>
+      lowered.some((name) => patternMatches(name, pattern))
     );
     if (excluded) return false;
     return lowered.some((name) =>

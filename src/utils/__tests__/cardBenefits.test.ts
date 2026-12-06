@@ -112,7 +112,11 @@ describe("matching", () => {
       "capital-one-venture-x"
     );
     // A masked account number is not the "X" in Venture X.
-    expect(detectCardProduct(["Capital One Venture xxxx1234"])).toBeNull();
+    expect(detectCardProduct(["Capital One Venture xxxx1234"])?.id).toBe(
+      "capital-one-venture"
+    );
+    expect(detectCardProduct(["Capital One VentureOne"])).toBeNull();
+    expect(detectCardProduct(["Venture X Business"])).toBeNull();
     expect(detectCardProduct(["CREDIT CARD ...1234"])).toBeNull();
     expect(detectCardProduct([])).toBeNull();
   });

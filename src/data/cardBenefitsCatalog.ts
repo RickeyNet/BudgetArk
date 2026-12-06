@@ -76,7 +76,10 @@ export interface CardProductDef {
   annualFee: number;
   /** Matched against the linked account's name to recognise the card. */
   namePatterns: readonly string[];
-  /** Words that rule the product out (co-brand and business variants). */
+  /**
+   * Patterns that rule the product out (co-brand and business variants).
+   * Same matching rules as every other pattern list.
+   */
   nameExcludes?: readonly string[];
   benefits: readonly CardBenefitDef[];
 }
@@ -986,6 +989,37 @@ export const CARD_PRODUCTS: readonly CardProductDef[] = [
         basis: "cardYear",
         tracking: "manual",
         note: "Added after each account anniversary.",
+      },
+    ],
+  },
+  {
+    id: "capital-one-venture",
+    issuer: "Capital One",
+    name: "Venture",
+    annualFee: 95,
+    namePatterns: ["venture"],
+    // Venture X is its own product; VentureOne has no fee or credits.
+    // "venture one" (two words) cannot be excluded: word order is ignored,
+    // so it would also match the issuer in "Capital One Venture".
+    nameExcludes: ["venture x", "venturex", "ventureone", "business"],
+    benefits: [
+      {
+        id: "global-entry",
+        name: "Global Entry or TSA PreCheck credit",
+        amount: 0,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "Up to $120 back on the application fee, once every four years.",
+      },
+      {
+        id: "lifestyle-collection",
+        name: "Lifestyle Collection experience credit",
+        amount: 0,
+        cadence: "annual",
+        basis: "calendar",
+        tracking: "manual",
+        note: "A $50 on-property credit on each Lifestyle Collection stay booked through Capital One Travel.",
       },
     ],
   },
