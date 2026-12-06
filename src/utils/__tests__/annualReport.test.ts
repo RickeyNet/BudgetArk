@@ -1,6 +1,7 @@
 import {
   buildAnnualReport,
   buildAnnualCategoryBreakdown,
+  filterBreakdownToMonth,
   listReportYears,
   formatAnnualReportShareText,
   type AnnualReportInputs,
@@ -234,8 +235,8 @@ describe("buildAnnualReport - full category list", () => {
       ],
     });
     expect(r.categories).toEqual([
-      { category: "Food", amount: 900, share: 75, monthlyAverage: 75 },
-      { category: "Tech", amount: 300, share: 25, monthlyAverage: 25 },
+      { category: "Food", amount: 900, share: 75, monthlyAverage: 75, previousAmount: null },
+      { category: "Tech", amount: 300, share: 25, monthlyAverage: 25, previousAmount: null },
     ]);
   });
 
@@ -338,5 +339,89 @@ describe("buildAnnualCategoryBreakdown", () => {
   it("is empty for a category with no spending", () => {
     const b = buildAnnualCategoryBreakdown(YEAR, techEntries(), "Pets");
     expect(b).toMatchObject({ amount: 0, recurringAmount: 0, oneOffAmount: 0, groups: [] });
+  });
+});
+
+describe("year-over-year comparison", () => {
+  it("is null when the previous year has no budget data", () => {
+    const entries = [entry({ id: "a", category: "Tech", amount: 300 })];
+    expect(buildAnnualReport(YEAR, { ...baseInputs(), entries }).categories[0].previousAmount).toBeNull();
+    expect(buildAnnualCategoryBreakdown(YEAR, entries, "Tech").previousAmount).toBeNull();
+  });
+
+  it("reports the previous year's total for the category", () => {
+    const entries = [
+      entry({ id: "now", category: "Tech", amount: 569 }),
+      entry({ id: "then1", category: "Tech", amount: 300, date: "2024-02-01T12:00:00" }),
+      entry({ id: "then2", category: "Tech", amount: 59, date: "2024-11-01T12:00:00" }),
+      entry({ id: "food", category: "Food", amount: 40, date: "2024-05-01T12:00:00" }),
+    ];
+    const tech = buildAnnualReport(YEAR, { ...baseInputs(), entries }).categories.find(
+      (c) => c.category === "Tech"
+    );
+    expect(tech?.previousAmount).toBe(359);
+    expect(buildAnnualCategoryBreakdown(YEAR, entries, "Tech").previousAmount).toBe(359);
+  });
+
+  it("is 0, not null, for a category that is new this year", () => {
+    const entries = [
+      entry({ id: "now", category: "Tech", amount: 100 }),
+      entry({ id: "food", category: "Food", amount: 40, date: "2024-05-01T12:00:00" }),
+    ];
+    expect(buildAnnualCategoryBreakdown(YEAR, entries, "Tech").previousAmount).toBe(0);
+  });
+
+  it("compares a part-way current year with the same months of last year", () => {
+    jest.useFakeTimers().setSystemTime(new Date("2025-03-20T12:00:00"));
+    try {
+      const entries = [
+        entry({ id: "now", category: "Tech", amount: 100, date: "2025-02-01T12:00:00" }),
+        entry({ id: "early", category: "Tech", amount: 70, date: "2024-03-30T12:00:00" }),
+        entry({ id: "late", category: "Tech", amount: 900, date: "2024-08-01T12:00:00" }), // after March
+      ];
+      const b = buildAnnualCategoryBreakdown(2025, entries, "Tech");
+      expect(b.monthsCounted).toBe(3);
+      expect(b.previousAmount).toBe(70);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe("month strip and month filter", () => {
+  const entries = (): BudgetEntry[] => [
+    entry({ id: "sub", category: "Tech", amount: 20, description: "Claude", recurring: true, date: "2025-03-05T12:00:00" }),
+    entry({ id: "bb1", category: "Tech", amount: 80, description: "Best Buy", date: "2025-04-02T12:00:00" }),
+    entry({ id: "bb2", category: "Tech", amount: 40, description: "Best Buy", date: "2025-09-20T12:00:00" }),
+  ];
+
+  it("gives twelve monthly totals that add up to the category", () => {
+    const b = buildAnnualCategoryBreakdown(YEAR, entries(), "Tech");
+    expect(b.monthly).toEqual([0, 0, 20, 100, 20, 20, 20, 20, 60, 20, 20, 20]);
+    expect(b.monthly.reduce((sum, n) => sum + n, 0)).toBe(b.amount);
+    expect(b.monthsCounted).toBe(12);
+    expect(b.monthKey).toBeNull();
+  });
+
+  it("narrows totals, split and groups to one month", () => {
+    const year = buildAnnualCategoryBreakdown(YEAR, entries(), "Tech");
+    const april = filterBreakdownToMonth(year, "2025-04");
+    expect(april.monthKey).toBe("2025-04");
+    expect(april.amount).toBe(100);
+    expect(april.recurringAmount).toBe(20);
+    expect(april.oneOffAmount).toBe(80);
+    expect(april.groups.map((g) => [g.label, g.amount, g.count])).toEqual([
+      ["Best Buy", 80, 1],
+      ["Claude", 20, 1],
+    ]);
+    // The strip still describes the whole year.
+    expect(april.monthly).toEqual(year.monthly);
+  });
+
+  it("drops groups with nothing in the month", () => {
+    const year = buildAnnualCategoryBreakdown(YEAR, entries(), "Tech");
+    const may = filterBreakdownToMonth(year, "2025-05");
+    expect(may.groups.map((g) => g.label)).toEqual(["Claude"]);
+    expect(filterBreakdownToMonth(year, "2025-01").groups).toEqual([]);
   });
 });

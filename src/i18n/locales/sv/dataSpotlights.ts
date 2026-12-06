@@ -15,14 +15,14 @@ import type { dataSpotlights as en } from "../en/dataSpotlights";
 export const dataSpotlights: Localized<typeof en> = {
   "yearly-insights": {
     title: "Hela ditt år, direkt i Insikter",
-    blurb: "Insikter på fliken Budget har nu en växel för Månad / År, så din årsöversikt ligger precis bredvid dina månadstrender. Under År kan du trycka på en kategori för att se vad den består av: återkommande och enstaka utgifter, varje abonnemang och butik vid namn, och varje post bakom dem.",
+    blurb: "Insikter på fliken Budget har nu en växel för Månad / År, så din årsöversikt ligger precis bredvid dina månadstrender. Under År kan du trycka på en kategori för att se vad den består av: när pengarna gick månad för månad, hur det ser ut mot förra året, och varje abonnemang och butik vid namn.",
     cta: "Öppna fliken Budget",
     guide: {
       where: "Fliken Budget → Insikter → År",
       step1: "Öppna fliken Budget, tryck på Insikter och växla från Månad till År. Välj ett år högst upp.",
       step2: "Läs året i en blick: betald skuld, undanlagda pengar, förändring i nettoförmögenhet, sparkvot, kassaflöde och månader inom budget.",
       step3: "Rulla till kategorierna. Var och en visar sin andel av dina utgifter och sitt månadssnitt. Tryck på Visa alla kategorier för att se fler än topp 5.",
-      step4: "Tryck på en kategori för att se återkommande och enstaka utgifter och posterna grupperade efter namn, som varje abonnemang eller butik, med summa och antal.",
+      step4: "Tryck på en kategori för att se jämförelsen med förra året, återkommande och enstaka utgifter och posterna grupperade efter namn, som varje abonnemang eller butik. Tryck på en månadsstapel för att bara se den månaden; tryck på den igen för hela året.",
       step5: "Tryck på ett namn för att lista varje post bakom det, och tryck på en post för att redigera den. Dela sammanfattning delar fortfarande bara summor, aldrig namn.",
     },
   },

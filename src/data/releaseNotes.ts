@@ -13,6 +13,8 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     highlights: [
       "Your year in review now lives inside Insights on the Budget tab. Tap Insights and switch between Month and Year at the top - the yearly report is no longer a separate card on the Bridge tab. Year shows debt paid, money set aside, net worth change, savings rate, cash flow, months under budget and your spending by month, for any year you have data for.",
       "The Year view shows what each category is made of. Tap any spending category to see its total split into recurring and one-time spending, then grouped by name - so Tech shows each subscription and each store on its own line with how much it came to and how many times. Tap a name to see every entry behind it, and tap an entry to edit it. Every category is listed now, not only the top five, each with its share of your spending and its monthly average. The Share summary button still shares totals only.",
+      "See when a category's money went, and how it compares with last year. Each category screen in the Year view now opens with twelve bars, one per month. Tap a month to focus on it - the totals, the recurring and one-time split and the list of names all follow - and tap it again for the whole year. Under the total, a line tells you how much more or less you spent than in the same months of the previous year, and the category list shows the same change as a small arrow.",
+      "Insights moves more smoothly. The Month and Year switch slides, pages glide in and back instead of snapping, bars grow into place, and the category screens are cleaner, with a single back link at the top. If your phone is set to reduce motion, the animations are skipped.",
     ],
   },
   {

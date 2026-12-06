@@ -16,14 +16,14 @@ import type { dataSpotlights as en } from "../en/dataSpotlights";
 export const dataSpotlights: Localized<typeof en> = {
   "yearly-insights": {
     title: "Dein ganzes Jahr, direkt in den Einblicken",
-    blurb: "Die Einblicke im Budget-Tab haben jetzt einen Schalter Monat / Jahr, sodass dein Jahresrückblick direkt neben deinen Monatstrends liegt. Tippe unter Jahr auf eine Kategorie, um zu sehen, woraus sie besteht: wiederkehrende und einmalige Ausgaben, jedes Abo und jedes Geschäft mit Namen und jeder Eintrag dahinter.",
+    blurb: "Die Einblicke im Budget-Tab haben jetzt einen Schalter Monat / Jahr, sodass dein Jahresrückblick direkt neben deinen Monatstrends liegt. Tippe unter Jahr auf eine Kategorie, um zu sehen, woraus sie besteht: wann das Geld Monat für Monat floss, wie es im Vergleich zum Vorjahr aussieht und jedes Abo und jedes Geschäft mit Namen.",
     cta: "Budget-Tab öffnen",
     guide: {
       where: "Budget-Tab → Einblicke → Jahr",
       step1: "Öffne den Budget-Tab, tippe auf Einblicke und wechsle von Monat zu Jahr. Wähle oben ein Jahr aus.",
       step2: "Lies das Jahr auf einen Blick: getilgte Schulden, zurückgelegtes Geld, Veränderung des Nettovermögens, Sparquote, Cashflow und Monate im Budget.",
       step3: "Scrolle zu den Kategorien. Jede zeigt ihren Anteil an deinen Ausgaben und ihren Monatsdurchschnitt. Tippe auf Alle Kategorien anzeigen, um mehr als die Top 5 zu sehen.",
-      step4: "Tippe auf eine Kategorie, um wiederkehrende und einmalige Ausgaben sowie ihre Einträge nach Namen gruppiert zu sehen, etwa jedes Abo oder Geschäft, mit Summe und Anzahl.",
+      step4: "Tippe auf eine Kategorie, um den Vergleich mit dem Vorjahr, wiederkehrende und einmalige Ausgaben sowie ihre Einträge nach Namen gruppiert zu sehen, etwa jedes Abo oder Geschäft. Tippe auf einen Monatsbalken, um nur diesen Monat zu sehen; tippe erneut darauf für das ganze Jahr.",
       step5: "Tippe auf einen Namen, um jeden Eintrag dahinter aufzulisten, und dann auf einen Eintrag, um ihn zu bearbeiten. Zusammenfassung teilen teilt weiterhin nur Summen, nie Namen.",
     },
   },

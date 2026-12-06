@@ -16,6 +16,9 @@
 
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
+  Animated,
+  useAnimatedValue,
+  Easing,
   Modal,
   ScrollView,
   StyleSheet,
@@ -29,6 +32,9 @@ import { categoryLabel } from "../i18n/categoryLabel";
 import { useCurrency } from "../currency/CurrencyProvider";
 import type { ThemeColors } from "../theme/themes";
 import SparklineChart from "./SparklineChart";
+import FadeSlide from "./FadeSlide";
+import { useReduceMotion } from "../hooks/useReduceMotion";
+import { triggerHaptic } from "../utils/haptics";
 import AnnualReportView, {
   type AnnualReportViewHandle,
 } from "./AnnualReportView";
@@ -48,6 +54,8 @@ interface MonthlyReviewModalProps {
 
 type InsightsPeriod = "month" | "year";
 const PERIODS: readonly InsightsPeriod[] = ["month", "year"];
+/** Inner padding of the Month / Year switch; the sliding pill sits inside it. */
+const SWITCH_PAD = 4;
 
 // Cache keyed by language too - a language switch must not serve the
 // previous language's month names.
@@ -104,13 +112,35 @@ const MonthlyReviewModal: React.FC<MonthlyReviewModalProps> = ({
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, []);
 
+  // The switch's highlight is one pill that slides between the two labels
+  // (0 = Month, 1 = Year) instead of two backgrounds blinking on and off.
+  const reduceMotion = useReduceMotion();
+  // useAnimatedValue instead of useRef(new Animated.Value()).current so no
+  // ref is read during render.
+  const thumb = useAnimatedValue(0);
+  const [switchWidth, setSwitchWidth] = useState(0);
+  const thumbWidth = Math.max(0, (switchWidth - SWITCH_PAD * 2) / PERIODS.length);
+
   const selectPeriod = useCallback(
     (next: InsightsPeriod) => {
+      if (next === period) return;
+      void triggerHaptic("selection");
+      const toValue = PERIODS.indexOf(next);
+      if (reduceMotion) {
+        thumb.setValue(toValue);
+      } else {
+        Animated.timing(thumb, {
+          toValue,
+          duration: 220,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }).start();
+      }
       setPeriod(next);
       setYearInDetail(false);
       scrollToTop();
     },
-    [scrollToTop]
+    [period, reduceMotion, scrollToTop, thumb]
   );
 
   // Android back: step out of a breakdown page before closing the sheet.
@@ -204,16 +234,39 @@ const MonthlyReviewModal: React.FC<MonthlyReviewModalProps> = ({
               </View>
 
               {/* Month / Year switch */}
-              <View style={styles.periodRow} accessibilityRole="tablist">
+              <View
+                style={styles.periodRow}
+                accessibilityRole="tablist"
+                onLayout={(event) =>
+                  setSwitchWidth(event.nativeEvent.layout.width)
+                }
+              >
+                {thumbWidth > 0 && (
+                  <Animated.View
+                    pointerEvents="none"
+                    style={[
+                      styles.periodThumb,
+                      {
+                        width: thumbWidth,
+                        transform: [
+                          {
+                            translateX: thumb.interpolate({
+                              inputRange: [0, 1],
+                              outputRange: [0, thumbWidth],
+                            }),
+                          },
+                        ],
+                      },
+                    ]}
+                  />
+                )}
                 {PERIODS.map((p) => {
                   const selected = p === period;
                   return (
                     <TouchableOpacity
                       key={p}
-                      style={[
-                        styles.periodBtn,
-                        selected ? styles.periodBtnSelected : null,
-                      ]}
+                      style={styles.periodBtn}
+                      activeOpacity={0.7}
                       onPress={() => selectPeriod(p)}
                       accessibilityRole="tab"
                       accessibilityState={{ selected }}
@@ -233,6 +286,7 @@ const MonthlyReviewModal: React.FC<MonthlyReviewModalProps> = ({
             </>
           )}
 
+          <FadeSlide transitionKey={period} direction="rise">
           {showYear ? (
             <AnnualReportView
               ref={yearRef}
@@ -516,6 +570,7 @@ const MonthlyReviewModal: React.FC<MonthlyReviewModalProps> = ({
               )}
             </>
           )}
+          </FadeSlide>
         </ScrollView>
       </View>
     </Modal>
@@ -562,17 +617,22 @@ const makeStyles = (colors: ThemeColors) =>
       borderWidth: 1,
       borderColor: colors.cardBorder,
       borderRadius: 12,
-      padding: 4,
+      padding: SWITCH_PAD,
       marginBottom: 16,
+    },
+    periodThumb: {
+      position: "absolute",
+      top: SWITCH_PAD,
+      bottom: SWITCH_PAD,
+      left: SWITCH_PAD,
+      borderRadius: 9,
+      backgroundColor: colors.accent,
     },
     periodBtn: {
       flex: 1,
       alignItems: "center",
       paddingVertical: 8,
       borderRadius: 9,
-    },
-    periodBtnSelected: {
-      backgroundColor: colors.accent,
     },
     periodBtnText: {
       fontSize: 14,

@@ -43,6 +43,14 @@ export interface AnnualCategorySpend {
   share: number;
   /** amount / months counted so far in the year (12 for a past year). */
   monthlyAverage: number;
+  /**
+   * The same category over the SAME months of the previous year (Jan
+   * through the last month counted this year, so a part-way current year
+   * is not measured against a full one). 0 when the category did not exist
+   * then; null when the previous year has no budget data at all, which
+   * means there is nothing to compare against.
+   */
+  previousAmount: number | null;
 }
 
 /** One counted occurrence of an entry inside a category (see the breakdown). */
@@ -84,6 +92,14 @@ export interface AnnualCategoryBreakdown {
   oneOffAmount: number;
   /** Highest amount first. */
   groups: AnnualSpendGroup[];
+  /** 12 values, Jan→Dec; 0 for months not counted yet. */
+  monthly: number[];
+  /** Months of the year that count as actuals so far (12 for a past year). */
+  monthsCounted: number;
+  /** See AnnualCategorySpend.previousAmount - same months, previous year. */
+  previousAmount: number | null;
+  /** Set when narrowed to one month by `filterBreakdownToMonth`. */
+  monthKey: string | null;
 }
 
 export interface AnnualNetWorth {
@@ -163,7 +179,9 @@ interface MonthAgg {
 
 const buildMonthAggregates = (
   entries: BudgetEntry[],
-  year: number
+  year: number,
+  /** Stop earlier than the year's own last counted month (see callers). */
+  throughMonthIndex = 11
 ): Record<string, MonthAgg> => {
   const aggs: Record<string, MonthAgg> = {};
   for (let m = 0; m < 12; m++) {
@@ -172,7 +190,7 @@ const buildMonthAggregates = (
 
   // For the current year, stop at the current month (see
   // lastCountedMonthIndex).
-  const lastMonthIndex = lastCountedMonthIndex(year);
+  const lastMonthIndex = Math.min(lastCountedMonthIndex(year), throughMonthIndex);
 
   // Recurring entries repeat at their configured interval from the start
   // month onward; one-offs count only in their own month; a bill's actual
@@ -201,6 +219,32 @@ const buildMonthAggregates = (
   }
 
   return aggs;
+};
+
+/* ─── Year-over-year comparison ─── */
+
+/**
+ * Category totals for the year before `year`, limited to the months `year`
+ * has counted so far - comparing ten months of this year with twelve of
+ * last would make every category look like it shrank. Null when that
+ * period holds no income or spending at all: with no previous-year data
+ * there is nothing to compare, which is different from "spent 0 then".
+ */
+const buildPreviousYearTotals = (
+  entries: BudgetEntry[],
+  year: number
+): Record<string, number> | null => {
+  const aggs = buildMonthAggregates(entries, year - 1, lastCountedMonthIndex(year));
+  const totals: Record<string, number> = {};
+  let hasData = false;
+  for (const agg of Object.values(aggs)) {
+    if (agg.income !== 0 || agg.expenses !== 0) hasData = true;
+    for (const [category, amount] of Object.entries(agg.byCategory)) {
+      hasData = true;
+      totals[category] = (totals[category] ?? 0) + amount;
+    }
+  }
+  return hasData ? totals : null;
 };
 
 /* ─── Net worth change over the year ─── */
@@ -315,12 +359,14 @@ export const buildAnnualReport = (
   ).filter(([, amount]) => amount > 0);
   const listedSpending = positiveTotals.reduce((sum, [, amount]) => sum + amount, 0);
   const monthsCounted = Math.max(1, lastCountedMonthIndex(year) + 1);
+  const previousTotals = buildPreviousYearTotals(entries, year);
   const topCategories: AnnualCategorySpend[] = positiveTotals
     .map(([category, amount]) => ({
       category,
       amount,
       share: (amount / listedSpending) * 100,
       monthlyAverage: amount / monthsCounted,
+      previousAmount: previousTotals ? previousTotals[category] ?? 0 : null,
     }))
     .sort((a, b) => b.amount - a.amount);
 
@@ -387,6 +433,9 @@ export const buildAnnualReport = (
 
 /* ─── Category breakdown (what is inside one category) ─── */
 
+const byAmountThenLabel = (a: AnnualSpendGroup, b: AnnualSpendGroup): number =>
+  b.amount - a.amount || a.label.localeCompare(b.label);
+
 /**
  * Grouping key for a line: the normalized name on the entry, so "COSTCO
  * WHSE #1234" and "Costco Whse #0456" land together and a bank import
@@ -425,6 +474,7 @@ export const buildAnnualCategoryBreakdown = (
   const groups = new Map<string, GroupAcc>();
   let amount = 0;
   let recurringAmount = 0;
+  const monthly: number[] = Array.from({ length: 12 }, () => 0);
 
   const tracked = incomeTrackedBusinessIds(entries);
   const lastMonthIndex = lastCountedMonthIndex(year);
@@ -469,6 +519,7 @@ export const buildAnnualCategoryBreakdown = (
       });
 
       amount += spent;
+      monthly[m] += spent;
       if (recurring) recurringAmount += spent;
     }
   }
@@ -492,8 +543,9 @@ export const buildAnnualCategoryBreakdown = (
         lines: [...group.lines].sort((a, b) => sortKey(b).localeCompare(sortKey(a))),
       };
     })
-    .sort((a, b) => b.amount - a.amount || a.label.localeCompare(b.label));
+    .sort(byAmountThenLabel);
 
+  const previousTotals = buildPreviousYearTotals(entries, year);
   return {
     category,
     year,
@@ -501,6 +553,53 @@ export const buildAnnualCategoryBreakdown = (
     recurringAmount,
     oneOffAmount: amount - recurringAmount,
     groups: result,
+    monthly,
+    monthsCounted: lastMonthIndex + 1,
+    previousAmount: previousTotals ? previousTotals[category] ?? 0 : null,
+    monthKey: null,
+  };
+};
+
+/**
+ * The same breakdown narrowed to one month (YYYY-MM): totals, the
+ * recurring split and every group are recomputed from that month's lines,
+ * and groups with nothing that month drop out. `monthly`, `monthsCounted`
+ * and `previousAmount` keep describing the whole year - the month strip
+ * that drives this filter still needs all twelve bars.
+ */
+export const filterBreakdownToMonth = (
+  breakdown: AnnualCategoryBreakdown,
+  monthKey: string
+): AnnualCategoryBreakdown => {
+  let amount = 0;
+  let recurringAmount = 0;
+  const groups: AnnualSpendGroup[] = [];
+  for (const group of breakdown.groups) {
+    const lines = group.lines.filter((line) => line.monthKey === monthKey);
+    if (lines.length === 0) continue;
+    let groupAmount = 0;
+    let groupRecurring = 0;
+    for (const line of lines) {
+      groupAmount += line.amount;
+      if (line.recurring) groupRecurring += line.amount;
+    }
+    amount += groupAmount;
+    recurringAmount += groupRecurring;
+    groups.push({
+      ...group,
+      amount: groupAmount,
+      count: lines.length,
+      recurringAmount: groupRecurring,
+      lines,
+    });
+  }
+  return {
+    ...breakdown,
+    amount,
+    recurringAmount,
+    oneOffAmount: amount - recurringAmount,
+    groups: groups.sort(byAmountThenLabel),
+    monthKey,
   };
 };
 

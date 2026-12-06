@@ -33,6 +33,7 @@ import React, {
   useState,
 } from "react";
 import {
+  LayoutAnimation,
   ScrollView,
   Share,
   StyleSheet,
@@ -49,6 +50,9 @@ import type { ThemeColors } from "../theme/themes";
 import type { DensityTokens } from "../theme/density";
 import SparklineChart from "./SparklineChart";
 import AnnualCategoryDetail from "./AnnualCategoryDetail";
+import AnimatedBar from "./AnimatedBar";
+import FadeSlide, { type FadeSlideDirection } from "./FadeSlide";
+import { triggerHaptic } from "../utils/haptics";
 import type { BudgetEntry } from "../types";
 import { getBudgetEntries, getAllLimitsByMonth } from "../storage/budgetStorage";
 import { getPayments } from "../storage/debtStorage";
@@ -86,7 +90,13 @@ export interface AnnualReportViewHandle {
 /** Which page of the report is showing. */
 type ReportView =
   | { kind: "report" }
-  | { kind: "category"; category: string; groupKey: string | null };
+  | {
+      kind: "category";
+      category: string;
+      groupKey: string | null;
+      /** Month the category pages are focused on (YYYY-MM); null = year. */
+      monthKey: string | null;
+    };
 
 const REPORT_VIEW: ReportView = { kind: "report" };
 
@@ -112,9 +122,13 @@ const AnnualReportView = forwardRef<
   const [view, setView] = useState<ReportView>(REPORT_VIEW);
   const [showAllCategories, setShowAllCategories] = useState(false);
 
+  // Which way the next page slides in; set together with the page.
+  const [direction, setDirection] = useState<FadeSlideDirection>("forward");
+
   // Each page starts at its top; every page shares the host's ScrollView.
   const goTo = useCallback(
-    (next: ReportView) => {
+    (next: ReportView, towards: FadeSlideDirection = "forward") => {
+      setDirection(towards);
       setView(next);
       onDetailChange?.(next.kind !== "report");
       onScrollToTop?.();
@@ -124,9 +138,10 @@ const AnnualReportView = forwardRef<
 
   const handleBack = useCallback(() => {
     if (view.kind === "category" && view.groupKey != null) {
-      goTo({ kind: "category", category: view.category, groupKey: null });
+      // Back to the category page, keeping the month it was focused on.
+      goTo({ ...view, groupKey: null }, "back");
     } else {
-      goTo(REPORT_VIEW);
+      goTo(REPORT_VIEW, "back");
     }
   }, [goTo, view]);
 
@@ -240,20 +255,30 @@ const AnnualReportView = forwardRef<
 
   if (view.kind === "category" && breakdown) {
     return (
-      <AnnualCategoryDetail
-        breakdown={breakdown}
-        groupKey={view.groupKey}
-        onBack={handleBack}
-        onSelectGroup={(groupKey) =>
-          goTo({ kind: "category", category: view.category, groupKey })
-        }
-        onOpenEntry={onOpenEntry}
-      />
+      <FadeSlide
+        transitionKey={`${view.category}:${view.groupKey ?? ""}`}
+        direction={direction}
+      >
+        <AnnualCategoryDetail
+          breakdown={breakdown}
+          groupKey={view.groupKey}
+          monthKey={view.monthKey}
+          onBack={handleBack}
+          onSelectGroup={(groupKey) => goTo({ ...view, groupKey })}
+          onSelectMonth={(monthKey) => {
+            // Stays on the same page: no slide, no scroll jump - the lists
+            // below the strip cross-fade on their own.
+            void triggerHaptic("selection");
+            setView({ ...view, monthKey });
+          }}
+          onOpenEntry={onOpenEntry}
+        />
+      </FadeSlide>
     );
   }
 
   return (
-    <>
+    <FadeSlide transitionKey="report" direction={direction}>
           {/* Year picker - shown even for a single year: it is the only
               place this view names the year it is reporting. */}
           {(
@@ -278,7 +303,11 @@ const AnnualReportView = forwardRef<
                           : colors.card,
                       },
                     ]}
-                    onPress={() => handleSelectYear(year)}
+                    onPress={() => {
+                      if (year === selectedYear) return;
+                      void triggerHaptic("selection");
+                      void handleSelectYear(year);
+                    }}
                   >
                     <Text
                       style={[
@@ -294,6 +323,10 @@ const AnnualReportView = forwardRef<
             </ScrollView>
           )}
 
+          <FadeSlide
+            transitionKey={String(report?.year ?? selectedYear)}
+            direction="rise"
+          >
           {!isLoaded ? null : !report || !report.hasData ? (
             <View style={styles.emptyCard}>
               <Text style={styles.emptyTitle}>{t("bridge.reports.annual.empty.title", { year: selectedYear })}</Text>
@@ -425,6 +458,12 @@ const AnnualReportView = forwardRef<
                     const max = report.categories[0].amount || 1;
                     const pct = Math.max(4, (cat.amount / max) * 100);
                     const label = categoryLabel(t, cat.category);
+                    // Change against the same months of the previous year;
+                    // null when that year has nothing to compare with.
+                    const delta =
+                      cat.previousAmount != null && cat.previousAmount > 0
+                        ? cat.amount - cat.previousAmount
+                        : null;
                     return (
                       <TouchableOpacity
                         key={cat.category}
@@ -434,6 +473,7 @@ const AnnualReportView = forwardRef<
                             kind: "category",
                             category: cat.category,
                             groupKey: null,
+                            monthKey: null,
                           })
                         }
                         accessibilityRole="button"
@@ -452,31 +492,46 @@ const AnnualReportView = forwardRef<
                           </Text>
                           <Text style={styles.catChevron}>›</Text>
                         </View>
-                        <Text style={styles.catMeta}>
-                          {t("bridge.reports.annual.categories.rowMeta", {
-                            share: Math.round(cat.share),
-                            average: formatCurrency(cat.monthlyAverage),
-                          })}
-                        </Text>
-                        <View style={styles.catTrack}>
-                          <View
-                            style={[
-                              styles.catFill,
-                              {
-                                width: `${pct}%`,
-                                backgroundColor:
-                                  i === 0 ? colors.accent : colors.cardBorder,
-                              },
-                            ]}
-                          />
+                        <View style={styles.catMetaRow}>
+                          <Text style={styles.catMeta}>
+                            {t("bridge.reports.annual.categories.rowMeta", {
+                              share: Math.round(cat.share),
+                              average: formatCurrency(cat.monthlyAverage),
+                            })}
+                          </Text>
+                          {delta != null && Math.abs(delta) >= 0.005 && (
+                            <Text
+                              style={[
+                                styles.catDelta,
+                                {
+                                  color:
+                                    delta > 0 ? colors.warning : colors.success,
+                                },
+                              ]}
+                            >
+                              {delta > 0 ? "↑" : "↓"}{" "}
+                              {formatCurrency(Math.abs(delta))}
+                            </Text>
+                          )}
                         </View>
+                        <AnimatedBar
+                          percent={pct}
+                          color={i === 0 ? colors.accent : colors.cardBorder}
+                          trackColor={colors.bg}
+                        />
                       </TouchableOpacity>
                     );
                   })}
                   {report.categories.length > report.topCategories.length && (
                     <TouchableOpacity
                       style={styles.catToggle}
-                      onPress={() => setShowAllCategories((v) => !v)}
+                      onPress={() => {
+                        // Let the card grow and shrink rather than snap.
+                        LayoutAnimation.configureNext(
+                          LayoutAnimation.Presets.easeInEaseOut
+                        );
+                        setShowAllCategories((v) => !v);
+                      }}
                       accessibilityRole="button"
                     >
                       <Text style={styles.catToggleText}>
@@ -525,7 +580,8 @@ const AnnualReportView = forwardRef<
               </Text>
             </>
           )}
-    </>
+          </FadeSlide>
+    </FadeSlide>
   );
 });
 AnnualReportView.displayName = "AnnualReportView";
@@ -651,11 +707,22 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
       color: colors.textMuted,
       marginLeft: 8,
     },
+    catMetaRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginTop: 2,
+      marginBottom: 6,
+    },
     catMeta: {
+      flex: 1,
       fontSize: scale(11),
       color: colors.textMuted,
-      marginTop: 2,
-      marginBottom: 5,
+    },
+    catDelta: {
+      fontSize: scale(11),
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"] as any,
+      marginLeft: 8,
     },
     catToggle: {
       alignSelf: "flex-start",
@@ -678,16 +745,6 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
       color: colors.textDim,
       fontWeight: "600",
       fontVariant: ["tabular-nums"] as any,
-    },
-    catTrack: {
-      height: 6,
-      backgroundColor: colors.bg,
-      borderRadius: 3,
-      overflow: "hidden",
-    },
-    catFill: {
-      height: "100%",
-      borderRadius: 3,
     },
     shareBtn: {
       backgroundColor: colors.accent,

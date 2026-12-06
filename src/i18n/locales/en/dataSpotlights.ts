@@ -12,14 +12,14 @@
 export const dataSpotlights = {
   "yearly-insights": {
     title: "Your whole year, inside Insights",
-    blurb: "Insights on the Budget tab now has a Month / Year switch, so your year in review sits right beside your monthly trends. In Year, tap any category to see what it is made of: recurring versus one-time spending, every subscription and store by name, and each entry behind it.",
+    blurb: "Insights on the Budget tab now has a Month / Year switch, so your year in review sits right beside your monthly trends. In Year, tap any category to see what it is made of: when the money went month by month, how it compares with last year, and every subscription and store by name.",
     cta: "Open the Budget tab",
     guide: {
       where: "Budget tab → Insights → Year",
       step1: "Open the Budget tab, tap Insights, then switch from Month to Year. Pick a year from the chips at the top.",
       step2: "Read the year at a glance: debt paid, money set aside, net worth change, savings rate, cash flow and months under budget.",
       step3: "Scroll to the categories. Each one shows its share of your spending and its monthly average. Tap Show all categories to see past the top five.",
-      step4: "Tap a category to see recurring versus one-time spending and its entries grouped by name, such as each subscription or store, with a total and a count.",
+      step4: "Tap a category to see how it compares with last year, recurring versus one-time spending, and its entries grouped by name, such as each subscription or store. Tap a month bar to focus on that month; tap it again for the whole year.",
       step5: "Tap a name to list every entry behind it, then tap an entry to edit it. Share summary still shares totals only, never names.",
     },
   },
