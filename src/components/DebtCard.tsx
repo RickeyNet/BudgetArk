@@ -26,6 +26,7 @@ import {
   StyleSheet,
 } from "react-native";
 import { useTranslation } from "react-i18next";
+import AnimatedBar from "./AnimatedBar";
 import { Debt } from "../types";
 import {
   calcMonthsToPayoff,
@@ -74,6 +75,22 @@ interface DebtCardProps {
   bankLink?: { accountName: string; asOf?: string; mirrorsBalance: boolean } | null;
 
   /**
+   * Card benefits for this card, when its type is set: the card's product
+   * name and how much of the credits usable right now have been used.
+   * Drawn as one quiet line with a hairline bar; tapping it opens the
+   * benefits dashboard. Per-device, like bankLink.
+   */
+  benefits?: {
+    cardName: string;
+    /** "Paying off" / "Not paying off yet"…, already translated. */
+    verdictLabel: string;
+    verdictTone: "good" | "bad" | "neutral";
+    remaining: number;
+    percent: number;
+    onPress: () => void;
+  } | null;
+
+  /**
    * Fired when the inline pay input gains focus so the parent list can
    * scroll this card above the keyboard. Needed on Android, where nothing
    * auto-scrolls a FlatList to a focused input (iOS is covered by the
@@ -93,7 +110,7 @@ interface DebtCardProps {
 }
 
 /* ─── Component ─── */
-const DebtCard: React.FC<DebtCardProps> = ({ debt, onPayment, onDelete, onEdit, onKeepAliveUse, onPayInputFocus, bankLink = null, isFocusDebt = false, payRequestNonce }) => {
+const DebtCard: React.FC<DebtCardProps> = ({ debt, onPayment, onDelete, onEdit, onKeepAliveUse, onPayInputFocus, bankLink = null, benefits = null, isFocusDebt = false, payRequestNonce }) => {
   /** Get current theme colors */
   const { colors } = useTheme();
   const { formatCurrency } = useCurrency();
@@ -411,6 +428,54 @@ const DebtCard: React.FC<DebtCardProps> = ({ debt, onPayment, onDelete, onEdit, 
         />
       </View>
 
+      {/* ── Card type + unused credits (card benefits) ── */}
+      {benefits ? (
+        <TouchableOpacity
+          style={styles.benefitsStrip}
+          onPress={benefits.onPress}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={t("debts.benefits.tile.openA11y")}
+        >
+          <View style={styles.benefitsStripRow}>
+            <View
+              style={[
+                styles.benefitsDot,
+                {
+                  backgroundColor:
+                    benefits.verdictTone === "good"
+                      ? colors.success
+                      : benefits.verdictTone === "bad"
+                        ? colors.warning
+                        : colors.textMuted,
+                },
+              ]}
+            />
+            <Text style={styles.benefitsStripName} numberOfLines={1}>
+              {benefits.cardName} · {benefits.verdictLabel}
+            </Text>
+            <Text
+              style={[
+                styles.benefitsStripValue,
+                benefits.remaining > 0 && { color: colors.accent },
+              ]}
+            >
+              {benefits.remaining > 0
+                ? t("debts.benefits.dash.tileLeft", {
+                    amount: formatCurrency(benefits.remaining),
+                  })
+                : t("debts.benefits.dash.tileDone")}
+            </Text>
+          </View>
+          <AnimatedBar
+            percent={benefits.percent}
+            color={benefits.remaining > 0 ? colors.accent : colors.success}
+            trackColor={colors.cardBorder}
+            height={3}
+          />
+        </TouchableOpacity>
+      ) : null}
+
       {/* ── Bank-mirrored balance source ── */}
       {bankSyncLine ? (
         <Text style={styles.bankSyncText} numberOfLines={2}>
@@ -722,6 +787,29 @@ const makeStyles = (colors: ThemeColors) =>
     },
 
     /* Keep-alive */
+    benefitsStrip: {
+      marginTop: 10,
+      gap: 5,
+    },
+    benefitsStripRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 6,
+    },
+    benefitsDot: { width: 6, height: 6, borderRadius: 3 },
+    benefitsStripName: {
+      flex: 1,
+      fontSize: 11,
+      fontWeight: "600",
+      letterSpacing: 0.3,
+      color: colors.textMuted,
+    },
+    benefitsStripValue: {
+      fontSize: 11,
+      fontWeight: "700",
+      color: colors.textMuted,
+    },
     bankSyncText: {
       fontSize: 12,
       color: colors.textMuted,

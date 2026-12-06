@@ -1337,3 +1337,115 @@ export const toggleManualUsage = (
     ],
   };
 };
+
+/**
+ * The current-period picture for one card, for the thin bar on its
+ * Debts-tab tile: how much of what can be used right now has been used.
+ * Perks with no dollar value are left out (they would not move a bar).
+ */
+export const cardNowProgress = (
+  summary: CardBenefitsSummary
+): { total: number; used: number; remaining: number; percent: number } => {
+  let total = 0;
+  let used = 0;
+  for (const status of summary.benefits) {
+    total += status.amount;
+    used += status.used;
+  }
+  total = roundToCents(total);
+  used = roundToCents(Math.min(used, total));
+  return {
+    total,
+    used,
+    remaining: roundToCents(total - used),
+    percent: total > 0 ? Math.round((used / total) * 100) : 0,
+  };
+};
+
+/** The figures at the top of the card benefits dashboard. */
+export const cardDashboardTotals = (
+  summaries: readonly CardBenefitsSummary[]
+): {
+  remainingNow: number;
+  captured: number;
+  fees: number;
+  missed: number;
+  /** Share of the yearly fees earned back, 0-100 (0 when no fees). */
+  percent: number;
+} => {
+  let captured = 0;
+  let fees = 0;
+  let missed = 0;
+  for (const summary of summaries) {
+    captured += summary.captured;
+    fees += summary.fee;
+    missed += summary.missed;
+  }
+  return {
+    remainingNow: totalRemainingNow(summaries),
+    captured: roundToCents(captured),
+    fees: roundToCents(fees),
+    missed: roundToCents(missed),
+    percent: fees > 0 ? Math.min(100, Math.round((captured / fees) * 100)) : 0,
+  };
+};
+
+/**
+ * The plain answer to "is this card paying off?".
+ *
+ *  - ahead:    more has come back this year than the fee cost.
+ *  - onTrack:  not there yet, but at the pace so far it will be by renewal.
+ *  - behind:   at the pace so far the year ends short of the fee.
+ *  - noFee:    nothing to earn back; whatever comes back is gain.
+ *  - perksOnly: no dollar benefits to set against the fee.
+ *  - tooEarly: under VERDICT_MIN_DAYS of tracking, so a pace would be a
+ *    guess - the app says so instead of calling a new card "behind".
+ *
+ * The pace runs from the later of the year's start and the day tracking
+ * began, because nothing before that day was recorded.
+ */
+export type CardVerdictKind =
+  | "ahead"
+  | "onTrack"
+  | "behind"
+  | "noFee"
+  | "perksOnly"
+  | "tooEarly";
+
+export interface CardVerdict {
+  kind: CardVerdictKind;
+  /** Dollars back minus the fee (negative while the fee is not covered). */
+  net: number;
+  /** Dollars the year ends short of the fee at this pace ("behind" only). */
+  shortfall: number;
+}
+
+export const VERDICT_MIN_DAYS = 30;
+
+export const cardVerdict = (
+  summary: CardBenefitsSummary,
+  now: Date
+): CardVerdict => {
+  const net = roundToCents(summary.captured - summary.fee);
+  const verdict = (kind: CardVerdictKind, shortfall = 0): CardVerdict => ({
+    kind,
+    net,
+    shortfall: roundToCents(shortfall),
+  });
+  if (summary.available <= 0) return verdict("perksOnly");
+  if (summary.fee <= 0) return verdict("noFee");
+  if (summary.captured >= summary.fee) return verdict("ahead");
+
+  const tracked = parseBenefitDate(summary.card.trackedSince);
+  const start =
+    tracked && tracked.getTime() > summary.yearStart.getTime()
+      ? tracked
+      : summary.yearStart;
+  const elapsedDays = daysBetween(start, now);
+  const totalDays = daysBetween(start, summary.yearEnd);
+  if (elapsedDays < VERDICT_MIN_DAYS || totalDays <= 0) return verdict("tooEarly");
+  const projected = (summary.captured / elapsedDays) * totalDays;
+  return projected >= summary.fee
+    ? verdict("onTrack")
+    : verdict("behind", summary.fee - projected);
+};

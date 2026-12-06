@@ -9,6 +9,10 @@
 import {
   EMPTY_CARD_BENEFITS_STATE,
   applyCardSetting,
+  cardDashboardTotals,
+  cardNowProgress,
+  cardVerdict,
+  type CardBenefitsSummary,
   cardSettingForDebt,
   cardSettingFromDraft,
   draftFromCardSetting,
@@ -653,5 +657,71 @@ describe("card type setting (the card's edit sheet)", () => {
         () => null
       )
     ).toEqual({ kind: "none" });
+  });
+});
+
+describe("dashboard figures", () => {
+  it("adds up what can be used now and the year's totals", () => {
+    const state = applyCardSetting(EMPTY_CARD_BENEFITS_STATE, {
+      debtId: "d1",
+      name: "Own card",
+      setting: {
+        kind: "custom",
+        annualFee: 100,
+        benefits: [
+          { name: "Dining", amount: 10, cadence: "monthly" },
+          { name: "Lounge", amount: 0, cadence: "annual" },
+        ],
+      },
+      nowISO: NOW_ISO,
+    });
+    const [summary] = summarizeCardBenefits(state, [], NOW);
+    expect(cardNowProgress(summary)).toEqual({ total: 10, used: 0, remaining: 10, percent: 0 });
+    const marked = toggleManualUsage(state, summary.benefits[0], state.cards[0].id, NOW);
+    const after = summarizeCardBenefits(marked, [], NOW);
+    expect(cardNowProgress(after[0])).toEqual({ total: 10, used: 10, remaining: 0, percent: 100 });
+    expect(cardDashboardTotals(after)).toMatchObject({
+      remainingNow: 0,
+      captured: 10,
+      fees: 100,
+      percent: 10,
+    });
+    expect(cardDashboardTotals([])).toMatchObject({ fees: 0, percent: 0 });
+  });
+});
+
+describe("is the card paying off", () => {
+  const base = (over: Partial<CardBenefitsSummary>): CardBenefitsSummary =>
+    ({
+      card: { trackedSince: "2026-01-01" },
+      yearStart: new Date(2026, 0, 1),
+      yearEnd: new Date(2026, 11, 31),
+      captured: 0,
+      available: 600,
+      fee: 400,
+      ...over,
+    }) as CardBenefitsSummary;
+  const JULY = new Date(2026, 6, 1, 12);
+
+  it("says ahead once more is back than the fee", () => {
+    expect(cardVerdict(base({ captured: 450 }), JULY)).toMatchObject({ kind: "ahead", net: 50 });
+  });
+  it("says on track when the pace covers the fee by renewal", () => {
+    expect(cardVerdict(base({ captured: 250 }), JULY).kind).toBe("onTrack");
+  });
+  it("says behind, with the shortfall, when the pace falls short", () => {
+    const verdict = cardVerdict(base({ captured: 100 }), JULY);
+    expect(verdict.kind).toBe("behind");
+    expect(verdict.net).toBe(-300);
+    expect(verdict.shortfall).toBeGreaterThan(150);
+    expect(verdict.shortfall).toBeLessThan(250);
+  });
+  it("does not judge a card tracked for under a month", () => {
+    const card = { trackedSince: "2026-06-20" } as CardBenefitsSummary["card"];
+    expect(cardVerdict(base({ card }), JULY).kind).toBe("tooEarly");
+  });
+  it("handles no-fee and perks-only cards", () => {
+    expect(cardVerdict(base({ fee: 0, captured: 20 }), JULY).kind).toBe("noFee");
+    expect(cardVerdict(base({ available: 0 }), JULY).kind).toBe("perksOnly");
   });
 });

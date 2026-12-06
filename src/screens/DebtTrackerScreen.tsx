@@ -83,7 +83,7 @@ import DebtDuePaymentPromptModal from "../components/DebtDuePaymentPromptModal";
 import CardKeepAliveBanner from "../components/CardKeepAliveBanner";
 import CardBenefitsCard from "../components/CardBenefitsCard";
 import CardBenefitsModal from "../components/CardBenefitsModal";
-import { applyCardSetting } from "../utils/cardBenefits";
+import { applyCardSetting, cardNowProgress, cardVerdict } from "../utils/cardBenefits";
 import { useCardBenefits } from "../hooks/useCardBenefits";
 import {
   dismissCardKeepAliveForMonth,
@@ -1454,11 +1454,47 @@ const DebtTrackerScreen: React.FC = () => {
     return map;
   }, [bankLinks]);
 
+  /** Card benefits per debt, for the thin bar on each card tile. */
+  const openBenefits = useCallback(() => setShowBenefitsModal(true), []);
+  const benefitsByDebt = React.useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        cardName: string;
+        verdictLabel: string;
+        verdictTone: "good" | "bad" | "neutral";
+        remaining: number;
+        percent: number;
+        onPress: () => void;
+      }
+    >();
+    for (const summary of cardBenefits.summaries) {
+      if (!summary.card.debtId) continue;
+      const progress = cardNowProgress(summary);
+      const { kind } = cardVerdict(summary, cardBenefits.now);
+      map.set(summary.card.debtId, {
+        cardName: summary.product.name,
+        verdictLabel: t(`debts.benefits.verdict.${kind}`),
+        verdictTone:
+          kind === "ahead" || kind === "onTrack" || kind === "noFee"
+            ? "good"
+            : kind === "behind"
+              ? "bad"
+              : "neutral",
+        remaining: progress.remaining,
+        percent: progress.percent,
+        onPress: openBenefits,
+      });
+    }
+    return map;
+  }, [cardBenefits.summaries, cardBenefits.now, openBenefits, t]);
+
   const renderDebtCard = useCallback(
     ({ item }: { item: Debt }) => (
       <DebtCard
         debt={item}
         bankLink={bankLinkByDebt.get(item.id) ?? null}
+        benefits={benefitsByDebt.get(item.id) ?? null}
         onPayment={handleInlinePayment}
         onDelete={handleDelete}
         onEdit={handleEdit}
@@ -1468,7 +1504,7 @@ const DebtTrackerScreen: React.FC = () => {
         payRequestNonce={payRequest?.debtId === item.id ? payRequest.nonce : undefined}
       />
     ),
-    [handleInlinePayment, handleDelete, handleEdit, handleKeepAliveUse, handlePayInputFocus, bankLinkByDebt, focusDebtId, payRequest]
+    [handleInlinePayment, handleDelete, handleEdit, handleKeepAliveUse, handlePayInputFocus, bankLinkByDebt, benefitsByDebt, focusDebtId, payRequest]
   );
 
   /** Summary + section header rendered above the debt list */

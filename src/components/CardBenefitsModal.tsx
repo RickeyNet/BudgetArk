@@ -28,6 +28,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import Svg, { Circle } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { useCurrency } from "../currency/CurrencyProvider";
@@ -36,6 +37,9 @@ import AnimatedBar from "./AnimatedBar";
 import { triggerHaptic } from "../utils/haptics";
 import { CARD_BENEFITS_CATALOG_AS_OF } from "../data/cardBenefitsCatalog";
 import {
+  cardDashboardTotals,
+  cardVerdict,
+  type CardVerdictKind,
   removeTrackedCard,
   setCardAnniversaryMonth,
   toggleManualUsage,
@@ -127,6 +131,53 @@ const monthName = (
   format: "short" | "long"
 ): string => new Date(2026, month - 1, 1).toLocaleDateString(locale, { month: format });
 
+/**
+ * The share-of-fee dial on each card. Drawn at its value with no
+ * animation, which keeps a long list of cards cheap to scroll.
+ */
+const FeeRing: React.FC<{
+  percent: number;
+  color: string;
+  trackColor: string;
+  children: React.ReactNode;
+}> = ({ percent, color, trackColor, children }) => {
+  const size = 64;
+  const stroke = 5;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const filled = (Math.max(0, Math.min(100, percent)) / 100) * circumference;
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size}>
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={trackColor}
+          strokeWidth={stroke}
+          fill="none"
+        />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={color}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${filled} ${circumference}`}
+          fill="none"
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </Svg>
+      <View style={[StyleSheet.absoluteFill, ringStyles.center]}>{children}</View>
+    </View>
+  );
+};
+
+const ringStyles = StyleSheet.create({
+  center: { alignItems: "center", justifyContent: "center" },
+});
+
 const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
   visible,
   onClose,
@@ -141,7 +192,15 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
   /** Card whose renewal-month picker is open. */
   const [monthPickerFor, setMonthPickerFor] = useState<string | null>(null);
 
-  const { summaries, insights, apply } = view;
+  const { summaries, insights, apply, now } = view;
+  /** Verdict colour: green is gaining, amber is not, grey is undecided. */
+  const verdictColor = (kind: CardVerdictKind): string =>
+    kind === "ahead" || kind === "onTrack" || kind === "noFee"
+      ? colors.success
+      : kind === "behind"
+        ? colors.warning
+        : colors.textMuted;
+  const totals = useMemo(() => cardDashboardTotals(summaries), [summaries]);
 
   const asOf = useMemo(() => {
     const [year, month] = CARD_BENEFITS_CATALOG_AS_OF.split("-").map(Number);
@@ -242,6 +301,78 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
           </View>
 
           {summaries.length > 0 && (
+            <View style={styles.hero}>
+              <Text style={styles.eyebrow}>{t("debts.benefits.dash.toUse")}</Text>
+              <Text style={styles.heroNumber}>
+                {formatCurrency(totals.remainingNow)}
+              </Text>
+              <Text style={styles.muted}>
+                {totals.remainingNow > 0
+                  ? t("debts.benefits.dash.toUseSub", { count: summaries.length })
+                  : t("debts.benefits.dash.allUsedSub")}
+              </Text>
+              {totals.fees > 0 && (
+                <View style={styles.heroBar}>
+                  <AnimatedBar
+                    percent={totals.percent}
+                    color={totals.percent >= 100 ? colors.success : colors.accent}
+                    trackColor={colors.cardBorder}
+                    height={6}
+                  />
+                  <Text
+                    style={[
+                      styles.heroVerdict,
+                      {
+                        color:
+                          totals.captured >= totals.fees
+                            ? colors.success
+                            : colors.warning,
+                      },
+                    ]}
+                  >
+                    {t(
+                      totals.captured >= totals.fees
+                        ? "debts.benefits.verdict.heroAhead"
+                        : "debts.benefits.verdict.heroBehind",
+                      {
+                        amount: formatCurrency(
+                          Math.abs(totals.captured - totals.fees)
+                        ),
+                      }
+                    )}
+                  </Text>
+                  <Text style={styles.meta}>
+                    {t("debts.benefits.dash.feesBack", { percent: totals.percent })}
+                  </Text>
+                </View>
+              )}
+              <View style={styles.statRow}>
+                <View style={styles.stat}>
+                  <Text style={styles.statLabel}>{t("debts.benefits.dash.back")}</Text>
+                  <Text style={[styles.statValue, { color: colors.success }]}>
+                    {formatCurrency(totals.captured)}
+                  </Text>
+                </View>
+                <View style={[styles.stat, styles.statDivider]}>
+                  <Text style={styles.statLabel}>{t("debts.benefits.dash.fees")}</Text>
+                  <Text style={styles.statValue}>{formatCurrency(totals.fees)}</Text>
+                </View>
+                <View style={[styles.stat, styles.statDivider]}>
+                  <Text style={styles.statLabel}>{t("debts.benefits.dash.missed")}</Text>
+                  <Text
+                    style={[
+                      styles.statValue,
+                      totals.missed > 0 && { color: colors.warning },
+                    ]}
+                  >
+                    {formatCurrency(totals.missed)}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          )}
+
+          {summaries.length > 0 && (
             <View style={styles.card}>
               <Text style={styles.cardTitle}>
                 {t("debts.benefits.insights.title")}
@@ -273,48 +404,80 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                 : summary.available > 0
                   ? Math.min(100, (summary.captured / summary.available) * 100)
                   : 0;
-            const covered = summary.fee > 0 && summary.captured >= summary.fee;
             const pickerOpen = monthPickerFor === summary.card.id;
+            const verdict = cardVerdict(summary, now);
+            const tone = verdictColor(verdict.kind);
             return (
               <View key={summary.card.id} style={styles.card}>
-                <Text style={styles.cardName}>{summary.product.name}</Text>
-                <Text style={styles.muted}>
-                  {summary.card.label
-                    ? [summary.product.issuer, summary.card.label]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : summary.product.issuer || t("debts.benefits.customCard")}
+                <View style={styles.cardHead}>
+                  <View style={styles.cardHeadText}>
+                    <Text style={styles.eyebrow} numberOfLines={1}>
+                      {summary.card.label
+                        ? [summary.product.issuer, summary.card.label]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : summary.product.issuer || t("debts.benefits.customCard")}
+                    </Text>
+                    <Text style={styles.cardName}>{summary.product.name}</Text>
+                    <View
+                      style={[styles.badge, { backgroundColor: `${tone}20` }]}
+                    >
+                      <Text style={[styles.badgeText, { color: tone }]}>
+                        {t(`debts.benefits.verdict.${verdict.kind}`)}
+                      </Text>
+                    </View>
+                  </View>
+                  <FeeRing
+                    percent={percent}
+                    color={tone}
+                    trackColor={colors.cardBorder}
+                  >
+                    <Text style={styles.ringValue}>{Math.round(percent)}%</Text>
+                    {summary.fee > 0 && (
+                      <Text style={styles.ringLabel} numberOfLines={1}>
+                        {t("debts.benefits.dash.ofFee")}
+                      </Text>
+                    )}
+                  </FeeRing>
+                </View>
+
+                <Text style={styles.verdictBody}>
+                  {t(`debts.benefits.verdict.${verdict.kind}Body`, {
+                    amount: formatCurrency(Math.abs(verdict.net)),
+                    captured: formatCurrency(summary.captured),
+                    fee: formatCurrency(summary.fee),
+                    shortfall: formatCurrency(verdict.shortfall),
+                  })}
                 </Text>
 
-                <Text style={styles.earned}>
-                  {summary.fee > 0
-                    ? t("debts.benefits.card.earned", {
-                        captured: formatCurrency(summary.captured),
-                        fee: formatCurrency(summary.fee),
-                      })
-                    : t("debts.benefits.card.earnedNoFee", {
-                        captured: formatCurrency(summary.captured),
-                      })}
-                </Text>
-                <AnimatedBar
-                  percent={percent}
-                  color={covered ? colors.success : colors.accent}
-                  trackColor={colors.cardBorder}
-                  height={8}
-                />
-                <View style={styles.metaRow}>
-                  <Text style={styles.meta}>
-                    {t("debts.benefits.card.offer", {
-                      available: formatCurrency(summary.available),
-                    })}
-                  </Text>
-                  {summary.missed > 0 && (
-                    <Text style={[styles.meta, styles.metaWarn]}>
-                      {t("debts.benefits.card.missed", {
-                        amount: formatCurrency(summary.missed),
-                      })}
+                <View style={styles.statRow}>
+                  <View style={styles.stat}>
+                    <Text style={styles.statLabel}>{t("debts.benefits.dash.back")}</Text>
+                    <Text style={[styles.statValue, { color: colors.success }]}>
+                      {formatCurrency(summary.captured)}
                     </Text>
-                  )}
+                  </View>
+                  <View style={[styles.stat, styles.statDivider]}>
+                    <Text style={styles.statLabel}>
+                      {t("debts.benefits.dash.onOffer")}
+                    </Text>
+                    <Text style={styles.statValue}>
+                      {formatCurrency(summary.available)}
+                    </Text>
+                  </View>
+                  <View style={[styles.stat, styles.statDivider]}>
+                    <Text style={styles.statLabel}>
+                      {t("debts.benefits.dash.missed")}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.statValue,
+                        summary.missed > 0 && { color: colors.warning },
+                      ]}
+                    >
+                      {formatCurrency(summary.missed)}
+                    </Text>
+                  </View>
                 </View>
 
                 <TouchableOpacity
@@ -439,6 +602,16 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                           >
                             {benefitLine(status)}
                           </Text>
+                          {status.amount > 0 && (
+                            <View style={styles.benefitBar}>
+                              <AnimatedBar
+                                percent={(status.used / status.amount) * 100}
+                                color={status.done ? colors.success : colors.accent}
+                                trackColor={colors.cardBorder}
+                                height={3}
+                              />
+                            </View>
+                          )}
                           {hint && <Text style={styles.benefitHint}>{hint}</Text>}
                         </View>
                       </TouchableOpacity>
@@ -527,6 +700,69 @@ const makeStyles = (colors: ThemeColors) =>
       padding: 18,
       marginBottom: 14,
     },
+    hero: {
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.accent,
+      borderRadius: 20,
+      padding: 20,
+      marginBottom: 14,
+      gap: 4,
+    },
+    eyebrow: {
+      fontSize: 10,
+      fontWeight: "700",
+      letterSpacing: 1.2,
+      color: colors.textMuted,
+      textTransform: "uppercase",
+    },
+    heroNumber: {
+      fontSize: 40,
+      fontWeight: "800",
+      letterSpacing: -1,
+      color: colors.text,
+    },
+    heroBar: { marginTop: 12, gap: 6 },
+    statRow: {
+      flexDirection: "row",
+      marginTop: 14,
+      paddingTop: 12,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.cardBorder,
+    },
+    stat: { flex: 1, gap: 3 },
+    statDivider: {
+      paddingLeft: 12,
+      borderLeftWidth: StyleSheet.hairlineWidth,
+      borderLeftColor: colors.cardBorder,
+    },
+    statLabel: {
+      fontSize: 9,
+      fontWeight: "700",
+      letterSpacing: 0.8,
+      color: colors.textMuted,
+    },
+    statValue: { fontSize: 16, fontWeight: "700", color: colors.text },
+    cardHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+    cardHeadText: { flex: 1, gap: 4 },
+    badge: {
+      alignSelf: "flex-start",
+      borderRadius: 999,
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+      backgroundColor: `${colors.success}20`,
+    },
+    badgeText: { fontSize: 11, fontWeight: "700", color: colors.success },
+    verdictBody: {
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.textDim,
+      marginTop: 10,
+    },
+    heroVerdict: { fontSize: 14, fontWeight: "700", marginBottom: 2 },
+    ringValue: { fontSize: 14, fontWeight: "800", color: colors.text },
+    ringLabel: { fontSize: 8, fontWeight: "600", color: colors.textMuted },
+    benefitBar: { marginTop: 6 },
     cardTitle: {
       fontSize: 16,
       fontWeight: "700",
@@ -561,18 +797,6 @@ const makeStyles = (colors: ThemeColors) =>
     rowDivider: {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.cardBorder,
-    },
-    earned: {
-      fontSize: 15,
-      fontWeight: "600",
-      color: colors.text,
-      marginTop: 14,
-      marginBottom: 8,
-    },
-    metaRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      marginTop: 8,
     },
     meta: {
       fontSize: 12,
@@ -687,28 +911,6 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "600",
       color: colors.textDim,
       paddingTop: 12,
-    },
-    addRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 12,
-      paddingVertical: 12,
-      marginTop: 2,
-    },
-    addName: {
-      flex: 1,
-      fontSize: 15,
-      fontWeight: "600",
-      color: colors.text,
-    },
-    plus: {
-      fontSize: 18,
-      color: colors.accent,
-    },
-    chevron: {
-      fontSize: 20,
-      color: colors.textDim,
     },
     footer: {
       fontSize: 12,
