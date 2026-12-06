@@ -12,7 +12,6 @@ import {
   cardDashboardTotals,
   cardNowProgress,
   cardVerdict,
-  catalogAgeMonths,
   chargeSignByAccount,
   type CardBenefitsSummary,
   cardSettingForDebt,
@@ -892,13 +891,5 @@ describe("learning which sign a charge has", () => {
     });
     expect(plan.state.usage).toHaveLength(1);
     expect(plan.state.usage[0]).toMatchObject({ benefitId: "doordash", amount: 10 });
-  });
-});
-
-describe("catalog age", () => {
-  it("counts whole months since the terms were checked", () => {
-    expect(catalogAgeMonths("2026-12", new Date(2026, 11, 5))).toBe(0);
-    expect(catalogAgeMonths("2026-12", new Date(2027, 5, 1))).toBe(6);
-    expect(catalogAgeMonths("garbage", new Date(2027, 5, 1))).toBe(0);
   });
 });

@@ -21,7 +21,7 @@ export const debtsBenefits: Localized<typeof en> = {
     openA11y: "Öppna kortförmåner",
   },
   title: "Kortinsikter",
-  subtitle: "Villkor kontrollerade {{date}}",
+  subtitle: "Kortvillkor hämtade {{date}}",
   insights: {
     title: "Vad du bör göra nu",
     none: "Inget behöver din uppmärksamhet just nu.",
@@ -70,7 +70,6 @@ export const debtsBenefits: Localized<typeof en> = {
     unmarkA11y: "Ångra markeringen av {{benefit}} som använd",
   },
   dash: {
-    stale: "Villkor senast kontrollerade {{date}}. De kan ha ändrats; kontrollera kortets egen sida.",
     showDetails: "Visa detaljer",
     hideDetails: "Dölj detaljer",
     toUse: "ATT ANVÄNDA NU",

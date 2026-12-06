@@ -21,7 +21,7 @@ export const debtsBenefits: Localized<typeof en> = {
     openA11y: "Karteneinblicke öffnen",
   },
   title: "Karteneinblicke",
-  subtitle: "Bedingungen geprüft: {{date}}",
+  subtitle: "Kartenbedingungen von {{date}}",
   insights: {
     title: "Was du jetzt tun kannst",
     none: "Im Moment gibt es nichts zu tun.",
@@ -70,7 +70,6 @@ export const debtsBenefits: Localized<typeof en> = {
     unmarkA11y: "Markierung „genutzt“ für {{benefit}} zurücknehmen",
   },
   dash: {
-    stale: "Bedingungen zuletzt geprüft: {{date}}. Sie können sich geändert haben; sieh auf der Seite deiner Karte nach.",
     showDetails: "Details anzeigen",
     hideDetails: "Details ausblenden",
     toUse: "JETZT NUTZBAR",

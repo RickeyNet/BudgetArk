@@ -19,7 +19,7 @@ export const debtsBenefits = {
     openA11y: "Open card insights",
   },
   title: "Card insights",
-  subtitle: "Terms checked {{date}}",
+  subtitle: "Card terms sourced {{date}}",
   insights: {
     title: "What to do next",
     none: "Nothing needs your attention right now.",
@@ -68,7 +68,6 @@ export const debtsBenefits = {
     unmarkA11y: "Undo marking {{benefit}} as used",
   },
   dash: {
-    stale: "Terms last checked {{date}}. They may have changed; check your card's own page.",
     showDetails: "Show details",
     hideDetails: "Hide details",
     toUse: "TO USE NOW",

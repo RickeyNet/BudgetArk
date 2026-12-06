@@ -38,9 +38,7 @@ import AnimatedBar from "./AnimatedBar";
 import { triggerHaptic } from "../utils/haptics";
 import { CARD_BENEFITS_CATALOG_AS_OF } from "../data/cardBenefitsCatalog";
 import {
-  CATALOG_STALE_MONTHS,
   cardDashboardTotals,
-  catalogAgeMonths,
   setPerkValue,
   cardVerdict,
   type CardVerdictKind,
@@ -256,8 +254,6 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
     [summaries]
   );
   const interestOnlyCards = creditCards.filter((d) => !benefitDebtIds.has(d.id));
-  const catalogStale =
-    catalogAgeMonths(CARD_BENEFITS_CATALOG_AS_OF, now) >= CATALOG_STALE_MONTHS;
   const heroNet = totals.captured - totals.fees - interestThisYear;
   const openByDefault = summaries.length + interestOnlyCards.length <= 1;
   const isCardOpen = (id: string): boolean =>
@@ -375,12 +371,8 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
           <View style={styles.header}>
             <View style={styles.headerTextBlock}>
               <Text style={styles.title}>{t("debts.benefits.title")}</Text>
-              <Text
-                style={[styles.subtitle, catalogStale && { color: colors.warning }]}
-              >
-                {catalogStale
-                  ? t("debts.benefits.dash.stale", { date: asOf })
-                  : t("debts.benefits.subtitle", { date: asOf })}
+              <Text style={styles.subtitle}>
+                {t("debts.benefits.subtitle", { date: asOf })}
               </Text>
             </View>
             <TouchableOpacity style={styles.closeBtn} onPress={onClose}>

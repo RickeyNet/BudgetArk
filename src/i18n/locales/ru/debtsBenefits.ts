@@ -21,7 +21,7 @@ export const debtsBenefits: LocalizedPlural<typeof en> = {
     openA11y: "Открыть бонусы карт",
   },
   title: "Аналитика карт",
-  subtitle: "Условия проверены: {{date}}",
+  subtitle: "Условия карт по состоянию на {{date}}",
   insights: {
     title: "Что сделать сейчас",
     none: "Сейчас ничего не требует внимания.",
@@ -70,7 +70,6 @@ export const debtsBenefits: LocalizedPlural<typeof en> = {
     unmarkA11y: "Снять отметку об использовании с «{{benefit}}»",
   },
   dash: {
-    stale: "Условия проверялись: {{date}}. Они могли измениться — сверьтесь со страницей своей карты.",
     showDetails: "Показать подробности",
     hideDetails: "Скрыть подробности",
     toUse: "МОЖНО ИСПОЛЬЗОВАТЬ",

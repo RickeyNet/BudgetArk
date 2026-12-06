@@ -1644,13 +1644,3 @@ export const setPerkValue = (
     }),
   };
 };
-
-/** Whole months since the catalog's terms were last checked. */
-export const catalogAgeMonths = (asOf: string, now: Date): number => {
-  const [year, month] = asOf.split("-").map(Number);
-  if (!Number.isInteger(year) || !Number.isInteger(month)) return 0;
-  return Math.max(0, (now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month));
-};
-
-/** Past this, the dashboard says the terms may be out of date. */
-export const CATALOG_STALE_MONTHS = 6;

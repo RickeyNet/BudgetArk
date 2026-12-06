@@ -21,7 +21,7 @@ export const debtsBenefits: LocalizedPlural<typeof en> = {
     openA11y: "Відкрити переваги карток",
   },
   title: "Аналітика карток",
-  subtitle: "Умови перевірено: {{date}}",
+  subtitle: "Умови карток станом на {{date}}",
   insights: {
     title: "Що зробити зараз",
     none: "Зараз ніщо не потребує уваги.",
@@ -70,7 +70,6 @@ export const debtsBenefits: LocalizedPlural<typeof en> = {
     unmarkA11y: "Зняти позначку використання з «{{benefit}}»",
   },
   dash: {
-    stale: "Умови перевірялися: {{date}}. Вони могли змінитися — звіртеся зі сторінкою своєї картки.",
     showDetails: "Показати подробиці",
     hideDetails: "Сховати подробиці",
     toUse: "МОЖНА ВИКОРИСТАТИ",
