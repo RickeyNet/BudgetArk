@@ -62,6 +62,7 @@ import {
   setBonusManualSpent,
 } from "../utils/cardOffers";
 import CardInterestBlock from "./CardInterestBlock";
+import CardBenefitDetail from "./CardBenefitDetail";
 import { parseMoneyInput } from "../utils/parseMoneyInput";
 import {
   interestBetween,
@@ -228,6 +229,8 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
   );
   /** `<cardId>:<benefitId>` of the perk whose value is being typed. */
   const [valueEditFor, setValueEditFor] = useState<string | null>(null);
+  // The one benefit whose details are open (`<cardId>:<benefitId>`).
+  const [detailFor, setDetailFor] = useState<string | null>(null);
   const [valueText, setValueText] = useState("");
   /** Card whose renewal-month picker is open. */
   const [monthPickerFor, setMonthPickerFor] = useState<string | null>(null);
@@ -751,6 +754,7 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                     const locked = status.done && !status.manualMarked;
                     const editKey = `${summary.card.id}:${status.benefit.id}`;
                     const editing = valueEditFor === editKey;
+                    const detailOpen = detailFor === editKey;
                     const typed = parseMoneyInput(valueText);
                     return (
                       <View key={status.benefit.id} style={styles.rowDivider}>
@@ -816,6 +820,33 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                           {hint && <Text style={styles.benefitHint}>{hint}</Text>}
                         </View>
                       </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.perkLink}
+                        onPress={() => {
+                          void triggerHaptic("selection");
+                          ease();
+                          setDetailFor(detailOpen ? null : editKey);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: detailOpen }}
+                        accessibilityLabel={t("debts.benefits.detail.showA11y", {
+                          benefit: status.benefit.name,
+                        })}
+                      >
+                        <Text style={styles.link}>
+                          {detailOpen
+                            ? t("debts.benefits.detail.hide")
+                            : t("debts.benefits.detail.show")}
+                        </Text>
+                      </TouchableOpacity>
+                      {detailOpen && (
+                        <CardBenefitDetail
+                          status={status}
+                          productId={summary.product.id}
+                          linked={summary.linked}
+                          hasRenewalMonth={summary.renewsInDays !== null}
+                        />
+                      )}
                       {status.isPerk && !editing && (
                         <TouchableOpacity
                           style={styles.perkLink}

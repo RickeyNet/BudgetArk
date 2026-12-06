@@ -1077,3 +1077,127 @@ describe("changing a card's type", () => {
     expect(again.cards[0].previous).toHaveLength(1);
   });
 });
+
+describe("the detail behind a benefit row", () => {
+  const detailOf = (
+    benefitId: string,
+    usage: BenefitUsage[],
+    card: TrackedCard = gold()
+  ) => {
+    const summary = summarizeCard(card, usage, [], NOW);
+    const status = summary?.benefits.find((b) => b.benefit.id === benefitId);
+    if (!status) throw new Error(`no ${benefitId}`);
+    return status.detail;
+  };
+
+  it("lists what counted this period, newest first, with where it came from", () => {
+    const detail = detailOf("dining", [
+      credit("dining", "2026-12-02", 4),
+      credit("dining", "2026-12-04", 3, { source: "manual", id: "manual:1" }),
+      credit("dining", "2026-11-20", 10),
+    ]);
+    expect(detail.credits).toEqual([
+      { amount: 3, date: "2026-12-04", source: "manual" },
+      { amount: 4, date: "2026-12-02", source: "credit" },
+    ]);
+    expect(detail.lastUsed).toBe("2026-12-04");
+  });
+
+  it("totals the benefit's own year, not the whole card's", () => {
+    const detail = detailOf("dining", [
+      credit("dining", "2026-03-10", 10),
+      credit("dining", "2026-04-10", 25), // capped at the month's $10
+      credit("resy", "2026-04-10", 50),
+    ]);
+    expect(detail.yearAllowance).toBe(120);
+    expect(detail.yearUsed).toBe(20);
+  });
+
+  it("looks back over closed periods and says how each went", () => {
+    const detail = detailOf("dining", [
+      credit("dining", "2026-11-12", 10),
+      credit("dining", "2026-10-12", 4),
+    ]);
+    expect(detail.history).toHaveLength(6);
+    expect(detail.history.map((h) => h.outcome)).toEqual([
+      "used",
+      "partial",
+      "missed",
+      "missed",
+      "missed",
+      "missed",
+    ]);
+    expect(detail.history[0].period.key).toBe("2026-11/1");
+    expect(detail.history[1]).toMatchObject({ used: 4, allowance: 10 });
+  });
+
+  it("stops at the start of tracking instead of inventing misses", () => {
+    const detail = detailOf("dining", [], gold({ trackedSince: "2026-10-15" }));
+    // October began before tracking did: shown, but not called a miss.
+    expect(detail.history.map((h) => [h.period.key, h.outcome])).toEqual([
+      ["2026-11/1", "missed"],
+      ["2026-10/1", "unknown"],
+    ]);
+    expect(detail.lastUsed).toBeNull();
+    expect(detail.credits).toEqual([]);
+  });
+
+  it("keeps a period from before tracking when a credit was recorded in it", () => {
+    const detail = detailOf(
+      "dining",
+      [credit("dining", "2026-09-03", 10)],
+      gold({ trackedSince: "2026-11-01" })
+    );
+    // October has no record and ended before tracking: the look back
+    // stops there, so September is not reached.
+    expect(detail.history.map((h) => h.period.key)).toEqual(["2026-11/1"]);
+    const withOctober = detailOf(
+      "dining",
+      [credit("dining", "2026-10-03", 10)],
+      gold({ trackedSince: "2026-11-01" })
+    );
+    expect(withOctober.history.map((h) => h.outcome)).toEqual(["missed", "used"]);
+  });
+
+  it("never calls a hand-marked benefit missed", () => {
+    const detail = detailOf("uber-cash", [
+      credit("uber-cash", "2026-11-03", 10, { source: "manual", id: "manual:u" }),
+    ]);
+    expect(detail.history.slice(0, 2).map((h) => h.outcome)).toEqual([
+      "used",
+      "unmarked",
+    ]);
+  });
+
+  it("does not call a never-detected credit on a linked card missed", () => {
+    const detail = detailOf("dining", [], gold({ accountKey: "simplefin:acct-1" }));
+    expect(detail.history.every((h) => h.outcome === "unknown")).toBe(true);
+  });
+
+  it("gives an unvalued perk no year allowance and marks its periods", () => {
+    const card: TrackedCard = {
+      ...gold(),
+      id: "csr",
+      productId: "chase-sapphire-reserve",
+      trackedSince: "2024-01-01",
+    };
+    const summary = summarizeCard(
+      card,
+      [
+        {
+          id: "manual:apple",
+          cardId: "csr",
+          benefitId: "apple",
+          amount: 0,
+          date: "2025-06-01",
+          source: "manual",
+        },
+      ],
+      [],
+      NOW
+    );
+    const detail = summary?.benefits.find((b) => b.benefit.id === "apple")?.detail;
+    expect(detail?.yearAllowance).toBe(0);
+    expect(detail?.history.map((h) => h.outcome)).toEqual(["used", "unmarked"]);
+  });
+});

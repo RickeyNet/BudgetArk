@@ -432,7 +432,7 @@ export const cardYearWindow = (
 
 interface PeriodBucket {
   period: BenefitPeriod;
-  credits: { amount: number; time: number }[];
+  credits: { amount: number; time: number; source: BenefitUsage["source"] }[];
   marked: boolean;
 }
 
@@ -463,7 +463,11 @@ const bucketUsage = (
       benefitPeriodFor(benefit, card.anniversaryMonth, date)
     );
     if (record.source === "manual") bucket.marked = true;
-    bucket.credits.push({ amount: record.amount, time: date.getTime() });
+    bucket.credits.push({
+      amount: record.amount,
+      time: date.getTime(),
+      source: record.source,
+    });
   }
 
   const total = (bucket: PeriodBucket): number =>
@@ -494,6 +498,47 @@ const bucketUsage = (
 
 /* ─── Summary ─── */
 
+/** How many closed periods the detail view looks back over. */
+export const BENEFIT_HISTORY_PERIODS = 6;
+
+/**
+ * How one closed period went. "missed" is only claimed where a credit
+ * would have been seen had it posted; a hand-marked benefit that was not
+ * marked is "unmarked", and anything outside what the app could have
+ * watched is "unknown" rather than a guess.
+ */
+export type BenefitPeriodOutcome =
+  | "used"
+  | "partial"
+  | "missed"
+  | "unmarked"
+  | "unknown";
+
+export interface BenefitPeriodRecord {
+  period: BenefitPeriod;
+  allowance: number;
+  /** Capped at the allowance. */
+  used: number;
+  outcome: BenefitPeriodOutcome;
+}
+
+/**
+ * The figures behind one benefit row, for the expandable detail under it.
+ * Derived on every summary; nothing here is stored.
+ */
+export interface BenefitDetail {
+  /** What counted towards the current period, newest first. */
+  credits: { amount: number; date: string; source: BenefitUsage["source"] }[];
+  /** Allowance over the card's whole year (0 for an unvalued perk). */
+  yearAllowance: number;
+  /** Dollars of this benefit used so far this year. */
+  yearUsed: number;
+  /** Closed periods right before this one, newest first. */
+  history: BenefitPeriodRecord[];
+  /** `YYYY-MM-DD` of the most recent use ever recorded, if any. */
+  lastUsed: string | null;
+}
+
 export interface BenefitStatus {
   benefit: CardBenefitDef;
   period: BenefitPeriod;
@@ -523,6 +568,7 @@ export interface BenefitStatus {
   isPerk: boolean;
   /** The user's own value for a perk; 0 when not set. */
   perkValue: number;
+  detail: BenefitDetail;
 }
 
 export interface CardBenefitsSummary {
@@ -636,6 +682,8 @@ export const summarizeCard = (
         : (currentBucket?.credits.length ?? 0) > 0;
 
     // Year totals: every period that STARTS inside the card's year.
+    let yearAllowance = 0;
+    let yearUsed = 0;
     if (benefit.amount > 0) {
       let period = benefitPeriodFor(benefit, card.anniversaryMonth, year.start);
       if (period.start.getTime() < year.start.getTime()) {
@@ -646,6 +694,8 @@ export const summarizeCard = (
         const periodUsed = usedIn(period);
         available += allowance;
         captured += periodUsed;
+        yearAllowance += allowance;
+        yearUsed += periodUsed;
         if (period.end.getTime() > now.getTime()) {
           obtainable += Math.max(0, allowance - periodUsed);
         }
@@ -680,6 +730,52 @@ export const summarizeCard = (
         return time >= current.start.getTime() && time <= settleCutoff;
       });
 
+    // The detail view's look back. It stops at the first period that
+    // ended before tracking began and holds no record, so a card added
+    // last month does not show a column of empty periods.
+    const trackedFrom = startOfDay(trackedSince).getTime();
+    const history: BenefitPeriodRecord[] = [];
+    let past = previousPeriod(current);
+    while (history.length < BENEFIT_HISTORY_PERIODS) {
+      const bucket = buckets.get(past.key);
+      const recorded = (bucket?.credits.length ?? 0) > 0;
+      if (!recorded && past.end.getTime() <= trackedFrom) break;
+      const allowance = benefitPeriodAmount(benefit, past);
+      const pastUsed = usedIn(past);
+      let outcome: BenefitPeriodOutcome;
+      if (allowance <= 0) outcome = recorded ? "used" : "unmarked";
+      else if (pastUsed >= allowance) outcome = "used";
+      else if (pastUsed > 0) outcome = "partial";
+      else if (benefit.tracking === "manual") outcome = "unmarked";
+      else outcome = countsAsMissable(past) ? "missed" : "unknown";
+      history.push({ period: past, allowance, used: pastUsed, outcome });
+      past = previousPeriod(past);
+    }
+
+    let lastUsedTime = -Infinity;
+    for (const record of usage) {
+      if (record.cardId !== card.id || record.benefitId !== benefit.id) continue;
+      const time = parseBenefitDate(record.date)?.getTime();
+      if (time !== undefined && time > lastUsedTime) lastUsedTime = time;
+    }
+
+    const detail: BenefitDetail = {
+      credits: (currentBucket?.credits ?? [])
+        .slice()
+        .sort((a, b) => b.time - a.time)
+        .map((credit) => ({
+          amount: credit.amount,
+          date: toDateKey(new Date(credit.time)),
+          source: credit.source,
+        })),
+      yearAllowance: roundToCents(yearAllowance),
+      yearUsed: roundToCents(yearUsed),
+      history,
+      lastUsed: Number.isFinite(lastUsedTime)
+        ? toDateKey(new Date(lastUsedTime))
+        : null,
+    };
+
     return {
       benefit,
       period: current,
@@ -687,6 +783,7 @@ export const summarizeCard = (
       used,
       remaining,
       done,
+      detail,
       daysLeft: Math.max(0, daysBetween(now, current.end)),
       manualMarked: currentBucket?.marked ?? false,
       missedStreak,
