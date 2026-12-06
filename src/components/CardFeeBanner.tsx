@@ -69,6 +69,13 @@ const CardFeeBanner: React.FC<CardFeeBannerProps> = ({
               }
             )}
           </Text>
+          {!notice.paidOff && notice.downgradeTo.length > 0 ? (
+            <Text style={styles.body}>
+              {t("debts.benefits.fee.downgrade", {
+                cards: notice.downgradeTo.join(", "),
+              })}
+            </Text>
+          ) : null}
           <View style={styles.actions}>
             <TouchableOpacity onPress={onOpen} accessibilityRole="button">
               <Text style={styles.primary}>{t("debts.benefits.fee.review")}</Text>

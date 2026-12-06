@@ -36,7 +36,10 @@ import { useCurrency } from "../currency/CurrencyProvider";
 import type { ThemeColors } from "../theme/themes";
 import AnimatedBar from "./AnimatedBar";
 import { triggerHaptic } from "../utils/haptics";
-import { CARD_BENEFITS_CATALOG_AS_OF } from "../data/cardBenefitsCatalog";
+import {
+  CARD_BENEFITS_CATALOG_AS_OF,
+  downgradeOptionsFor,
+} from "../data/cardBenefitsCatalog";
 import {
   cardDashboardTotals,
   setPerkValue,
@@ -52,6 +55,12 @@ import {
 import type { CardBenefitsView } from "../hooks/useCardBenefits";
 import type { Debt, Payment } from "../types";
 import { upcomingDebtDuesWithin } from "../utils/debtDueCalendar";
+import CardOffersBlock from "./CardOffersBlock";
+import {
+  closedCardSummaries,
+  purgeDebtInsights,
+  setBonusManualSpent,
+} from "../utils/cardOffers";
 import CardInterestBlock from "./CardInterestBlock";
 import { parseMoneyInput } from "../utils/parseMoneyInput";
 import {
@@ -269,6 +278,36 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
       upcomingDebtDuesWithin(creditCards, payments, 7, dueDismissals, now),
     [creditCards, payments, dueDismissals, now]
   );
+  const closedCards = useMemo(() => closedCardSummaries(view.state), [view.state]);
+  const dateLabel = (key: string): string => {
+    const date = new Date(key.length === 10 ? `${key}T12:00:00` : key);
+    return Number.isNaN(date.getTime())
+      ? key
+      : date.toLocaleDateString(i18n.language, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        });
+  };
+  const saveBonusSpent = (debtId: string, amount: number | undefined) =>
+    run((state) => setBonusManualSpent(state, debtId, amount));
+  const confirmDeleteClosed = (debtId: string, name: string) => {
+    Alert.alert(
+      t("debts.benefits.closed.confirmTitle", { card: name }),
+      t("debts.benefits.closed.confirmBody"),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("common.delete"),
+          style: "destructive",
+          onPress: () => {
+            const nowISO = new Date().toISOString();
+            run((state) => purgeDebtInsights(state, debtId, nowISO));
+          },
+        },
+      ]
+    );
+  };
   const openByDefault = summaries.length + interestOnlyCards.length <= 1;
   const isCardOpen = (id: string): boolean =>
     toggledCards.has(id) !== openByDefault;
@@ -883,6 +922,39 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                     )}
                   </View>
                 )}
+                {cardInterest && summary.card.debtId ? (
+                  <CardOffersBlock
+                    offers={view.state.offers?.[summary.card.debtId]}
+                    balance={cardInterest.debt.balance}
+                    linked={summary.linked}
+                    now={now}
+                    onSaveSpent={(amount) =>
+                      saveBonusSpent(cardInterest.debt.id, amount)
+                    }
+                  />
+                ) : null}
+                {summary.fee > 0 &&
+                downgradeOptionsFor(summary.product.id).length > 0 ? (
+                  <Text style={styles.historyNote}>
+                    {t("debts.benefits.fee.downgrade", {
+                      cards: downgradeOptionsFor(summary.product.id).join(", "),
+                    })}
+                  </Text>
+                ) : null}
+                {(summary.card.previous ?? []).map((previous) => (
+                  <Text
+                    key={`${previous.productName}:${previous.to}`}
+                    style={styles.historyNote}
+                  >
+                    {t("debts.benefits.card.previous", {
+                      card: previous.productName,
+                      from: dateLabel(previous.from),
+                      to: dateLabel(previous.to),
+                      captured: formatCurrency(previous.captured),
+                      fee: formatCurrency(previous.fee),
+                    })}
+                  </Text>
+                ))}
                 <TouchableOpacity
                   onPress={() => confirmRemove(summary)}
                   accessibilityRole="button"
@@ -933,11 +1005,51 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                         saveInterest(debt.id, monthKey, amount)
                       }
                     />
+                    <CardOffersBlock
+                      offers={view.state.offers?.[debt.id]}
+                      balance={debt.balance}
+                      linked={entry.summary.hasBank}
+                      now={now}
+                      onSaveSpent={(amount) => saveBonusSpent(debt.id, amount)}
+                    />
                   </View>
                 )}
               </View>
             );
           })}
+
+          {closedCards.length > 0 && (
+            <View style={styles.card}>
+              <Text style={styles.eyebrow}>{t("debts.benefits.closed.title")}</Text>
+              <Text style={styles.muted}>{t("debts.benefits.closed.hint")}</Text>
+              {closedCards.map((closed) => (
+                <View key={closed.debtId} style={styles.closedRow}>
+                  <View style={styles.closedText}>
+                    <Text style={styles.closedName}>
+                      {closed.productName && closed.productName !== closed.name
+                        ? `${closed.name} · ${closed.productName}`
+                        : closed.name}
+                    </Text>
+                    <Text style={styles.muted}>
+                      {t("debts.benefits.closed.line", {
+                        date: dateLabel(closed.closedAt),
+                        captured: formatCurrency(closed.captured),
+                        interest: formatCurrency(closed.interest),
+                      })}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => confirmDeleteClosed(closed.debtId, closed.name)}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.closedDelete}>
+                      {t("debts.benefits.closed.delete")}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+          )}
 
           <Text style={styles.muted}>{t("debts.benefits.addHint")}</Text>
 
@@ -1076,6 +1188,24 @@ const makeStyles = (colors: ThemeColors) =>
       gap: 10,
     },
     interestOnly: { marginTop: 10 },
+    historyNote: {
+      fontSize: 12,
+      lineHeight: 17,
+      color: colors.textMuted,
+      marginTop: 10,
+    },
+    closedRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingTop: 10,
+      marginTop: 10,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.cardBorder,
+    },
+    closedText: { flex: 1, gap: 2 },
+    closedName: { fontSize: 14, fontWeight: "600", color: colors.text },
+    closedDelete: { fontSize: 13, fontWeight: "600", color: colors.danger },
     netLine: { fontSize: 13, fontWeight: "700" },
     detailsToggle: {
       fontSize: 12,

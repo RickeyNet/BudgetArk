@@ -12,6 +12,10 @@ import {
   cardDashboardTotals,
   cardNowProgress,
   cardVerdict,
+  creditPatternFrom,
+  markInboxCredit,
+  matchCreditBenefit,
+  unmarkInboxCredit,
   dismissFeeNotice,
   feeNotices,
   planFeeReminders,
@@ -944,5 +948,132 @@ describe("the annual fee is coming", () => {
     expect(plan.map((r) => r.identifier)).toEqual(["card-fee:gold:14"]);
     expect(plan[0].fireDate.getTime()).toBeGreaterThan(NOW.getTime());
     expect(plan[0].fireDate.getHours()).toBe(10);
+  });
+});
+
+describe("corrections from the Review Inbox", () => {
+  const state = (): CardBenefitsState => ({
+    cards: [
+      {
+        id: "gold",
+        productId: "amex-gold",
+        debtId: "d1",
+        accountKey: "c1:a1",
+        source: "auto",
+        trackedSince: "2026-01-01",
+        createdAt: NOW_ISO,
+        updatedAt: NOW_ISO,
+      },
+    ],
+    usage: [],
+  });
+  const gold = findCardProduct("amex-gold")!;
+  const dining = gold.benefits.find((benefit) => benefit.id === "dining")!;
+
+  it("turns a statement line into a reusable pattern without its numbers", () => {
+    expect(creditPatternFrom("AMEX Dining Credit 12/03 REF#88231")).toBe(
+      "amex dining credit ref"
+    );
+    expect(creditPatternFrom("0042 99")).toBe("");
+  });
+
+  it("records the credit once, confirms the benefit and learns the wording", () => {
+    const marked = markInboxCredit(state(), {
+      cardId: "gold",
+      benefitId: dining.id,
+      txKey: "tx-1",
+      amount: 10,
+      date: "2026-12-01",
+      description: "MEMBERSHIP REWARD ADJ 4471",
+      nowISO: NOW_ISO,
+    });
+    expect(marked.usage).toEqual([
+      { id: "tx-1", cardId: "gold", benefitId: dining.id, amount: 10, date: "2026-12-01", source: "credit" },
+    ]);
+    expect(marked.cards[0].confirmedBenefits).toContain(dining.id);
+    expect(
+      matchCreditBenefit(marked.cards[0], gold, "MEMBERSHIP REWARD ADJ 9002")?.id
+    ).toBe(dining.id);
+    // Marking the same transaction again does not add a second record.
+    const twice = markInboxCredit(marked, {
+      cardId: "gold",
+      benefitId: dining.id,
+      txKey: "tx-1",
+      amount: 10,
+      date: "2026-12-01",
+      description: "MEMBERSHIP REWARD ADJ 4471",
+      nowISO: NOW_ISO,
+    });
+    expect(twice.usage).toHaveLength(1);
+  });
+
+  it("'not a benefit credit' takes the record back and stops the wording matching", () => {
+    const pattern = dining.creditPatterns?.[0] ?? "";
+    const line = `${pattern.toUpperCase()} 5521`;
+    expect(matchCreditBenefit(state().cards[0], gold, line)?.id).toBe(dining.id);
+    const withUsage: CardBenefitsState = {
+      ...state(),
+      usage: [
+        { id: "tx-2", cardId: "gold", benefitId: dining.id, amount: 10, date: "2026-12-01", source: "credit" },
+      ],
+    };
+    const undone = unmarkInboxCredit(withUsage, {
+      cardId: "gold",
+      txKey: "tx-2",
+      description: line,
+      nowISO: NOW_ISO,
+    });
+    expect(undone.usage).toEqual([]);
+    expect(matchCreditBenefit(undone.cards[0], gold, line)).toBeUndefined();
+    // The sync honours it too.
+    const synced = planCardBenefitsSync({
+      state: undone,
+      accounts: [{ accountKey: "c1:a1", externalAccountId: "a1", names: ["Gold"], debtId: "d1" }],
+      transactions: [
+        { externalAccountId: "a1", postedAt: "2026-12-02T12:00:00Z", amount: 10, description: line, pending: false, key: "tx-3" },
+      ],
+      nowISO: NOW_ISO,
+    });
+    expect(synced.state.usage).toEqual([]);
+  });
+});
+
+describe("changing a card's type", () => {
+  it("keeps what the old product gave back as a line of history", () => {
+    const start = applyCardSetting(
+      { cards: [], usage: [] },
+      { debtId: "d1", name: "Card", setting: { kind: "catalog", productId: "chase-sapphire-reserve" }, nowISO: "2026-01-10T12:00:00.000Z" }
+    );
+    const cardId = start.cards[0].id;
+    const used: CardBenefitsState = {
+      ...start,
+      usage: [
+        { id: "u1", cardId, benefitId: "travel", amount: 300, date: "2026-02-01", source: "credit" },
+      ],
+    };
+    const changed = applyCardSetting(used, {
+      debtId: "d1",
+      name: "Card",
+      setting: { kind: "catalog", productId: "chase-sapphire-preferred" },
+      nowISO: NOW_ISO,
+    });
+    expect(changed.usage).toEqual([]);
+    expect(changed.cards[0].previous).toEqual([
+      {
+        productName: findCardProduct("chase-sapphire-reserve")!.name,
+        from: "2026-01-10",
+        to: "2026-12-05",
+        captured: 300,
+        fee: 795,
+      },
+    ]);
+    // Saving again without changing the type adds nothing.
+    const again = applyCardSetting(changed, {
+      debtId: "d1",
+      name: "Card",
+      setting: { kind: "catalog", productId: "chase-sapphire-preferred" },
+      nowISO: NOW_ISO,
+    });
+    expect(again.cards[0].previous).toHaveLength(1);
   });
 });

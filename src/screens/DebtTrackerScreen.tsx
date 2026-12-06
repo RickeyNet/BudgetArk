@@ -91,6 +91,21 @@ import {
   feeNotices,
 } from "../utils/cardBenefits";
 import CardFeeBanner from "../components/CardFeeBanner";
+import CardOfferBanner from "../components/CardOfferBanner";
+import {
+  BONUS_NOTICE_DAYS,
+  INTRO_NOTICE_DAYS,
+  bonusProgress,
+  closeDebtInsights,
+  debtHasInsights,
+  dismissOfferNotice,
+  introAprStatus,
+  offerNotices,
+  purgeDebtInsights,
+  reopenDebtInsights,
+  restoreDebtInsights,
+  setCardOffers,
+} from "../utils/cardOffers";
 import { summarizeInterest } from "../utils/cardInterest";
 import { useCardBenefits } from "../hooks/useCardBenefits";
 import {
@@ -239,6 +254,7 @@ const DebtTrackerScreen: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
   const [editingDebt, setEditingDebt] = useState<Debt | null>(null);
   const [pendingDeleteDebt, setPendingDeleteDebt] = useState<Debt | null>(null);
+  const [deleteInsightsToo, setDeleteInsightsToo] = useState(false);
   const [strategy, setStrategy] = useState<PayoffStrategy>("custom");
   const [showHistory, setShowHistory] = useState(false);
   const [hullExtraDraft, setHullExtraDraft] = useState("100");
@@ -778,22 +794,27 @@ const DebtTrackerScreen: React.FC = () => {
    * the bank link: the debt is already saved and must not report failure.
    */
   const applyCardBenefitsUpdate = cardBenefits.apply;
+  const cardBenefitsState = cardBenefits.state;
   const applyCardType = useCallback(
     async (debtId: string, name: string, extras?: DebtBankLinkExtras) => {
       const card = extras?.card;
-      if (!card) return;
+      const offers = extras?.offers;
+      if (!card && !offers) return;
       try {
         const nowISO = new Date().toISOString();
-        await applyCardBenefitsUpdate((state) =>
-          applyCardSetting(state, {
-            debtId,
-            name,
-            accountKey: card.accountKey,
-            accountName: card.accountName,
-            setting: card.setting,
-            nowISO,
-          })
-        );
+        await applyCardBenefitsUpdate((state) => {
+          const typed = card
+            ? applyCardSetting(state, {
+                debtId,
+                name,
+                accountKey: card.accountKey,
+                accountName: card.accountName,
+                setting: card.setting,
+                nowISO,
+              })
+            : state;
+          return offers ? setCardOffers(typed, debtId, offers) : typed;
+        });
       } catch (error) {
         if (__DEV__) console.error("Card type update failed:", error);
       }
@@ -1092,6 +1113,8 @@ const DebtTrackerScreen: React.FC = () => {
   /** Delete a debt */
   const handleDelete = useCallback(async (debtId: string) => {
     const target = debts.find((d) => d.id === debtId) ?? null;
+    // Insights are kept by default; deleting them is a fresh choice each time.
+    setDeleteInsightsToo(false);
     setPendingDeleteDebt(target);
   }, [debts]);
 
@@ -1115,6 +1138,21 @@ const DebtTrackerScreen: React.FC = () => {
       return;
     }
     setDebts(updated);
+    // Card insights: kept unless the user ticked "also delete". Either
+    // way it is best-effort and never blocks the delete that already
+    // happened; `insightsBefore` lets Undo put a purge back.
+    const insightsBefore = cardBenefitsState;
+    const purgeInsights = deleteInsightsToo;
+    const nowISO = new Date().toISOString();
+    try {
+      await applyCardBenefitsUpdate((state) =>
+        purgeInsights
+          ? purgeDebtInsights(state, debtId, nowISO)
+          : closeDebtInsights(state, { debtId, name: deletedName, nowISO })
+      );
+    } catch (error) {
+      if (__DEV__) console.error("Card insights update on delete failed:", error);
+    }
     await refreshNetWorthSnapshot();
     setPendingDeleteDebt(null);
     triggerHaptic("warning");
@@ -1132,11 +1170,20 @@ const DebtTrackerScreen: React.FC = () => {
           );
           return;
         }
+        try {
+          await applyCardBenefitsUpdate((state) =>
+            purgeInsights
+              ? restoreDebtInsights(state, insightsBefore, debtId)
+              : reopenDebtInsights(state, debtId)
+          );
+        } catch (error) {
+          if (__DEV__) console.error("Card insights restore failed:", error);
+        }
         await refreshNetWorthSnapshot();
         void notifyAchievementCheck();
       },
     });
-  }, [pendingDeleteDebt, pushUndo, notifyAchievementCheck, t]);
+  }, [pendingDeleteDebt, deleteInsightsToo, cardBenefitsState, applyCardBenefitsUpdate, pushUndo, notifyAchievementCheck, t]);
 
   // Payment bulk-delete/undo (inside PaymentHistoryModal) re-adjusts debt
   // balances, so pull fresh debts + resnapshot net worth when it reports a
@@ -1467,6 +1514,11 @@ const DebtTrackerScreen: React.FC = () => {
     [cardBenefits.summaries]
   );
 
+  const offerNoticeList = React.useMemo(
+    () => offerNotices(cardBenefits.state, debts, cardBenefits.now),
+    [cardBenefits.state, cardBenefits.now, debts]
+  );
+
   /** Card benefits per debt, for the thin bar on each card tile. */
   const openBenefits = useCallback(() => setShowBenefitsModal(true), []);
   const benefitsByDebt = React.useMemo(() => {
@@ -1528,6 +1580,36 @@ const DebtTrackerScreen: React.FC = () => {
     return map;
   }, [debts, benefitsByDebt, cardBenefits.state.interest, cardBenefits.now, openBenefits, formatCurrency, t]);
 
+  /** A dated offer per card, for a one-line countdown on its tile. */
+  const offerLineByDebt = React.useMemo(() => {
+    const map = new Map<string, { text: string; warn: boolean; onPress: () => void }>();
+    for (const debt of debts) {
+      const offers = cardBenefits.state.offers?.[debt.id];
+      if (!offers) continue;
+      const intro = introAprStatus(offers, debt, cardBenefits.now);
+      if (intro && intro.daysLeft >= 0 && intro.balance > 0) {
+        map.set(debt.id, {
+          warn: intro.daysLeft <= INTRO_NOTICE_DAYS,
+          onPress: openBenefits,
+          text: t("debts.benefits.offers.tileIntro", { days: intro.daysLeft }),
+        });
+        continue;
+      }
+      const bonus = offers.bonus ? bonusProgress(offers.bonus, cardBenefits.now) : null;
+      if (bonus && !bonus.met && !bonus.expired) {
+        map.set(debt.id, {
+          warn: bonus.daysLeft <= BONUS_NOTICE_DAYS,
+          onPress: openBenefits,
+          text: t("debts.benefits.offers.tileBonus", {
+            remaining: formatCurrency(bonus.remaining),
+            days: bonus.daysLeft,
+          }),
+        });
+      }
+    }
+    return map;
+  }, [debts, cardBenefits.state.offers, cardBenefits.now, openBenefits, formatCurrency, t]);
+
   const renderDebtCard = useCallback(
     ({ item }: { item: Debt }) => (
       <DebtCard
@@ -1535,6 +1617,7 @@ const DebtTrackerScreen: React.FC = () => {
         bankLink={bankLinkByDebt.get(item.id) ?? null}
         benefits={benefitsByDebt.get(item.id) ?? null}
         interestLine={interestLineByDebt.get(item.id) ?? null}
+        offerLine={offerLineByDebt.get(item.id) ?? null}
         onPayment={handleInlinePayment}
         onDelete={handleDelete}
         onEdit={handleEdit}
@@ -1544,7 +1627,7 @@ const DebtTrackerScreen: React.FC = () => {
         payRequestNonce={payRequest?.debtId === item.id ? payRequest.nonce : undefined}
       />
     ),
-    [handleInlinePayment, handleDelete, handleEdit, handleKeepAliveUse, handlePayInputFocus, bankLinkByDebt, benefitsByDebt, interestLineByDebt, focusDebtId, payRequest]
+    [handleInlinePayment, handleDelete, handleEdit, handleKeepAliveUse, handlePayInputFocus, bankLinkByDebt, benefitsByDebt, interestLineByDebt, offerLineByDebt, focusDebtId, payRequest]
   );
 
   /** Summary + section header rendered above the debt list */
@@ -1704,6 +1787,18 @@ const DebtTrackerScreen: React.FC = () => {
           setShowModal(true);
         }}
         onDismiss={handleKeepAliveDismiss}
+      />
+
+      <CardOfferBanner
+        notices={offerNoticeList}
+        onOpen={openBenefits}
+        onDismiss={(notice) => {
+          cardBenefits
+            .apply((state) => dismissOfferNotice(state, notice.debtId, notice.key))
+            .catch(() => {
+              // The banner simply stays if the write fails.
+            });
+        }}
       />
 
       <CardFeeBanner
@@ -2318,6 +2413,37 @@ const DebtTrackerScreen: React.FC = () => {
             <Text style={styles.dialogMessage}>
               {t("debts.screen.deleteDialog.message", { name: pendingDeleteDebt?.name ?? "" })}
             </Text>
+            {pendingDeleteDebt &&
+            debtHasInsights(cardBenefitsState, pendingDeleteDebt.id) ? (
+              <TouchableOpacity
+                style={styles.dialogInsightsRow}
+                onPress={() => setDeleteInsightsToo((current) => !current)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: deleteInsightsToo }}
+                activeOpacity={0.7}
+              >
+                <View
+                  style={[
+                    styles.dialogCheck,
+                    deleteInsightsToo && styles.dialogCheckOn,
+                  ]}
+                >
+                  {deleteInsightsToo ? (
+                    <Text style={styles.dialogCheckMark}>✓</Text>
+                  ) : null}
+                </View>
+                <View style={styles.dialogInsightsText}>
+                  <Text style={styles.dialogInsightsLabel}>
+                    {t("debts.benefits.deleteCard.alsoDelete")}
+                  </Text>
+                  <Text style={styles.dialogInsightsHint}>
+                    {deleteInsightsToo
+                      ? t("debts.benefits.deleteCard.deleteHint")
+                      : t("debts.benefits.deleteCard.keepHint")}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ) : null}
             <View style={styles.dialogActions}>
               <TouchableOpacity
                 style={[styles.dialogButton, styles.dialogCancelButton]}
@@ -3031,6 +3157,28 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
     textAlign: "center",
     marginBottom: 18,
   },
+  dialogInsightsRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    marginTop: -6,
+    marginBottom: 18,
+  },
+  dialogCheck: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: colors.textMuted,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 1,
+  },
+  dialogCheckOn: { borderColor: colors.danger, backgroundColor: colors.danger },
+  dialogCheckMark: { fontSize: 13, fontWeight: "800", color: colors.bg },
+  dialogInsightsText: { flex: 1, gap: 2 },
+  dialogInsightsLabel: { fontSize: 14, fontWeight: "600", color: colors.text },
+  dialogInsightsHint: { fontSize: 12, lineHeight: 17, color: colors.textMuted },
   dialogActions: {
     gap: 10,
   },

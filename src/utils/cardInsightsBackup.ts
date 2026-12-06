@@ -20,11 +20,84 @@ import {
   isCustomProductId,
   type BenefitUsage,
   type CardBenefitsState,
+  type CardOffers,
+  type ClosedCard,
   type TrackedCard,
 } from "./cardBenefits";
 
 const isString = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
+
+const isDateKey = (value: unknown): value is string =>
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+const isStringList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === "string");
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isAmount = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value >= 0;
+
+/**
+ * One card's offers, rebuilt field by field: a bad intro date or a bad
+ * bonus is dropped on its own. Null when nothing valid is left.
+ */
+const parseCardOffers = (value: unknown): CardOffers | null => {
+  if (!isPlainObject(value)) return null;
+  const offers: CardOffers = {};
+  if (isDateKey(value.introAprEnd)) offers.introAprEnd = value.introAprEnd;
+  const bonus = value.bonus;
+  if (
+    isPlainObject(bonus) &&
+    isAmount(bonus.target) &&
+    bonus.target > 0 &&
+    isDateKey(bonus.start) &&
+    isDateKey(bonus.deadline)
+  ) {
+    const spendByDay: Record<string, number> = {};
+    if (isPlainObject(bonus.spendByDay)) {
+      for (const [day, amount] of Object.entries(bonus.spendByDay)) {
+        if (isDateKey(day) && isAmount(amount)) spendByDay[day] = amount;
+      }
+    }
+    offers.bonus = {
+      target: bonus.target,
+      start: bonus.start,
+      deadline: bonus.deadline,
+      spendByDay,
+      manualSpent: isAmount(bonus.manualSpent) ? bonus.manualSpent : undefined,
+    };
+  }
+  if (!offers.introAprEnd && !offers.bonus) return null;
+  if (isStringList(value.dismissed)) offers.dismissed = value.dismissed;
+  return offers;
+};
+
+const parseOffers = (value: unknown): Record<string, CardOffers> => {
+  const result: Record<string, CardOffers> = {};
+  if (!isPlainObject(value)) return result;
+  for (const [debtId, entry] of Object.entries(value)) {
+    const offers = parseCardOffers(entry);
+    if (debtId.length > 0 && offers) result[debtId] = offers;
+  }
+  return result;
+};
+
+const isClosedCard = (value: unknown): value is ClosedCard =>
+  isPlainObject(value) &&
+  isString(value.debtId) &&
+  typeof value.name === "string" &&
+  isString(value.closedAt);
+
+const isPreviousProduct = (value: unknown): boolean =>
+  isPlainObject(value) &&
+  typeof value.productName === "string" &&
+  isDateKey(value.from) &&
+  isDateKey(value.to) &&
+  isAmount(value.captured) &&
+  isAmount(value.fee);
 
 const isTrackedCard = (value: unknown): value is TrackedCard => {
   if (!value || typeof value !== "object") return false;
@@ -36,6 +109,12 @@ const isTrackedCard = (value: unknown): value is TrackedCard => {
     (card.source === "auto" || card.source === "manual") &&
     (card.accountKey === undefined || isString(card.accountKey)) &&
     (card.debtId === undefined || isString(card.debtId)) &&
+    (card.previous === undefined ||
+      (Array.isArray(card.previous) && card.previous.every(isPreviousProduct))) &&
+    (card.ignoredCredits === undefined || isStringList(card.ignoredCredits)) &&
+    (card.learnedCredits === undefined ||
+      (isPlainObject(card.learnedCredits) &&
+        Object.values(card.learnedCredits).every(isStringList))) &&
     (card.perkValues === undefined ||
       (typeof card.perkValues === "object" &&
         card.perkValues !== null &&
@@ -132,6 +211,10 @@ export const parseCardBenefitsState = (
     interest: Array.isArray(parsed.interest)
       ? parsed.interest.filter(isInterestRecord)
       : [],
+    offers: parseOffers(parsed.offers),
+    closedCards: Array.isArray(parsed.closedCards)
+      ? parsed.closedCards.filter(isClosedCard)
+      : [],
   };
 };
 
@@ -155,8 +238,14 @@ export const cardInsightsForBackup = (
     usage: state.usage.filter((record) => cardIds.has(record.cardId)),
     customProducts: state.customProducts ?? [],
     interest: state.interest ?? [],
+    offers: state.offers ?? {},
+    closedCards: state.closedCards ?? [],
   };
-  return cards.length > 0 || (backup.interest?.length ?? 0) > 0 ? backup : null;
+  return cards.length > 0 ||
+    (backup.interest?.length ?? 0) > 0 ||
+    Object.keys(backup.offers ?? {}).length > 0
+    ? backup
+    : null;
 };
 
 /**
@@ -180,7 +269,9 @@ export const sanitizeImportedCardInsights = (
  *    or for the same Debts-tab card;
  *  - usage and interest are unioned by id, for cards that survive;
  *  - a typed interest month is dropped when the other side has the
- *    bank's figure for that card and month (never both).
+ *    bank's figure for that card and month (never both);
+ *  - offers and closed-card entries are per Debts-tab card: the device's
+ *    own entry is kept, the backup's fills in cards it has none for.
  */
 export const mergeCardInsights = (
   local: CardBenefitsState,
@@ -217,5 +308,13 @@ export const mergeCardInsights = (
         record.source === "bank" ||
         !bankMonths.has(`${record.debtId}:${record.date.slice(0, 7)}`)
     ),
+    // The device's own entry wins for a card both sides know.
+    offers: { ...(incoming.offers ?? {}), ...(local.offers ?? {}) },
+    closedCards: [
+      ...(local.closedCards ?? []),
+      ...(incoming.closedCards ?? []).filter(
+        (card) => !(local.closedCards ?? []).some((mine) => mine.debtId === card.debtId)
+      ),
+    ],
   };
 };

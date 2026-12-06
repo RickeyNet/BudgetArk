@@ -15,6 +15,7 @@
 
 import {
   ANNUAL_FEE_PATTERNS,
+  matchCreditBenefit,
   matchesAnyPattern,
   parseBenefitDate,
   resolveCardProduct,
@@ -99,11 +100,8 @@ export const classifyCardLine = (
   }
 
   if (item.amount > 0 && card && product) {
-    const benefit = product.benefits.find(
-      (candidate) =>
-        candidate.tracking === "statementCredit" &&
-        matchesAnyPattern(item.description, candidate.creditPatterns)
-    );
+    // Honours what the user taught this card from the inbox.
+    const benefit = matchCreditBenefit(card, product, item.description);
     if (benefit) return { kind: "benefitCredit", ...named, benefitName: benefit.name };
   }
   return null;

@@ -90,6 +90,55 @@ export interface CardProductDef {
   benefits: readonly CardBenefitDef[];
 }
 
+/**
+ * Lower-fee cards in the same family that issuers commonly allow a
+ * product change to, by product id, cheapest last. Names only: a fee
+ * here would be one more number to go stale. Written from general knowledge of each
+ * issuer's card families, NOT checked against issuer pages: whether a
+ * given account may be product-changed is always the issuer's decision,
+ * and the UI says so. Cards with no cheaper sibling are left out.
+ */
+const DOWNGRADE_PATHS: Readonly<Record<string, readonly string[]>> = {
+  "chase-sapphire-reserve": ["Sapphire Preferred", "Freedom Unlimited", "Freedom Flex"],
+  "chase-sapphire-preferred": ["Freedom Unlimited", "Freedom Flex"],
+  "amex-platinum": ["American Express Gold Card", "American Express Green Card"],
+  "amex-gold": ["American Express Green Card"],
+  "chase-marriott-boundless": ["Marriott Bonvoy Bold"],
+  "chase-marriott-bountiful": ["Marriott Bonvoy Boundless", "Marriott Bonvoy Bold"],
+  "chase-ritz-carlton": ["Marriott Bonvoy Boundless", "Marriott Bonvoy Bold"],
+  "amex-marriott-brilliant": ["Marriott Bonvoy Bevy"],
+  "chase-united-club": ["United Quest", "United Explorer", "United Gateway"],
+  "chase-united-quest": ["United Explorer", "United Gateway"],
+  "chase-united-explorer": ["United Gateway"],
+  "amex-hilton-aspire": ["Hilton Honors Surpass", "Hilton Honors Card"],
+  "amex-hilton-surpass": ["Hilton Honors Card"],
+  "amex-delta-reserve": ["Delta SkyMiles Platinum", "Delta SkyMiles Gold", "Delta SkyMiles Blue"],
+  "amex-delta-platinum": ["Delta SkyMiles Gold", "Delta SkyMiles Blue"],
+  "amex-delta-gold": ["Delta SkyMiles Blue"],
+  "amex-delta-reserve-business": ["Delta SkyMiles Platinum Business", "Delta SkyMiles Gold Business"],
+  "amex-delta-platinum-business": ["Delta SkyMiles Gold Business"],
+  "amex-business-platinum": ["Business Gold Card"],
+  "amex-blue-cash-preferred": ["Blue Cash Everyday"],
+  "capital-one-venture-x": ["Venture", "VentureOne"],
+  "capital-one-venture": ["VentureOne"],
+  "citi-strata-elite": ["Strata Premier", "Strata"],
+  "citi-strata-premier": ["Strata", "Double Cash"],
+  "citi-aadvantage-executive": ["AAdvantage Platinum Select", "AAdvantage MileUp"],
+  "citi-aadvantage-platinum-select": ["AAdvantage MileUp"],
+  "boa-premium-rewards-elite": ["Premium Rewards"],
+  "boa-atmos-summit": ["Atmos Rewards Ascent"],
+  "chase-ihg-premier": ["IHG One Rewards Traveler"],
+  "chase-southwest-priority": ["Rapid Rewards Premier", "Rapid Rewards Plus"],
+  "usbank-altitude-reserve": ["Altitude Connect"],
+  "bilt-palladium": ["Bilt Obsidian", "Bilt Blue"],
+  "wells-fargo-autograph-journey": ["Autograph"],
+  "barclays-jetblue-premier": ["JetBlue Plus", "JetBlue Card"],
+};
+
+/** Lower-fee siblings for a product; empty for custom and unlisted cards. */
+export const downgradeOptionsFor = (productId: string): readonly string[] =>
+  DOWNGRADE_PATHS[productId] ?? [];
+
 export const CARD_PRODUCTS: readonly CardProductDef[] = [
   {
     id: "chase-sapphire-reserve",

@@ -26,6 +26,7 @@
 
 import {
   CARD_PRODUCTS,
+  downgradeOptionsFor,
   findCardProduct,
   type BenefitCadence,
   type CardBenefitDef,
@@ -82,8 +83,59 @@ export interface TrackedCard {
    * comes back by itself for next year's fee.
    */
   feeNoticeDismissedFor?: string;
+  /**
+   * What this card was before its type was changed (a product change
+   * keeps the account, so the card keeps its place). Benefit history
+   * cannot carry over - the benefits are different - so the total the
+   * old product gave back is kept here instead of being lost.
+   */
+  previous?: PreviousProduct[];
+  /**
+   * Statement wording the user confirmed as a benefit credit from the
+   * Review Inbox, by benefit id. Same pattern rules as the catalog's.
+   */
+  learnedCredits?: Record<string, string[]>;
+  /** Wording the user said is NOT a benefit credit. Wins over everything. */
+  ignoredCredits?: string[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PreviousProduct {
+  productName: string;
+  /** `YYYY-MM-DD` tracking began / the type was changed. */
+  from: string;
+  to: string;
+  /** Everything recorded as given back while it was tracked. */
+  captured: number;
+  fee: number;
+}
+
+/** A sign-up bonus: spend `target` between `start` and `deadline`. */
+export interface WelcomeBonus {
+  target: number;
+  start: string;
+  deadline: string;
+  /** Charges seen by the bank sync, per `YYYY-MM-DD`. */
+  spendByDay?: Record<string, number>;
+  /** The user's own figure; replaces the synced total while set. */
+  manualSpent?: number;
+}
+
+/** Time-limited terms of one Debts-tab card (premium or not). */
+export interface CardOffers {
+  /** `YYYY-MM-DD` the 0% intro rate ends. */
+  introAprEnd?: string;
+  bonus?: WelcomeBonus;
+  /** Notice keys the user dismissed (see utils/cardOffers). */
+  dismissed?: string[];
+}
+
+/** A card deleted from the Debts tab whose insights were kept. */
+export interface ClosedCard {
+  debtId: string;
+  name: string;
+  closedAt: string;
 }
 
 export interface BenefitUsage {
@@ -117,6 +169,14 @@ export interface CardBenefitsState {
     amount: number;
     source: "bank" | "manual";
   }[];
+  /** Intro-rate end dates and welcome bonuses, by Debts-tab card id. */
+  offers?: Record<string, CardOffers>;
+  /**
+   * Cards deleted from the Debts tab whose insights the user kept. Their
+   * history stays readable but they are no longer summarised as active
+   * cards (no verdict, fee warning or reminder for a card that is gone).
+   */
+  closedCards?: ClosedCard[];
 }
 
 export const CUSTOM_PRODUCT_PREFIX = "custom:";
@@ -644,12 +704,20 @@ export const summarizeCard = (
   };
 };
 
+const isClosedDebt = (
+  state: CardBenefitsState,
+  debtId: string | undefined
+): boolean =>
+  debtId !== undefined &&
+  (state.closedCards ?? []).some((closed) => closed.debtId === debtId);
+
 export const summarizeCardBenefits = (
   state: CardBenefitsState,
   spend: readonly SpendLine[],
   now: Date
 ): CardBenefitsSummary[] =>
   state.cards
+    .filter((card) => !isClosedDebt(state, card.debtId))
     .map((card) =>
       summarizeCard(
         card,
@@ -890,6 +958,141 @@ export const chargeSignByAccount = (
 
 export const ANNUAL_FEE_PATTERNS = ["annual membership fee", "annual fee"] as const;
 
+/**
+ * The benefit a credit's wording belongs to on this card. What the user
+ * said in the Review Inbox outranks the catalog's guessed wording: text
+ * they marked "not a benefit credit" never matches, and text they
+ * assigned to a benefit matches that benefit (whatever its tracking).
+ */
+export const matchCreditBenefit = (
+  card: Pick<TrackedCard, "learnedCredits" | "ignoredCredits">,
+  product: CardProductDef,
+  description: string
+): CardBenefitDef | undefined => {
+  if (matchesAnyPattern(description, card.ignoredCredits)) return undefined;
+  for (const [benefitId, patterns] of Object.entries(card.learnedCredits ?? {})) {
+    if (!matchesAnyPattern(description, patterns)) continue;
+    const learned = product.benefits.find((benefit) => benefit.id === benefitId);
+    if (learned) return learned;
+  }
+  return product.benefits.find(
+    (candidate) =>
+      candidate.tracking === "statementCredit" &&
+      matchesAnyPattern(description, candidate.creditPatterns)
+  );
+};
+
+/** Most words kept from a description when it is learned as a pattern. */
+const LEARNED_PATTERN_WORDS = 5;
+
+/**
+ * A reusable pattern from one statement line: lower-cased words without
+ * digits (reference numbers and dates change every time), longest-lived
+ * first few only. Empty when nothing usable is left - then nothing is
+ * learned and only the one transaction is affected.
+ */
+export const creditPatternFrom = (description: string): string =>
+  description
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length >= 3 && !/\d/.test(word))
+    .slice(0, LEARNED_PATTERN_WORDS)
+    .join(" ");
+
+/**
+ * The user said an inbox deposit is a benefit credit for `benefitId`.
+ * Records it under the transaction's identity key (the id the sync uses,
+ * so it is never counted twice) and learns the wording for next time.
+ */
+export const markInboxCredit = (
+  state: CardBenefitsState,
+  input: {
+    cardId: string;
+    benefitId: string;
+    txKey: string;
+    amount: number;
+    /** `YYYY-MM-DD`. */
+    date: string;
+    description: string;
+    nowISO: string;
+  }
+): CardBenefitsState => {
+  const card = state.cards.find((candidate) => candidate.id === input.cardId);
+  if (!card || !(input.amount > 0)) return state;
+  const pattern = creditPatternFrom(input.description);
+  const learned: Record<string, string[]> = {};
+  for (const [benefitId, patterns] of Object.entries(card.learnedCredits ?? {})) {
+    const rest = patterns.filter((existing) => existing !== pattern);
+    if (rest.length > 0) learned[benefitId] = rest;
+  }
+  if (pattern) learned[input.benefitId] = [...(learned[input.benefitId] ?? []), pattern];
+  return {
+    ...state,
+    cards: state.cards.map((candidate) =>
+      candidate.id === card.id
+        ? {
+            ...candidate,
+            learnedCredits: learned,
+            ignoredCredits: (candidate.ignoredCredits ?? []).filter(
+              (existing) => existing !== pattern
+            ),
+            confirmedBenefits: candidate.confirmedBenefits?.includes(input.benefitId)
+              ? candidate.confirmedBenefits
+              : [...(candidate.confirmedBenefits ?? []), input.benefitId],
+            updatedAt: input.nowISO,
+          }
+        : candidate
+    ),
+    usage: [
+      ...state.usage.filter((record) => record.id !== input.txKey),
+      {
+        id: input.txKey,
+        cardId: card.id,
+        benefitId: input.benefitId,
+        amount: roundToCents(input.amount),
+        date: input.date,
+        source: "credit",
+      },
+    ],
+  };
+};
+
+/**
+ * The user said an inbox row labelled as a benefit credit is not one:
+ * the recorded credit is taken back and the wording is never matched on
+ * this card again.
+ */
+export const unmarkInboxCredit = (
+  state: CardBenefitsState,
+  input: { cardId: string; txKey: string; description: string; nowISO: string }
+): CardBenefitsState => {
+  const card = state.cards.find((candidate) => candidate.id === input.cardId);
+  if (!card) return state;
+  const pattern = creditPatternFrom(input.description);
+  const learned: Record<string, string[]> = {};
+  for (const [benefitId, patterns] of Object.entries(card.learnedCredits ?? {})) {
+    const rest = patterns.filter((existing) => existing !== pattern);
+    if (rest.length > 0) learned[benefitId] = rest;
+  }
+  return {
+    ...state,
+    cards: state.cards.map((candidate) =>
+      candidate.id === card.id
+        ? {
+            ...candidate,
+            learnedCredits: learned,
+            ignoredCredits:
+              pattern && !(candidate.ignoredCredits ?? []).includes(pattern)
+                ? [...(candidate.ignoredCredits ?? []), pattern]
+                : candidate.ignoredCredits,
+            updatedAt: input.nowISO,
+          }
+        : candidate
+    ),
+    usage: state.usage.filter((record) => record.id !== input.txKey),
+  };
+};
+
 export const autoCardId = (accountKey: string): string => `auto:${accountKey}`;
 
 /**
@@ -1020,11 +1223,7 @@ export const planCardBenefitsSync = (input: {
     }
 
     if (!(flow > 0) || knownUsage.has(tx.key)) continue;
-    const benefit = product.benefits.find(
-      (candidate) =>
-        candidate.tracking === "statementCredit" &&
-        matchesAnyPattern(tx.description, candidate.creditPatterns)
-    );
+    const benefit = matchCreditBenefit(card, product, tx.description);
     if (!benefit) continue;
     if (!card.confirmedBenefits?.includes(benefit.id)) {
       card.confirmedBenefits = [...(card.confirmedBenefits ?? []), benefit.id];
@@ -1301,6 +1500,31 @@ export const applyCardSetting = (
     ? setting.anniversaryMonth
     : undefined;
 
+  // A change of type on a live card: its benefit history cannot carry
+  // over (different benefits), so what the old product gave back is kept
+  // as a line of history instead of vanishing.
+  const oldProduct =
+    existing && !existing.removedAt && !sameProduct
+      ? resolveCardProduct(state, existing.productId)
+      : undefined;
+  const previous: PreviousProduct[] | undefined =
+    existing && oldProduct
+      ? [
+          ...(existing.previous ?? []),
+          {
+            productName: oldProduct.name,
+            from: existing.trackedSince,
+            to: toDateKey(now),
+            captured: roundToCents(
+              state.usage
+                .filter((record) => record.cardId === existing.id)
+                .reduce((sum, record) => sum + record.amount, 0)
+            ),
+            fee: oldProduct.annualFee,
+          },
+        ]
+      : existing?.previous;
+
   const base: TrackedCard =
     sameProduct && existing
       ? existing
@@ -1309,6 +1533,7 @@ export const applyCardSetting = (
           productId,
           source: "manual",
           trackedSince: toDateKey(now),
+          previous,
           createdAt: nowISO,
           updatedAt: nowISO,
         };
@@ -1668,6 +1893,8 @@ export interface FeeNotice {
   paidOff: boolean;
   /** `YYYY-MM-DD` of the year end, the dismissal key. */
   yearEndKey: string;
+  /** Lower-fee cards in the same family, when the catalog knows any. */
+  downgradeTo: readonly string[];
 }
 
 export const feeNotices = (
@@ -1689,6 +1916,7 @@ export const feeNotices = (
       captured: summary.captured,
       paidOff: summary.captured >= summary.fee,
       yearEndKey: toDateKey(summary.yearEnd),
+      downgradeTo: downgradeOptionsFor(summary.product.id),
     }))
     .sort((a, b) => a.daysLeft - b.daysLeft);
 

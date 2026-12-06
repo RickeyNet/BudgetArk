@@ -96,6 +96,8 @@ interface DebtCardProps {
    * insights. Null when there is nothing worth saying.
    */
   interestLine?: { text: string; warn: boolean; onPress: () => void } | null;
+  /** A dated offer worth a glance: 0% rate ending, or a bonus deadline. */
+  offerLine?: { text: string; warn: boolean; onPress: () => void } | null;
 
   /**
    * Fired when the inline pay input gains focus so the parent list can
@@ -117,7 +119,7 @@ interface DebtCardProps {
 }
 
 /* ─── Component ─── */
-const DebtCard: React.FC<DebtCardProps> = ({ debt, onPayment, onDelete, onEdit, onKeepAliveUse, onPayInputFocus, bankLink = null, benefits = null, interestLine = null, isFocusDebt = false, payRequestNonce }) => {
+const DebtCard: React.FC<DebtCardProps> = ({ debt, onPayment, onDelete, onEdit, onKeepAliveUse, onPayInputFocus, bankLink = null, benefits = null, interestLine = null, offerLine = null, isFocusDebt = false, payRequestNonce }) => {
   /** Get current theme colors */
   const { colors } = useTheme();
   const { formatCurrency } = useCurrency();
@@ -504,6 +506,30 @@ const DebtCard: React.FC<DebtCardProps> = ({ debt, onPayment, onDelete, onEdit, 
             />
             <Text style={styles.benefitsStripName} numberOfLines={1}>
               {interestLine.text}
+            </Text>
+          </View>
+        </TouchableOpacity>
+      ) : null}
+
+      {offerLine ? (
+        <TouchableOpacity
+          style={styles.benefitsStrip}
+          onPress={offerLine.onPress}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={t("debts.benefits.tile.openA11y")}
+        >
+          <View style={styles.benefitsStripRow}>
+            <View
+              style={[
+                styles.benefitsDot,
+                {
+                  backgroundColor: offerLine.warn ? colors.warning : colors.accent,
+                },
+              ]}
+            />
+            <Text style={styles.benefitsStripName} numberOfLines={1}>
+              {offerLine.text}
             </Text>
           </View>
         </TouchableOpacity>

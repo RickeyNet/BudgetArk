@@ -81,6 +81,8 @@ describe("sanitizeImportedCardInsights", () => {
       usage: [],
       customProducts: [],
       interest: [],
+      offers: {},
+      closedCards: [],
     });
   });
 });
@@ -118,5 +120,42 @@ describe("mergeCardInsights", () => {
       }
     );
     expect(merged.interest?.map((r) => r.id)).toEqual(["bank1", "manual:d1:2026-05"]);
+  });
+});
+
+describe("offers and closed cards in a backup", () => {
+  it("round-trips valid offers and drops malformed ones field by field", () => {
+    const parsed = parseCardBenefitsState({
+      cards: [],
+      usage: [],
+      offers: {
+        d1: {
+          introAprEnd: "2027-03-01",
+          bonus: { target: 4000, start: "2026-11-01", deadline: "2027-02-01", spendByDay: { "2026-11-02": 50, nope: 3 } },
+        },
+        d2: { introAprEnd: "March", bonus: { target: -1, start: "x", deadline: "y" } },
+        d3: "junk",
+      },
+      closedCards: [{ debtId: "d9", name: "Old card", closedAt: "2026-06-01T00:00:00.000Z" }, { name: "no id" }],
+    });
+    expect(Object.keys(parsed?.offers ?? {})).toEqual(["d1"]);
+    expect(parsed?.offers?.d1.bonus?.spendByDay).toEqual({ "2026-11-02": 50 });
+    expect(parsed?.closedCards).toEqual([
+      { debtId: "d9", name: "Old card", closedAt: "2026-06-01T00:00:00.000Z" },
+    ]);
+  });
+
+  it("a backup holding only offers is still written, and the device's entry wins a merge", () => {
+    const mine = { cards: [], usage: [], offers: { d1: { introAprEnd: "2027-03-01" } } };
+    expect(cardInsightsForBackup(mine)?.offers).toEqual(mine.offers);
+    const merged = mergeCardInsights(mine, {
+      cards: [],
+      usage: [],
+      offers: { d1: { introAprEnd: "2027-09-09" }, d2: { introAprEnd: "2027-05-05" } },
+    });
+    expect(merged.offers).toEqual({
+      d1: { introAprEnd: "2027-03-01" },
+      d2: { introAprEnd: "2027-05-05" },
+    });
   });
 });

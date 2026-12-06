@@ -69,6 +69,7 @@ import { identityKeyFor, planIngest, planStalePending } from "./ingest";
 import { updateCardBenefitsState } from "../../storage/cardBenefitsStorage";
 import { planCardBenefitsSync } from "../../utils/cardBenefits";
 import { planInterestSync } from "../../utils/cardInterest";
+import { planBonusSync } from "../../utils/cardOffers";
 import {
   applyEntryAmountCorrections,
   autoApproveInboxByRules,
@@ -276,9 +277,15 @@ const applyCardBenefits = async (
         accounts,
         transactions: keyed,
       });
-      return interest.changed
+      const withInterest = interest.changed
         ? { ...benefits, interest: interest.records }
         : benefits;
+      // Charges toward an open welcome bonus.
+      return planBonusSync({
+        state: withInterest,
+        accounts,
+        transactions: keyed,
+      }).state;
     });
   } catch (error) {
     if (__DEV__) console.error("Card benefits update failed:", error);

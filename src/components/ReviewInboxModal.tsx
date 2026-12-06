@@ -93,9 +93,14 @@ import {
 } from "../storage/cardBenefitsStorage";
 import {
   EMPTY_CARD_BENEFITS_STATE,
+  markInboxCredit,
+  resolveCardProduct,
   setCardAnniversaryMonth,
+  toDateKey,
+  unmarkInboxCredit,
   type CardBenefitsState,
 } from "../utils/cardBenefits";
+import { identityKeyFor } from "../services/connections/ingest";
 import {
   classifyCardLine,
   suggestedCategoryForCardLine,
@@ -259,6 +264,8 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
   const [cardState, setCardState] = useState<CardBenefitsState>(
     EMPTY_CARD_BENEFITS_STATE
   );
+  // The deposit row whose "which benefit is this?" chips are showing.
+  const [creditPickFor, setCreditPickFor] = useState<string | null>(null);
   /** Live merchant rules, so the "make it a rule" nudge knows what's covered. */
   const [rules, setRules] = useState<MerchantRule[]>([]);
   /** Purchase plans (never the emergency fund) an outflow can be added to. */
@@ -467,6 +474,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
   );
 
   const toggleExpand = useCallback((item: PendingTransaction) => {
+    setCreditPickFor(null);
     setExpandedId((prev) => {
       if (prev === item.id) return null;
       const cardLine = cardLineById.get(item.id);
@@ -1021,6 +1029,32 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
     const cardLineCard = cardLine?.cardId
       ? cardState.cards.find((card) => card.id === cardLine.cardId)
       : undefined;
+    // The tracked card this row's account feeds, for correcting detection.
+    const accountCard = cardState.cards.find(
+      (card) =>
+        card.accountKey === `${item.connectionId}:${item.externalAccountId}` &&
+        !card.removedAt
+    );
+    const accountProduct = accountCard
+      ? resolveCardProduct(cardState, accountCard.productId)
+      : undefined;
+    const provider = connections.find(
+      (connection) => connection.id === item.connectionId
+    )?.provider;
+    // The id the bank sync records a credit under, so a correction here
+    // and the sync can never count the same transaction twice.
+    const creditKey = provider
+      ? identityKeyFor(provider, item.externalAccountId, item.providerTxId)
+      : null;
+    const applyCardEdit = (
+      update: (state: CardBenefitsState) => CardBenefitsState
+    ) => {
+      void updateCardBenefitsState(update)
+        .then(setCardState)
+        .catch(() => {
+          // Best-effort: the row stays as it was.
+        });
+    };
     const busy = busyId === item.id;
     const isExpense = item.amount < 0;
     // Refund switch (deposits only). While on, the row is not a paycheck
@@ -1198,6 +1232,86 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
                     }`
                   : ""}
               </Text>
+            ) : null}
+            {expanded &&
+            cardLine?.kind === "benefitCredit" &&
+            accountCard &&
+            creditKey ? (
+              <TouchableOpacity
+                onPress={() => {
+                  const nowISO = new Date().toISOString();
+                  applyCardEdit((state) =>
+                    unmarkInboxCredit(state, {
+                      cardId: accountCard.id,
+                      txKey: creditKey,
+                      description: item.description,
+                      nowISO,
+                    })
+                  );
+                  setDraftRefund(false);
+                }}
+                accessibilityRole="button"
+              >
+                <Text style={styles.cardLineAction}>
+                  {t("debts.benefits.inbox.notCredit")}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+            {expanded &&
+            !cardLine &&
+            item.amount > 0 &&
+            accountCard &&
+            accountProduct &&
+            accountProduct.benefits.length > 0 &&
+            creditKey ? (
+              creditPickFor === item.id ? (
+                <View style={styles.cardLinePick}>
+                  <Text style={styles.cardLinePickTitle}>
+                    {t("debts.benefits.inbox.pickBenefit", {
+                      card: accountProduct.name,
+                    })}
+                  </Text>
+                  <View style={styles.cardLineChips}>
+                    {accountProduct.benefits.map((benefit) => (
+                      <TouchableOpacity
+                        key={benefit.id}
+                        style={styles.cardLineChip}
+                        onPress={() => {
+                          const posted = new Date(item.postedAt);
+                          const nowISO = new Date().toISOString();
+                          applyCardEdit((state) =>
+                            markInboxCredit(state, {
+                              cardId: accountCard.id,
+                              benefitId: benefit.id,
+                              txKey: creditKey,
+                              amount: item.amount,
+                              date: toDateKey(
+                                Number.isNaN(posted.getTime()) ? new Date() : posted
+                              ),
+                              description: item.description,
+                              nowISO,
+                            })
+                          );
+                          setCreditPickFor(null);
+                          setDraftRefund(true);
+                        }}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.cardLineChipText}>{benefit.name}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  onPress={() => setCreditPickFor(item.id)}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.cardLineAction}>
+                    {t("debts.benefits.inbox.markCredit")}
+                  </Text>
+                </TouchableOpacity>
+              )
             ) : null}
             {expanded &&
             cardLine?.kind === "annualFee" &&
@@ -2452,6 +2566,17 @@ const makeStyles = (colors: ThemeColors) =>
       fontWeight: "600",
       marginTop: 2,
     },
+    cardLinePick: { gap: 6, paddingVertical: 6 },
+    cardLinePickTitle: { fontSize: 12, fontWeight: "600", color: colors.textDim },
+    cardLineChips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+    cardLineChip: {
+      borderWidth: 1,
+      borderColor: colors.accent,
+      borderRadius: 999,
+      paddingVertical: 5,
+      paddingHorizontal: 11,
+    },
+    cardLineChipText: { fontSize: 12, fontWeight: "600", color: colors.accent },
     cardLineAction: {
       fontSize: 13,
       fontWeight: "700",

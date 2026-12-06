@@ -64,6 +64,14 @@ import { parseMoneyInput } from "../utils/parseMoneyInput";
 import { sanitizeTextInput } from "../utils/sanitize";
 import { useValueChanged } from "../hooks/useValueChanged";
 import CardTypeField from "./CardTypeField";
+import CardOffersField, {
+  EMPTY_CARD_OFFERS_DRAFT,
+  cardOffersFromDraft,
+  draftFromCardOffers,
+  type CardOffersDraft,
+} from "./CardOffersField";
+import { cardOffersInputFor, type CardOffersInput } from "../utils/cardOffers";
+import { findCardProduct } from "../data/cardBenefitsCatalog";
 import { getCardBenefitsState } from "../storage/cardBenefitsStorage";
 import {
   EMPTY_CARD_TYPE_DRAFT,
@@ -95,6 +103,11 @@ export interface DebtBankLinkExtras {
    * untouched sheet never clears what a bank sync recognised.
    */
   card?: { setting: CardSetting; accountKey?: string; accountName?: string };
+  /**
+   * The card's offers (intro-rate end, welcome bonus). Absent when the
+   * section was not touched, so an untouched sheet changes nothing.
+   */
+  offers?: CardOffersInput;
 }
 
 /** "Jun 25" (in the app language) for a link's lastExternalBalanceAt, or null when unknown. */
@@ -278,6 +291,15 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
   const [cardType, setCardType] = useState<CardTypeDraft>(EMPTY_CARD_TYPE_DRAFT);
   const [cardTypeTouched, setCardTypeTouched] = useState(false);
   const [cardTypeDeclined, setCardTypeDeclined] = useState(false);
+  // The type as saved, to warn before a change that resets benefit history.
+  const [savedCardType, setSavedCardType] = useState<{
+    kind: CardSetting["kind"];
+    productId?: string;
+  }>({ kind: "none" });
+  const [offersDraft, setOffersDraft] = useState<CardOffersDraft>(
+    EMPTY_CARD_OFFERS_DRAFT
+  );
+  const [offersTouched, setOffersTouched] = useState(false);
   // MonthYearPicker (confirm mode) owns the year/tentative-month state and
   // seeds it from goalMonth on each open, so cancelling leaves the saved
   // goal untouched.
@@ -311,6 +333,9 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
     setCardType(EMPTY_CARD_TYPE_DRAFT);
     setCardTypeTouched(false);
     setCardTypeDeclined(false);
+    setSavedCardType({ kind: "none" });
+    setOffersDraft(EMPTY_CARD_OFFERS_DRAFT);
+    setOffersTouched(false);
   }
 
   // Load connected-account links each time the modal opens and seed the
@@ -340,6 +365,14 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
         );
         setCardType(draftFromCardSetting(stored.setting));
         setCardTypeDeclined(stored.declined);
+        setSavedCardType({
+          kind: stored.setting.kind,
+          productId:
+            stored.setting.kind === "catalog" ? stored.setting.productId : undefined,
+        });
+        setOffersDraft(
+          draftFromCardOffers(cardOffersInputFor(benefits, editDebt.id))
+        );
       })
       .catch(() => {
         if (!cancelled) setAccountLinks([]);
@@ -390,6 +423,25 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
     setCardType(next);
     setCardTypeTouched(true);
   }, []);
+
+  /**
+   * Set when the sheet is about to change (or remove) a saved card type:
+   * that resets the card's benefit history, so it is said before Save.
+   */
+  const cardTypeChange = React.useMemo((): { name: string; removed: boolean } | null => {
+    if (savedCardType.kind === "none") return null;
+    const same =
+      cardType.kind === savedCardType.kind &&
+      (cardType.kind !== "catalog" || cardType.productId === savedCardType.productId);
+    if (same) return null;
+    return {
+      name:
+        (savedCardType.productId
+          ? findCardProduct(savedCardType.productId)?.name
+          : undefined) ?? name,
+      removed: cardType.kind === "none",
+    };
+  }, [savedCardType, cardType.kind, cardType.productId, name]);
 
   const bankAsOfDate = bankLink
     ? formatBankAsOfDate(bankLink.lastExternalBalanceAt, i18n.language)
@@ -512,6 +564,16 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
                   accountName: bankLink?.externalName,
                 }
               : undefined,
+          offers: offersTouched
+            ? cardOffersFromDraft(
+                offersDraft,
+                (text) => parseMoneyInput(text) ?? NaN,
+                (() => {
+                  const today = new Date();
+                  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+                })()
+              )
+            : undefined,
         }
       : undefined;
     // Bank-owned balance: originalBalance is a high-water mark so the payoff
@@ -588,9 +650,13 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
     setBankUpdateBalance(true);
     setCardType(EMPTY_CARD_TYPE_DRAFT);
     setCardTypeTouched(false);
+    setOffersDraft(EMPTY_CARD_OFFERS_DRAFT);
+    setOffersTouched(false);
   }, [
     cardType,
     cardTypeTouched,
+    offersDraft,
+    offersTouched,
     bankLink,
     name,
     balance,
@@ -969,6 +1035,28 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
                   linked={bankLink !== null}
                 />
               )}
+              {isCreditCard && cardTypeChange !== null && (
+                <Text style={[styles.dueDayHint, styles.cardTypeChangeNote]}>
+                  {cardTypeChange.removed
+                    ? t("debts.benefits.form.typeRemoveNote", {
+                        card: cardTypeChange.name,
+                      })
+                    : t("debts.benefits.form.typeChangeNote", {
+                        card: cardTypeChange.name,
+                      })}
+                </Text>
+              )}
+
+              {/* ── Offers: intro rate and welcome bonus (credit cards only) ── */}
+              {isCreditCard && (
+                <CardOffersField
+                  draft={offersDraft}
+                  onChange={(next) => {
+                    setOffersDraft(next);
+                    setOffersTouched(true);
+                  }}
+                />
+              )}
 
               {/* ── Card Keep-Alive (credit cards only) ── */}
               {isCreditCard && (
@@ -1209,6 +1297,11 @@ const makeStyles = (colors: ThemeColors) =>
     ownerBtnText: {
       fontSize: 13,
       fontWeight: "600",
+    },
+    cardTypeChangeNote: {
+      color: colors.warning,
+      marginTop: -8,
+      marginBottom: 16,
     },
     dueDayHint: {
       fontSize: 12,

@@ -64,6 +64,9 @@ import {
   formatAnnualReportShareText,
   type AnnualReportData,
 } from "../utils/annualReport";
+import { getCardBenefitsState } from "../storage/cardBenefitsStorage";
+import type { CardBenefitsState } from "../utils/cardBenefits";
+import { cardYearTotals } from "../utils/cardOffers";
 
 interface AnnualReportViewProps {
   /** True while the Year tab is on screen; each activation reloads storage. */
@@ -115,6 +118,11 @@ const AnnualReportView = forwardRef<
     new Date().getFullYear()
   );
   const [report, setReport] = useState<AnnualReportData | null>(null);
+  const [cardState, setCardState] = useState<CardBenefitsState | null>(null);
+  const cardYear = useMemo(
+    () => (cardState ? cardYearTotals(cardState, selectedYear) : null),
+    [cardState, selectedYear]
+  );
   const [isLoaded, setIsLoaded] = useState(false);
   // Kept so a category breakdown can be computed on tap without another
   // storage read.
@@ -180,6 +188,14 @@ const AnnualReportView = forwardRef<
           getAllLimitsByMonth(),
         ]);
         if (cancelled) return;
+        // Card insights is an extra section: a failed read just hides it.
+        void getCardBenefitsState()
+          .then((state) => {
+            if (!cancelled) setCardState(state);
+          })
+          .catch(() => {
+            if (!cancelled) setCardState(null);
+          });
 
         const availableYears = listReportYears({ entries, payments, snapshots });
         const year = availableYears.includes(selectedYear)
@@ -429,6 +445,48 @@ const AnnualReportView = forwardRef<
                   </Text>
                 </View>
               </View>
+
+              {/* What the cards cost and gave back (Card insights) */}
+              {cardYear && (
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>{t("debts.benefits.year.title")}</Text>
+                  <View style={styles.flowRow}>
+                    <Text style={styles.flowLabel}>{t("debts.benefits.year.back")}</Text>
+                    <Text style={[styles.flowValue, { color: colors.success }]}>
+                      {formatCurrency(cardYear.back)}
+                    </Text>
+                  </View>
+                  <View style={styles.flowRow}>
+                    <Text style={styles.flowLabel}>{t("debts.benefits.year.fees")}</Text>
+                    <Text style={[styles.flowValue, { color: colors.warning }]}>
+                      {formatCurrency(cardYear.fees)}
+                    </Text>
+                  </View>
+                  <View style={styles.flowRow}>
+                    <Text style={styles.flowLabel}>
+                      {t("debts.benefits.year.interest")}
+                    </Text>
+                    <Text style={[styles.flowValue, { color: colors.warning }]}>
+                      {formatCurrency(cardYear.interest)}
+                    </Text>
+                  </View>
+                  <View style={[styles.flowRow, styles.flowRowLast]}>
+                    <Text style={[styles.flowLabel, styles.flowLabelStrong]}>
+                      {t("debts.benefits.year.net")}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.flowValue,
+                        styles.flowValueStrong,
+                        { color: cardYear.net >= 0 ? colors.success : colors.danger },
+                      ]}
+                    >
+                      {cardYear.net >= 0 ? "+" : "−"}
+                      {formatCurrency(Math.abs(cardYear.net))}
+                    </Text>
+                  </View>
+                </View>
+              )}
 
               {/* Months under budget */}
               {report.monthsWithLimits > 0 && (
