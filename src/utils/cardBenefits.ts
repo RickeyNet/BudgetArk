@@ -179,7 +179,7 @@ const standsAlone = (text: string, word: string): boolean => {
  * of a longer word is not one: "edit" must not be found inside "credit"
  * (that once filed every statement credit under The Edit), nor "card"
  * inside "mastercard". The end is left open so "doordash" still matches
- * "doordash*order" and "DOORDASHCREDIT"-style run-ons.
+ * "doordash*order". Used for short words only - see patternMatches.
  */
 const startsWord = (text: string, word: string): boolean => {
   let from = 0;
@@ -191,13 +191,25 @@ const startsWord = (text: string, word: string): boolean => {
   }
 };
 
+/**
+ * Words this long are distinctive enough to match anywhere, which keeps
+ * run-together bank text working ("SQDOORDASH", "DOORDASHCREDIT").
+ * Shorter words ("edit", "card", "lyft", "resy") are the ones that turn
+ * up inside other words, so they must start a word.
+ */
+const LOOSE_WORD_LENGTH = 6;
+
 /** All space-separated words of `pattern` appear in `text` (lowercased). */
 const patternMatches = (text: string, pattern: string): boolean => {
   const words = pattern.split(" ").filter(Boolean);
   return (
     words.length > 0 &&
     words.every((word) =>
-      word.length <= 2 ? standsAlone(text, word) : startsWord(text, word)
+      word.length <= 2
+        ? standsAlone(text, word)
+        : word.length < LOOSE_WORD_LENGTH
+          ? startsWord(text, word)
+          : text.includes(word)
     )
   );
 };
@@ -448,6 +460,11 @@ export interface CardBenefitsSummary {
   available: number;
   /** Dollars in closed periods this year that went unused. */
   missed: number;
+  /**
+   * Dollars that can still be collected before the year ends: what is
+   * left of every period that has not closed yet.
+   */
+  obtainable: number;
   fee: number;
   /** Days until the annual fee posts again; null when unknown. */
   renewsInDays: number | null;
@@ -484,6 +501,7 @@ export const summarizeCard = (
   let captured = 0;
   let available = 0;
   let missed = 0;
+  let obtainable = 0;
 
   const benefits = product.benefits.map((listed): BenefitStatus => {
     // A perk the user has put a value on is treated as worth that much
@@ -550,6 +568,9 @@ export const summarizeCard = (
         const periodUsed = usedIn(period);
         available += allowance;
         captured += periodUsed;
+        if (period.end.getTime() > now.getTime()) {
+          obtainable += Math.max(0, allowance - periodUsed);
+        }
         if (countsAsMissable(period)) missed += allowance - periodUsed;
         period = nextPeriod(period);
       }
@@ -608,6 +629,7 @@ export const summarizeCard = (
     captured: roundToCents(captured),
     available: roundToCents(available),
     missed: roundToCents(missed),
+    obtainable: roundToCents(obtainable),
     fee: product.annualFee,
     renewsInDays: validMonth(card.anniversaryMonth)
       ? Math.max(0, daysBetween(now, year.end))
@@ -819,6 +841,47 @@ export interface BenefitTransaction {
   key: string;
 }
 
+/**
+ * Which sign a CHARGE has on each account, learned from the batch.
+ *
+ * Providers disagree on card accounts: some report a purchase as a
+ * negative amount, some as positive. Rather than trust one convention,
+ * the batch decides: on a card, purchases far outnumber payments and
+ * credits, so the sign most transactions share is the charge sign. With
+ * too few rows, or no clear majority, it falls back to negative (the
+ * convention the rest of the connections code documents).
+ */
+export const CHARGE_SIGN_MIN_ROWS = 8;
+export const CHARGE_SIGN_MAJORITY = 0.7;
+
+export const chargeSignByAccount = (
+  transactions: readonly {
+    externalAccountId: string;
+    amount: number;
+    pending: boolean;
+  }[]
+): Map<string, 1 | -1> => {
+  const counts = new Map<string, { positive: number; negative: number }>();
+  for (const tx of transactions) {
+    if (tx.pending || !Number.isFinite(tx.amount) || tx.amount === 0) continue;
+    const count = counts.get(tx.externalAccountId) ?? { positive: 0, negative: 0 };
+    if (tx.amount > 0) count.positive += 1;
+    else count.negative += 1;
+    counts.set(tx.externalAccountId, count);
+  }
+  const signs = new Map<string, 1 | -1>();
+  for (const [accountId, count] of counts) {
+    const total = count.positive + count.negative;
+    signs.set(
+      accountId,
+      total >= CHARGE_SIGN_MIN_ROWS && count.positive / total >= CHARGE_SIGN_MAJORITY
+        ? 1
+        : -1
+    );
+  }
+  return signs;
+};
+
 const ANNUAL_FEE_PATTERNS = ["annual membership fee", "annual fee"] as const;
 
 export const autoCardId = (accountKey: string): string => `auto:${accountKey}`;
@@ -920,6 +983,7 @@ export const planCardBenefitsSync = (input: {
 
   const knownUsage = new Set(input.state.usage.map((record) => record.id));
   const added: BenefitUsage[] = [];
+  const chargeSigns = chargeSignByAccount(input.transactions);
 
   for (const tx of input.transactions) {
     if (tx.pending) continue;
@@ -930,7 +994,11 @@ export const planCardBenefitsSync = (input: {
     const date = parseBenefitDate(tx.postedAt);
     if (!date) continue;
 
-    if (tx.amount < 0) {
+    // `flow` is negative for a charge and positive for money back,
+    // whichever way this provider signs card transactions.
+    const flow =
+      (chargeSigns.get(tx.externalAccountId) ?? -1) === -1 ? tx.amount : -tx.amount;
+    if (flow < 0) {
       if (
         card.anniversarySource !== "manual" &&
         matchesAnyPattern(tx.description, ANNUAL_FEE_PATTERNS) &&
@@ -945,7 +1013,7 @@ export const planCardBenefitsSync = (input: {
       continue;
     }
 
-    if (!(tx.amount > 0) || knownUsage.has(tx.key)) continue;
+    if (!(flow > 0) || knownUsage.has(tx.key)) continue;
     const benefit = product.benefits.find(
       (candidate) =>
         candidate.tracking === "statementCredit" &&
@@ -960,7 +1028,7 @@ export const planCardBenefitsSync = (input: {
       id: tx.key,
       cardId: card.id,
       benefitId: benefit.id,
-      amount: roundToCents(tx.amount),
+      amount: roundToCents(flow),
       date: toDateKey(date),
       source: "credit",
     });
@@ -1481,7 +1549,11 @@ export const cardDashboardTotals = (
  *
  *  - ahead:    more has come back this year than the fee cost.
  *  - onTrack:  not there yet, but at the pace so far it will be by renewal.
- *  - behind:   at the pace so far the year ends short of the fee.
+ *  - canStill: the pace is short, but the credits still open this year
+ *    are enough to cover the fee (a card whose big credit lands late in
+ *    the year is this, not "behind").
+ *  - behind:   even collecting every credit still open, the year ends
+ *    short of the fee. A certainty, not a projection.
  *  - noFee:    nothing to earn back; whatever comes back is gain.
  *  - perksOnly: no dollar benefits to set against the fee.
  *  - tooEarly: under VERDICT_MIN_DAYS of tracking, so a pace would be a
@@ -1493,6 +1565,7 @@ export const cardDashboardTotals = (
 export type CardVerdictKind =
   | "ahead"
   | "onTrack"
+  | "canStill"
   | "behind"
   | "noFee"
   | "perksOnly"
@@ -1502,7 +1575,7 @@ export interface CardVerdict {
   kind: CardVerdictKind;
   /** Dollars back minus the fee (negative while the fee is not covered). */
   net: number;
-  /** Dollars the year ends short of the fee at this pace ("behind" only). */
+  /** Dollars short even after every open credit is used ("behind" only). */
   shortfall: number;
 }
 
@@ -1529,11 +1602,18 @@ export const cardVerdict = (
       : summary.yearStart;
   const elapsedDays = daysBetween(start, now);
   const totalDays = daysBetween(start, summary.yearEnd);
-  if (elapsedDays < VERDICT_MIN_DAYS || totalDays <= 0) return verdict("tooEarly");
-  const projected = (summary.captured / elapsedDays) * totalDays;
-  return projected >= summary.fee
-    ? verdict("onTrack")
-    : verdict("behind", summary.fee - projected);
+  const reachable = summary.captured + summary.obtainable;
+  // A card first tracked partway through its year has credits we never
+  // saw, so for its first month nothing is said either way.
+  if (start !== summary.yearStart && elapsedDays < VERDICT_MIN_DAYS) {
+    return verdict("tooEarly");
+  }
+  if (reachable < summary.fee) return verdict("behind", summary.fee - reachable);
+  if (elapsedDays >= VERDICT_MIN_DAYS && totalDays > 0) {
+    const projected = (summary.captured / elapsedDays) * totalDays;
+    if (projected >= summary.fee) return verdict("onTrack");
+  }
+  return verdict("canStill");
 };
 
 /**
@@ -1564,3 +1644,13 @@ export const setPerkValue = (
     }),
   };
 };
+
+/** Whole months since the catalog's terms were last checked. */
+export const catalogAgeMonths = (asOf: string, now: Date): number => {
+  const [year, month] = asOf.split("-").map(Number);
+  if (!Number.isInteger(year) || !Number.isInteger(month)) return 0;
+  return Math.max(0, (now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month));
+};
+
+/** Past this, the dashboard says the terms may be out of date. */
+export const CATALOG_STALE_MONTHS = 6;

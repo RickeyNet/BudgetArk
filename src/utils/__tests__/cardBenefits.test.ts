@@ -12,6 +12,8 @@ import {
   cardDashboardTotals,
   cardNowProgress,
   cardVerdict,
+  catalogAgeMonths,
+  chargeSignByAccount,
   type CardBenefitsSummary,
   cardSettingForDebt,
   cardSettingFromDraft,
@@ -699,6 +701,7 @@ describe("is the card paying off", () => {
       yearEnd: new Date(2026, 11, 31),
       captured: 0,
       available: 600,
+      obtainable: 0,
       fee: 400,
       ...over,
     }) as CardBenefitsSummary;
@@ -708,16 +711,17 @@ describe("is the card paying off", () => {
     expect(cardVerdict(base({ captured: 450 }), JULY)).toMatchObject({ kind: "ahead", net: 50 });
   });
   it("says on track when the pace covers the fee by renewal", () => {
-    expect(cardVerdict(base({ captured: 250 }), JULY).kind).toBe("onTrack");
+    expect(cardVerdict(base({ captured: 250, obtainable: 200 }), JULY).kind).toBe("onTrack");
   });
-  it("says behind, with the shortfall, when the pace falls short", () => {
-    const verdict = cardVerdict(base({ captured: 100 }), JULY);
-    expect(verdict.kind).toBe("behind");
-    expect(verdict.net).toBe(-300);
-    expect(verdict.shortfall).toBeGreaterThan(150);
-    expect(verdict.shortfall).toBeLessThan(250);
+  it("says it can still pay off when a slow pace has enough credit left", () => {
+    // The late-year case: little so far, a big credit still open.
+    expect(cardVerdict(base({ captured: 100, obtainable: 350 }), JULY).kind).toBe("canStill");
   });
-  it("does not judge a card tracked for under a month", () => {
+  it("says behind only when even every open credit falls short", () => {
+    const verdict = cardVerdict(base({ captured: 100, obtainable: 120 }), JULY);
+    expect(verdict).toMatchObject({ kind: "behind", net: -300, shortfall: 180 });
+  });
+  it("does not judge a card first tracked mid-year for under a month", () => {
     const card = { trackedSince: "2026-06-20" } as CardBenefitsSummary["card"];
     expect(cardVerdict(base({ card }), JULY).kind).toBe("tooEarly");
   });
@@ -838,11 +842,63 @@ describe("credits never yet detected on a linked card", () => {
   });
 });
 
-describe("pattern words match at the start of a word only", () => {
-  it("does not find a word inside a longer one", () => {
+describe("pattern word matching", () => {
+  it("short words must start a word; long ones match anywhere", () => {
     expect(matchesAnyPattern("DOORDASH CREDIT", ["edit credit"])).toBe(false);
     expect(matchesAnyPattern("THE EDIT CREDIT", ["edit credit"])).toBe(true);
     expect(matchesAnyPattern("World Elite Mastercard", ["card"])).toBe(false);
     expect(matchesAnyPattern("DOORDASH*ORDER 123", ["doordash"])).toBe(true);
+    expect(matchesAnyPattern("SQDOORDASHCREDIT", ["doordash credit"])).toBe(true);
+    expect(matchesAnyPattern("XLYFT RIDE", ["lyft"])).toBe(false);
+  });
+});
+
+describe("learning which sign a charge has", () => {
+  const rows = (positive: number, negative: number) => [
+    ...Array.from({ length: positive }, () => ({ externalAccountId: "a1", amount: 20, pending: false })),
+    ...Array.from({ length: negative }, () => ({ externalAccountId: "a1", amount: -20, pending: false })),
+  ];
+  it("follows a clear majority and otherwise assumes negative", () => {
+    expect(chargeSignByAccount(rows(9, 1)).get("a1")).toBe(1);
+    expect(chargeSignByAccount(rows(1, 9)).get("a1")).toBe(-1);
+    expect(chargeSignByAccount(rows(3, 1)).get("a1")).toBe(-1); // too few rows
+    expect(chargeSignByAccount(rows(5, 5)).get("a1")).toBe(-1); // no majority
+  });
+
+  it("detects a credit on a provider that signs purchases positive", () => {
+    const purchases = Array.from({ length: 9 }, (_, i) => ({
+      key: `p${i}`,
+      externalAccountId: "a1",
+      postedAt: "2026-12-02T12:00:00Z",
+      amount: 30,
+      description: "GROCERY STORE",
+      pending: false,
+    }));
+    const plan = planCardBenefitsSync({
+      state: EMPTY_CARD_BENEFITS_STATE,
+      accounts: [{ accountKey: "c1:a1", externalAccountId: "a1", names: ["Sapphire Reserve"] }],
+      transactions: [
+        ...purchases,
+        {
+          key: "credit",
+          externalAccountId: "a1",
+          postedAt: "2026-12-03T12:00:00Z",
+          amount: -10,
+          description: "DOORDASH CREDIT",
+          pending: false,
+        },
+      ],
+      nowISO: NOW_ISO,
+    });
+    expect(plan.state.usage).toHaveLength(1);
+    expect(plan.state.usage[0]).toMatchObject({ benefitId: "doordash", amount: 10 });
+  });
+});
+
+describe("catalog age", () => {
+  it("counts whole months since the terms were checked", () => {
+    expect(catalogAgeMonths("2026-12", new Date(2026, 11, 5))).toBe(0);
+    expect(catalogAgeMonths("2026-12", new Date(2027, 5, 1))).toBe(6);
+    expect(catalogAgeMonths("garbage", new Date(2027, 5, 1))).toBe(0);
   });
 });

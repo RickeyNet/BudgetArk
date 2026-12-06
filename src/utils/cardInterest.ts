@@ -20,7 +20,12 @@
  * key) and are keyed by the Debts-tab card they belong to.
  */
 
-import { matchesAnyPattern, parseBenefitDate, toDateKey } from "./cardBenefits";
+import {
+  chargeSignByAccount,
+  matchesAnyPattern,
+  parseBenefitDate,
+  toDateKey,
+} from "./cardBenefits";
 import { roundToCents } from "./money";
 
 export interface InterestRecord {
@@ -69,9 +74,9 @@ export interface InterestTransaction {
  * Record interest lines seen in a bank sync. Pure.
  *
  * Only accounts linked to a Debts-tab card count (that is the card the
- * interest belongs to). Charges on card accounts arrive negative - the
- * same sign rule the annual-fee detection uses - so a positive line that
- * reads as interest (a refund) is ignored. Pending rows are skipped: the
+ * interest belongs to). Only a line signed as a CHARGE counts, with the
+ * charge sign learned per account from the batch (chargeSignByAccount),
+ * so a line that reads as interest but is money back is ignored. Pending rows are skipped: the
  * amount can still change. A month the bank has reported replaces a
  * hand-typed amount for that month, so the two are never added together.
  */
@@ -86,10 +91,12 @@ export const planInterestSync = (input: {
   }
   const known = new Set(input.records.map((record) => record.id));
   const added: InterestRecord[] = [];
+  const chargeSigns = chargeSignByAccount(input.transactions);
   for (const tx of input.transactions) {
     const debtId = debtByAccount.get(tx.externalAccountId);
     if (!debtId || tx.pending || known.has(tx.key)) continue;
-    if (!(tx.amount < 0) || !isInterestCharge(tx.description)) continue;
+    const chargeSign = chargeSigns.get(tx.externalAccountId) ?? -1;
+    if (!(tx.amount * chargeSign > 0) || !isInterestCharge(tx.description)) continue;
     const date = parseBenefitDate(tx.postedAt);
     if (!date) continue;
     known.add(tx.key);
