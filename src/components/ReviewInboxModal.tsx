@@ -100,6 +100,7 @@ import {
   type CardBenefitsState,
 } from "../utils/cardBenefits";
 import { identityKeyFor } from "../services/connections/ingest";
+import { displayMerchantName } from "../services/connections/merchant";
 import {
   classifyCardLine,
   creditTargets,
@@ -524,7 +525,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
             : undefined) ??
           DEFAULT_CATEGORY
       );
-      setDraftName(item.suggestedName ?? item.description);
+      setDraftName(item.suggestedName ?? displayMerchantName(item.description));
       // Either direction: a client's payment is the business's income.
       setDraftBusinessId(item.suggestedBusinessId);
       setDraftTenantId(undefined);
@@ -1195,8 +1196,8 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
           <View style={styles.itemTextWrap}>
             <Text style={styles.itemMerchant} numberOfLines={1}>
               {item.suggestedName ||
+                displayMerchantName(item.description) ||
                 item.merchant ||
-                item.description ||
                 t("budget.inbox.row.noDescription")}
             </Text>
             <Text style={styles.itemMeta} numberOfLines={1}>
@@ -1436,7 +1437,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
               style={styles.nameInput}
               value={draftName}
               onChangeText={setDraftName}
-              placeholder={item.description || t("budget.inbox.form.namePlaceholder")}
+              placeholder={displayMerchantName(item.description) || t("budget.inbox.form.namePlaceholder")}
               placeholderTextColor={colors.textMuted}
               maxLength={220}
               returnKeyType="done"
@@ -2108,7 +2109,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
                       <View style={styles.itemTextWrap}>
                         <Text style={styles.itemMerchant} numberOfLines={1}>
                           {row.suggestedName ||
-                            row.description ||
+                            displayMerchantName(row.description) ||
                             t("budget.inbox.row.noDescription")}
                         </Text>
                         <Text style={styles.itemMeta}>

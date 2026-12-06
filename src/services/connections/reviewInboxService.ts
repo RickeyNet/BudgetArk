@@ -79,6 +79,7 @@ import {
 import {
   matchMerchantRule,
   renameForRule,
+  displayMerchantName,
   replanInboxForRules,
   selectAutoApprovable,
   suggestedBusinessFor,
@@ -199,7 +200,9 @@ export const approvePendingTransaction = async (
   const now = new Date().toISOString();
   const type = opts.type ?? item.suggestedType;
   const description = sanitizeTextInput(
-    opts.description ?? item.suggestedName ?? item.description,
+    opts.description ??
+      item.suggestedName ??
+      displayMerchantName(item.description),
   )
     .slice(0, MAX_DESCRIPTION_LENGTH)
     .trim();
@@ -789,7 +792,7 @@ export const autoApproveInboxByRules = async (): Promise<number> => {
     const entry = await approvePendingTransaction({
       pendingId: item.id,
       category: rule.category,
-      description: rule.renameTo ?? item.description,
+      description: rule.renameTo ?? displayMerchantName(item.description),
       // null = explicitly what the rule says (or nothing), never a stale
       // per-item suggestion from an older rule version.
       // Direction-matched: an expense rule's business never lands on that

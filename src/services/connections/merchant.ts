@@ -74,14 +74,124 @@ export const normalizeMerchant = (description: string): string => {
 };
 
 /**
- * Find the rule for a merchant key. Exact match wins; otherwise the longest
- * prefix relationship (either direction, both sides >= MIN_PREFIX_MATCH_LENGTH)
- * so "COSTCO WHSE" still matches a rule saved as "COSTCO WHSE GAS".
+ * Vendor names whose own digits or symbols must survive displayMerchantName
+ * (which removes runs of three or more digits). One- and two-digit names
+ * ("Super 1", "Motel 6", "Forever 21", "Phillips 66") need no entry - the
+ * rule already keeps them. Add a name here when a real store loses part of
+ * its name; patterns are matched case-insensitively against the bank text.
  */
+const PROTECTED_VENDOR_NAMES: readonly RegExp[] = [
+  // Vanity phone-number brands: 1-800-FLOWERS, 1800CONTACTS, 1-800-GOT-JUNK,
+  // 1-888-..., 1-877-... and the "800 FLOWERS" short form.
+  /\b1[- ]?8(?:00|33|44|55|66|77|88)[- ]?[A-Z][A-Z-]*/gi,
+  /\b800[- ]?(?:FLOWERS|CONTACTS|PETMEDS)\b/gi,
+  // 365: Microsoft/Office subscriptions, Whole Foods' 365 brand, 365 Retail
+  // Markets vending.
+  /\b(?:MICROSOFT|MSFT|OFFICE|WINDOWS|DYNAMICS|M)[ ]?365\b/gi,
+  /\b365[ ](?:BY|MARKET|MARKETS|RETAIL|EVERYDAY)\b/gi,
+  /\b(?:WHOLE ?FOODS|WHOLEFDS|WFM)[ ]365\b/gi,
+  // 360: Capital One 360, Norton 360, Xbox 360, Insta360, Studio 360.
+  /\b(?:CAPITAL ONE|CAPITALONE|NORTON|XBOX|INSTA|STUDIO|GARMIN)[ ]?360\b/gi,
+  /\b360[ ](?:CHECKING|SAVINGS|PERFORMANCE)\b/gi,
+  // Retirement and college plans: 401K, 401(k), 403B, 457B, 529 plan.
+  /\b(?:401|403|457)[ ]?[KB]\b/gi,
+  /\b529[ ](?:PLAN|COLLEGE|SAVINGS)\b/gi,
+  // Other names with a long number in them.
+  /\b1000[ ]?BULBS\b/gi,
+  /\b(?:INDY|INDIANAPOLIS|DAYTONA)[ ]500\b/gi,
+  /\bFORMULA[ ]409\b/gi,
+  /\bBLINK[- ]?182\b/gi,
+  /\b(?:UFC|FIAT|PORSCHE|BOEING|PELOTON|PRODUCT)[ ]\d{3}\b/gi,
+];
+
+/** First private-use code point; each protected name is parked as one. */
+const MASK_BASE = 0xe000;
+const MASK_CHAR = /[\uE000-\uF8FF]/g;
+
+/** A real month/day pair, so "24/7" is kept and "06/28" is not. */
+const isCalendarPair = (month: string, day: string): boolean => {
+  const m = Number(month);
+  const d = Number(day);
+  return m >= 1 && m <= 12 && d >= 1 && d <= 31;
+};
+
+/**
+ * A readable name for a bank transaction, for showing and for the default
+ * entry name. Unlike normalizeMerchant (a matching key saved on rules - do
+ * not change it for looks) this keeps the bank's casing and short numbers,
+ * and only removes what is noise to a person:
+ *  - percent-encoded text is decoded ("%20" is a space), then symbols that
+ *    are never part of a name (% * # _ | ~ and the like) become spaces;
+ *    & ' - . / + stay, so AT&T, McDonald's, 7-Eleven and Disney+ survive;
+ *  - "#1234" store numbers and calendar dates go;
+ *  - any run of three or more digits goes, even glued to letters
+ *    ("STORE036780"); one- and two-digit numbers stay ("Super 1");
+ *  - names in PROTECTED_VENDOR_NAMES are kept whole.
+ * Falls back to the bank's own text when nothing readable is left. The raw
+ * description stays stored untouched - matching and detection read that.
+ */
+export const displayMerchantName = (description: string): string => {
+  const raw = sanitizeTextInput(description)
+    .replace(MASK_CHAR, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!raw) return "";
+
+  // Only printable ASCII escapes; a "%" before anything else is a symbol.
+  let text = raw.replace(/%([2-7][0-9A-Fa-f])/g, (whole, hex: string) => {
+    const code = parseInt(hex, 16);
+    return code >= 0x20 && code <= 0x7e ? String.fromCharCode(code) : whole;
+  });
+
+  // Store numbers and symbols go first, so "MICROSOFT*365" is protected
+  // as "MICROSOFT 365".
+  text = text
+    .replace(/#\s?\d+/g, " ")
+    .replace(/[%*#_|~;:,!?@$^=<>()[\]{}"\\`]+/g, " ")
+    .replace(/\s+/g, " ");
+
+  const kept: string[] = [];
+  for (const pattern of PROTECTED_VENDOR_NAMES) {
+    text = text.replace(pattern, (match) => {
+      kept.push(match);
+      return String.fromCharCode(MASK_BASE + kept.length - 1);
+    });
+  }
+
+  const cleaned = text
+    .replace(
+      /(^|[^\d/-])(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?(?![\d/])/g,
+      (whole, lead: string, month: string, day: string) =>
+        isCalendarPair(month, day) ? `${lead} ` : whole,
+    )
+    .replace(
+      /(^|[^\d/-])(\d{1,2})-(\d{1,2})-(?:\d{4}|\d{2})(?![\d-])/g,
+      (whole, lead: string, month: string, day: string) =>
+        isCalendarPair(month, day) ? `${lead} ` : whole,
+    )
+    .replace(/\d{3,}/g, " ");
+
+  const tokens = cleaned
+    .split(/\s+/)
+    .map((token) =>
+      token === "&" ? token : token.replace(/^[-./&+']+/, "").replace(/[-./&]+$/, ""),
+    )
+    .filter((token) => token.length > 0);
+  while (tokens[0] === "&") tokens.shift();
+  while (tokens[tokens.length - 1] === "&") tokens.pop();
+
+  const name = tokens
+    .join(" ")
+    .replace(MASK_CHAR, (mask) => kept[mask.charCodeAt(0) - MASK_BASE] ?? "")
+    .trim();
+  return name || raw;
+};
+
 /**
  * The rename to remember on a rule, or undefined when the user kept the
- * bank's text. `savedName` is what the Review Inbox saved (already through
- * sanitizeTextInput); `bankDescription` is the provider's raw text, so it
+ * bank's text or the tidied default (displayMerchantName). `savedName` is
+ * what the Review Inbox saved (already through sanitizeTextInput);
+ * `bankDescription` is the provider's raw text, so it
  * is sanitized the same way before comparing - otherwise a control
  * character in the bank text made an untouched name look "renamed" and
  * pinned the bank's own text as a rename rule.
@@ -92,8 +202,19 @@ export const renameForRule = (
 ): string | undefined => {
   const saved = savedName.trim();
   if (!saved) return undefined;
-  return saved === sanitizeTextInput(bankDescription).trim() ? undefined : saved;
+  // The inbox pre-fills the tidied display name, so that counts as
+  // untouched too - otherwise every approval would pin one visit's text
+  // as the merchant's rename.
+  if (saved === sanitizeTextInput(bankDescription).trim()) return undefined;
+  if (saved === displayMerchantName(bankDescription)) return undefined;
+  return saved;
 };
+
+/**
+ * Find the rule for a merchant key. Exact match wins; otherwise the longest
+ * prefix relationship (either direction, both sides >= MIN_PREFIX_MATCH_LENGTH)
+ * so "COSTCO WHSE" still matches a rule saved as "COSTCO WHSE GAS".
+ */
 
 export const matchMerchantRule = (
   merchant: string,

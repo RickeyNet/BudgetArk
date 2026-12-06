@@ -4,6 +4,7 @@ import {
   replanInboxForRules,
   selectAutoApprovable,
   renameForRule,
+  displayMerchantName,
 } from "../merchant";
 import { sanitizeTextInput } from "../../../utils/sanitize";
 import type { MerchantRule, PendingTransaction } from "../../../types";
@@ -80,6 +81,63 @@ describe("renameForRule", () => {
     expect(renameForRule(sanitizeTextInput(bankText), bankText)).toBeUndefined();
     // A genuine edit on top of such text is still remembered.
     expect(renameForRule("Costco", bankText)).toBe("Costco");
+  });
+});
+
+describe("displayMerchantName", () => {
+  it("removes long digit runs but keeps short numbers in a name", () => {
+    expect(displayMerchantName("SUPER 1 FOODS 036780")).toBe("SUPER 1 FOODS");
+    expect(displayMerchantName("Super 1 Foods #12")).toBe("Super 1 Foods");
+    expect(displayMerchantName("STORE036780 MOTEL 6")).toBe("STORE MOTEL 6");
+    expect(displayMerchantName("FOREVER 21 0412")).toBe("FOREVER 21");
+    expect(displayMerchantName("PHILLIPS 66 - 5512203")).toBe("PHILLIPS 66");
+  });
+
+  it("drops store numbers and dates, but not 24/7", () => {
+    expect(displayMerchantName("COSTCO WHSE #1234 06/28")).toBe("COSTCO WHSE");
+    expect(displayMerchantName("SHELL OIL 12-05-2026")).toBe("SHELL OIL");
+    expect(displayMerchantName("24/7 FITNESS 00912")).toBe("24/7 FITNESS");
+  });
+
+  it("strips symbols and decodes percent-encoded text", () => {
+    expect(displayMerchantName("SQ *BLUE BOTTLE COFFEE")).toBe("SQ BLUE BOTTLE COFFEE");
+    expect(displayMerchantName("TST%2A%20TACO%20SHOP%20%231234")).toBe("TST TACO SHOP");
+    expect(displayMerchantName("WAL%MART % 004417")).toBe("WAL MART");
+    expect(displayMerchantName("50%DE OFF")).toBe("50 DE OFF");
+  });
+
+  it("keeps the symbols that belong to names", () => {
+    expect(displayMerchantName("AT&T *PAYMENT 800123")).toBe("AT&T PAYMENT");
+    expect(displayMerchantName("MCDONALD'S F12345")).toBe("MCDONALD'S F");
+    expect(displayMerchantName("7-ELEVEN 36780")).toBe("7-ELEVEN");
+    expect(displayMerchantName("BARNES & NOBLE #2211")).toBe("BARNES & NOBLE");
+    expect(displayMerchantName("AMAZON.COM*AB12CD")).toBe("AMAZON.COM AB12CD");
+    expect(displayMerchantName("DISNEY+ 8882345")).toBe("DISNEY+");
+  });
+
+  it("keeps listed vendor names whole", () => {
+    expect(displayMerchantName("1-800-FLOWERS.COM 5551234")).toBe("1-800-FLOWERS.COM");
+    expect(displayMerchantName("1800CONTACTS 004412")).toBe("1800CONTACTS");
+    expect(displayMerchantName("MICROSOFT*365 MSBILL.INFO")).toBe("MICROSOFT 365 MSBILL.INFO");
+    expect(displayMerchantName("Microsoft 365 #998877")).toBe("Microsoft 365");
+    expect(displayMerchantName("STUDIO 360 SALON 04412")).toBe("STUDIO 360 SALON");
+    expect(displayMerchantName("CAPITAL ONE 360 XFER 99812")).toBe("CAPITAL ONE 360 XFER");
+    expect(displayMerchantName("FIDELITY 401K CONTRIB 123456")).toBe("FIDELITY 401K CONTRIB");
+    expect(displayMerchantName("365 MARKET 888 4327635")).toBe("365 MARKET");
+    expect(displayMerchantName("VANGUARD 401(K) 778812")).toBe("VANGUARD 401 K");
+  });
+
+  it("falls back to the bank text when nothing readable is left", () => {
+    expect(displayMerchantName("036780")).toBe("036780");
+    expect(displayMerchantName("  ")).toBe("");
+  });
+});
+
+describe("renameForRule with the tidied default", () => {
+  it("treats the pre-filled display name as untouched", () => {
+    const bank = "SUPER 1 FOODS #036780";
+    expect(renameForRule(displayMerchantName(bank), bank)).toBeUndefined();
+    expect(renameForRule("Groceries run", bank)).toBe("Groceries run");
   });
 });
 
