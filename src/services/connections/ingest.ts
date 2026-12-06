@@ -691,13 +691,16 @@ export const planIngest = (input: IngestInputs): IngestPlan => {
       // Compare against the stored (capped) form - a >220-char provider
       // description would otherwise "drift" on every sync and rewrite the
       // item, bumping updatedAt forever.
+      // A key saved by an older normalizeMerchant counts as drift too, so
+      // items already waiting pick up the current key on the next sync.
+      const merchant = normalizeMerchant(tx.description);
       const drifted =
         existing.pending !== tx.pending ||
         existing.amount !== tx.amount ||
         existing.description !== description ||
-        existing.postedAt !== tx.postedAt;
+        existing.postedAt !== tx.postedAt ||
+        (existing.merchant ?? "") !== merchant;
       if (drifted) {
-        const merchant = normalizeMerchant(tx.description);
         const suggestedType: BudgetEntryType = tx.amount < 0 ? "expense" : "income";
         const { rule: _rule, ...suggestions } = suggestionsFor(
           merchant,

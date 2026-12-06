@@ -17,6 +17,7 @@ import type {
   PendingTransaction,
 } from "../../../types";
 import type { NormalizedTransaction } from "../types";
+import { normalizeMerchant } from "../merchant";
 
 const NOW = "2026-07-01T12:00:00.000Z";
 
@@ -199,11 +200,36 @@ describe("planIngest - inbox updates", () => {
     const longDescription = "X".repeat(300);
     const plan = planIngest(
       baseInputs({
-        inbox: [{ ...inboxItem, pending: false, description: longDescription.slice(0, 220) }],
+        inbox: [
+          {
+            ...inboxItem,
+            pending: false,
+            description: longDescription.slice(0, 220),
+            merchant: normalizeMerchant(longDescription),
+          },
+        ],
         fetched: [tx({ pending: false, description: longDescription })],
       }),
     );
     expect(plan.updatedInboxItems).toHaveLength(0);
+  });
+
+  it("refreshes a merchant key saved by an older build, once", () => {
+    const description = "WM1234 SUPERCENTER";
+    const stale = { ...inboxItem, pending: false, description, merchant: "WM1234 SUPERCENTER" };
+    const plan = planIngest(
+      baseInputs({ inbox: [stale], fetched: [tx({ pending: false, description })] }),
+    );
+    expect(plan.updatedInboxItems).toHaveLength(1);
+    expect(plan.updatedInboxItems[0].merchant).toBe("WM SUPERCENTER");
+
+    const again = planIngest(
+      baseInputs({
+        inbox: [plan.updatedInboxItems[0]],
+        fetched: [tx({ pending: false, description })],
+      }),
+    );
+    expect(again.updatedInboxItems).toHaveLength(0);
   });
 
   it("does nothing when the re-fetched item is unchanged", () => {

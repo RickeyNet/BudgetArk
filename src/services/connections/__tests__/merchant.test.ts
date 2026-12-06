@@ -64,6 +64,74 @@ describe("normalizeMerchant", () => {
   });
 });
 
+describe("normalizeMerchant, tightened key", () => {
+  it("keeps long words and only drops long tokens that carry a digit", () => {
+    expect(normalizeMerchant("ALBERTSONS #0412")).toBe("ALBERTSONS");
+    expect(normalizeMerchant("PLAYSTATION NETWORK")).toBe("PLAYSTATION NETWORK");
+    expect(normalizeMerchant("AMZN Mktp US*RT4Y12ABC123")).toBe("AMZN MKTP US");
+  });
+
+  it("gives every store of a chain the same key", () => {
+    expect(normalizeMerchant("WM1234 SUPERCENTER")).toBe("WM SUPERCENTER");
+    expect(normalizeMerchant("WM0877 SUPERCENTER")).toBe("WM SUPERCENTER");
+    expect(normalizeMerchant("KROGER#551 FUEL")).toBe("KROGER FUEL");
+    expect(normalizeMerchant("SUPER 1 FOODS 036780")).toBe("SUPER FOODS");
+  });
+
+  it("ignores percent signs and percent-encoding", () => {
+    expect(normalizeMerchant("TST%2A%20TACO%20SHOP")).toBe("TST TACO SHOP");
+    expect(normalizeMerchant("TACO % SHOP")).toBe("TACO SHOP");
+  });
+
+  it("is stable when run on its own keys", () => {
+    for (const text of [
+      "COSTCO WHSE #1234 06/28",
+      "WM1234 SUPERCENTER",
+      "TST%2A%20TACO%20SHOP",
+      "PLAYSTATION NETWORK",
+    ]) {
+      const key = normalizeMerchant(text);
+      expect(normalizeMerchant(key)).toBe(key);
+    }
+  });
+});
+
+describe("matchMerchantRule with keys from an older build", () => {
+  it("matches a rule saved under a per-store key", () => {
+    const old = [rule("WM1234 SUPERCENTER", "Grocery")];
+    expect(matchMerchantRule(normalizeMerchant("WM0877 SUPERCENTER"), old)?.category).toBe(
+      "Grocery",
+    );
+  });
+
+  it("prefers the newest of several old rules that are now one merchant", () => {
+    const old = [
+      { ...rule("WM1234 SUPERCENTER", "Grocery"), updatedAt: "2026-06-01" },
+      { ...rule("WM0877 SUPERCENTER", "Household"), updatedAt: "2026-08-01" },
+    ];
+    expect(matchMerchantRule("WM SUPERCENTER", old)?.category).toBe("Household");
+    // A rule under the current key still beats both.
+    expect(
+      matchMerchantRule("WM SUPERCENTER", [...old, rule("WM SUPERCENTER", "Fun")])?.category,
+    ).toBe("Fun");
+  });
+
+  it("matches a rule saved when long words were dropped", () => {
+    const old = [rule("NETWORK", "Entertainment")];
+    expect(matchMerchantRule("PLAYSTATION NETWORK", old)?.category).toBe("Entertainment");
+    // ...but a rule under the full name does not catch another vendor.
+    expect(
+      matchMerchantRule("NORDSTROMRACK OUTLET", [rule("BLOOMINGDALES OUTLET", "Clothing")]),
+    ).toBeUndefined();
+  });
+
+  it("matches a stale inbox key against a rule under the current key", () => {
+    expect(
+      matchMerchantRule("WM1234 SUPERCENTER", [rule("WM SUPERCENTER", "Grocery")])?.category,
+    ).toBe("Grocery");
+  });
+});
+
 describe("renameForRule", () => {
   it("remembers a real rename and ignores an untouched name", () => {
     expect(renameForRule("Costco", "COSTCO WHSE #1234")).toBe("Costco");

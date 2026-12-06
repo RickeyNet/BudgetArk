@@ -53,24 +53,64 @@ export const MERCHANT_KEY_MAX_LENGTH = 40;
 /** Minimum key length before prefix matching is allowed (avoids "SQ" matching everything). */
 export const MIN_PREFIX_MATCH_LENGTH = 6;
 
-/** Tokens that carry no merchant identity: pure digits, store #1234, dates, long refs. */
-const NOISE_TOKEN = /^(#?\d+|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|[A-Z0-9]{10,})$/;
+/**
+ * Tokens that carry no merchant identity: pure digits, store #1234, dates,
+ * and long reference ids. A long token only counts as a reference id when
+ * it has a digit in it - the earlier form dropped any 10+ letter word, so
+ * "ALBERTSONS" had no key at all and could never carry a rule.
+ */
+const NOISE_TOKEN =
+  /^(#?\d+|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|(?=[A-Z]*\d)[A-Z0-9]{10,})$/;
+
+/** A 10+ letter word, which keys made before the fix above left out. */
+const LEGACY_DROPPED_WORD = /^[A-Z]{10,}$/;
+
+/** "%20" and friends as the printable ASCII they stand for. */
+const decodePercentEscapes = (text: string): string =>
+  text.replace(/%([2-7][0-9A-Fa-f])/g, (whole, hex: string) => {
+    const code = parseInt(hex, 16);
+    return code >= 0x20 && code <= 0x7e ? String.fromCharCode(code) : whole;
+  });
 
 /**
  * Collapse a raw bank description into a stable merchant key:
- * uppercase, control chars stripped, punctuation-collapsed, noise tokens
- * (store numbers, dates, reference ids) dropped, capped at 40 chars.
- * Returns "" for descriptions with no usable identity.
+ * uppercase, control chars stripped, percent-escapes decoded,
+ * punctuation-collapsed, noise tokens (store numbers, dates, reference
+ * ids) dropped, a store number glued to a word cut off ("WM1234" -> "WM"),
+ * capped at 40 chars. Returns "" for descriptions with no usable identity.
+ *
+ * Keys are persisted (rules, inbox items, entries), and ones saved before
+ * this function was tightened are still out there - on this phone and on a
+ * partner's older build. Never compare a stored key with ===; go through
+ * matchMerchantRule, which re-normalizes both sides. Running this on one
+ * of its own keys gives the current form of that key.
  */
 export const normalizeMerchant = (description: string): string => {
-  const cleaned = sanitizeTextInput(description)
+  const cleaned = decodePercentEscapes(sanitizeTextInput(description))
     .toUpperCase()
-    .replace(/[*_|,;:~]+/g, " ")
+    .replace(/#\d+/g, " ")
+    .replace(/[%*_|,;:~]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   if (!cleaned) return "";
-  const tokens = cleaned.split(" ").filter((token) => !NOISE_TOKEN.test(token));
+  const tokens = cleaned
+    .split(" ")
+    .filter((token) => !NOISE_TOKEN.test(token))
+    .map((token) => token.replace(/([A-Z])\d{3,}$/, "$1"));
   return tokens.join(" ").slice(0, MERCHANT_KEY_MAX_LENGTH).trim();
+};
+
+/**
+ * What the key for this merchant was before long words were kept:
+ * "PLAYSTATION NETWORK" used to be saved as "NETWORK". Returns "" when the
+ * old key is no different or was empty.
+ */
+const legacyMerchantKey = (merchant: string): string => {
+  const legacy = merchant
+    .split(" ")
+    .filter((token) => !LEGACY_DROPPED_WORD.test(token))
+    .join(" ");
+  return legacy === merchant ? "" : legacy;
 };
 
 /**
@@ -138,10 +178,7 @@ export const displayMerchantName = (description: string): string => {
   if (!raw) return "";
 
   // Only printable ASCII escapes; a "%" before anything else is a symbol.
-  let text = raw.replace(/%([2-7][0-9A-Fa-f])/g, (whole, hex: string) => {
-    const code = parseInt(hex, 16);
-    return code >= 0x20 && code <= 0x7e ? String.fromCharCode(code) : whole;
-  });
+  let text = decodePercentEscapes(raw);
 
   // Store numbers and symbols go first, so "MICROSOFT*365" is protected
   // as "MICROSOFT 365".
@@ -223,22 +260,42 @@ export const matchMerchantRule = (
   if (!merchant) return undefined;
   const exact = rules.find((rule) => rule.merchantKey === merchant);
   if (exact) return exact;
-  if (merchant.length < MIN_PREFIX_MATCH_LENGTH) return undefined;
+
+  // Either side may be a key saved by an older build (see
+  // normalizeMerchant), so compare the current form of both. Several old
+  // per-store rules can land on one key; the most recently edited wins.
+  const current = normalizeMerchant(merchant) || merchant;
+  const keyed = rules.map((rule) => ({
+    rule,
+    key: normalizeMerchant(rule.merchantKey) || rule.merchantKey,
+  }));
+  let same: MerchantRule | undefined;
+  for (const { rule, key } of keyed) {
+    if (key !== current) continue;
+    if (!same || rule.updatedAt > same.updatedAt) same = rule;
+  }
+  if (same) return same;
 
   let best: MerchantRule | undefined;
   let bestLength = 0;
-  for (const rule of rules) {
-    const key = rule.merchantKey;
-    if (key.length < MIN_PREFIX_MATCH_LENGTH) continue;
-    const shorter = Math.min(key.length, merchant.length);
-    if (shorter < MIN_PREFIX_MATCH_LENGTH) continue;
-    const isPrefix = key.startsWith(merchant) || merchant.startsWith(key);
-    if (isPrefix && shorter > bestLength) {
-      best = rule;
-      bestLength = shorter;
+  if (current.length >= MIN_PREFIX_MATCH_LENGTH) {
+    for (const { rule, key } of keyed) {
+      if (key.length < MIN_PREFIX_MATCH_LENGTH) continue;
+      const shorter = Math.min(key.length, current.length);
+      const isPrefix = key.startsWith(current) || current.startsWith(key);
+      if (isPrefix && shorter > bestLength) {
+        best = rule;
+        bestLength = shorter;
+      }
     }
   }
-  return best;
+  if (best) return best;
+
+  // Last: a rule saved while long words were still being dropped.
+  const legacy = legacyMerchantKey(current);
+  return legacy
+    ? rules.find((rule) => rule.merchantKey === legacy)
+    : undefined;
 };
 
 export interface AutoApprovable {

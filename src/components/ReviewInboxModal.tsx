@@ -100,7 +100,10 @@ import {
   type CardBenefitsState,
 } from "../utils/cardBenefits";
 import { identityKeyFor } from "../services/connections/ingest";
-import { displayMerchantName } from "../services/connections/merchant";
+import {
+  displayMerchantName,
+  matchMerchantRule,
+} from "../services/connections/merchant";
 import {
   classifyCardLine,
   creditTargets,
@@ -554,9 +557,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
         cardLine?.kind === "benefitCredit" ||
           (item.suggestedType === "income" &&
             !!item.merchant &&
-            rules.some(
-              (rule) => rule.merchantKey === item.merchant && rule.type === "expense",
-            )),
+            matchMerchantRule(item.merchant, rules)?.type === "expense"),
       );
       setRememberRule(false);
       setShowBillSection(false);
