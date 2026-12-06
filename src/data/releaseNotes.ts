@@ -12,7 +12,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
   // (releaseNotes.test.ts, and older bundles parse it from the OTA message).
   {
     version: "1.12.0",
-    title: "Card Insights",
+    title: "Enhanced Awareness",
     releasedAt: "2026-12-05",
     highlights: [
       "New: Card insights on the Debts tab, for every credit card. Each card gets a plain verdict on whether it is paying off, and the dashboard adds up what your cards have given back, what they cost in fees and interest, and what you can still use right now. Everything stays on your phone.",

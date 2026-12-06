@@ -1,6 +1,6 @@
 # BudgetArk Release Notes
 
-## v1.12.0 - Card Insights (coming soon)
+## v1.12.0 - Enhanced Awareness (coming soon)
 
 - **Card insights on the Debts tab (user request).** A dashboard (`CardBenefitsModal`; files and storage keys keep the original "card benefits" name) for every `personal_credit` debt, entered from a tile (`CardBenefitsCard`) and from a per-card strip on `DebtCard` (card type, verdict dot, credits to use and a 3px bar, or an interest line). Hero totals from `cardDashboardTotals`; each card collapses to its verdict, a share-of-fee ring (react-native-svg) and three figures when there is more than one. No new network call: the catalog ships in the bundle.
 - **Benefits catalog and engine.** `data/cardBenefitsCatalog.ts` holds 44 premium cards (fee, benefits, cadence, calendar vs. card-year basis, statement-credit vs. manual tracking, match patterns), sourced December 2026 and stated as such in the header. Pure engine `utils/cardBenefits.ts` (tested): `planCardBenefitsSync` runs in `connectionsSyncService` over the raw fetched transactions, recognises a card when exactly one product fits the account or debt name, records each credit once under its transaction identity key and learns the renewal month from the annual-fee charge; `summarizeCard` caps usage per period and counts a period as missed only after tracking began. Pattern words under six letters must start a word (fixes every credit being filed under The Edit: "edit" inside "credit"). `chargeSignByAccount` learns each account's charge sign from the batch instead of assuming one.
