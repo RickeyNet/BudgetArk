@@ -63,6 +63,7 @@ import {
 } from "../utils/cardOffers";
 import CardInterestBlock from "./CardInterestBlock";
 import CardBenefitDetail from "./CardBenefitDetail";
+import CardStatementImport from "./CardStatementImport";
 import { parseMoneyInput } from "../utils/parseMoneyInput";
 import {
   interestBetween,
@@ -964,6 +965,13 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                     }
                   />
                 ) : null}
+                {summary.card.debtId ? (
+                  <CardStatementImport
+                    debtId={summary.card.debtId}
+                    state={view.state}
+                    onApply={apply}
+                  />
+                ) : null}
                 {summary.fee > 0 &&
                 downgradeOptionsFor(summary.product.id).length > 0 ? (
                   <Text style={styles.historyNote}>
@@ -1042,6 +1050,11 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                       linked={entry.summary.hasBank}
                       now={now}
                       onSaveSpent={(amount) => saveBonusSpent(debt.id, amount)}
+                    />
+                    <CardStatementImport
+                      debtId={debt.id}
+                      state={view.state}
+                      onApply={apply}
                     />
                   </View>
                 )}

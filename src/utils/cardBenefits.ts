@@ -1211,6 +1211,29 @@ export const unmarkInboxCredit = (
 export const autoCardId = (accountKey: string): string => `auto:${accountKey}`;
 
 /**
+ * Id prefix of a record read from a statement file the user imported
+ * (utils/cardStatementImport.ts), as opposed to one a bank sync found.
+ */
+export const STATEMENT_RECORD_PREFIX = "csv:";
+export const isStatementRecordId = (id: string): boolean =>
+  id.startsWith(STATEMENT_RECORD_PREFIX);
+
+/**
+ * A statement file and a bank sync describe the same charge with
+ * different ids, and their dates can differ by a day or two (transaction
+ * date against posting date). Two records for the same thing and the
+ * same amount this close together are taken to be one.
+ */
+export const STATEMENT_DUPLICATE_DAYS = 3;
+
+export const sameChargeWindow = (dateA: string, dateB: string): boolean => {
+  const a = parseBenefitDate(dateA);
+  const b = parseBenefitDate(dateB);
+  if (!a || !b) return false;
+  return Math.abs(a.getTime() - b.getTime()) <= STATEMENT_DUPLICATE_DAYS * DAY_MS + DAY_MS / 2;
+};
+
+/**
  * One sync pass over one connection's fetched data. Pure: returns the next
  * state and whether anything changed (so the shell writes only then).
  *
@@ -1308,6 +1331,14 @@ export const planCardBenefitsSync = (input: {
   const knownUsage = new Set(input.state.usage.map((record) => record.id));
   const added: BenefitUsage[] = [];
   const chargeSigns = chargeSignByAccount(input.transactions);
+  // Credits already read from an imported statement. When the bank now
+  // reports the same one, the bank's record replaces it (one for one),
+  // so importing a statement and then connecting the card never counts
+  // a credit twice.
+  const fromStatement = input.state.usage.filter((record) =>
+    isStatementRecordId(record.id)
+  );
+  const superseded = new Set<string>();
 
   for (const tx of input.transactions) {
     if (tx.pending) continue;
@@ -1345,11 +1376,21 @@ export const planCardBenefitsSync = (input: {
       card.confirmedBenefits = [...(card.confirmedBenefits ?? []), benefit.id];
     }
     knownUsage.add(tx.key);
+    const amount = roundToCents(flow);
+    const twin = fromStatement.find(
+      (record) =>
+        !superseded.has(record.id) &&
+        record.cardId === card.id &&
+        record.benefitId === benefit.id &&
+        record.amount === amount &&
+        sameChargeWindow(record.date, toDateKey(date))
+    );
+    if (twin) superseded.add(twin.id);
     added.push({
       id: tx.key,
       cardId: card.id,
       benefitId: benefit.id,
-      amount: roundToCents(flow),
+      amount,
       date: toDateKey(date),
       source: "credit",
     });
@@ -1358,7 +1399,9 @@ export const planCardBenefitsSync = (input: {
   const cutoff = toDateKey(
     new Date(startOfDay(now).getTime() - USAGE_RETENTION_DAYS * DAY_MS)
   );
-  const kept = input.state.usage.filter((record) => record.date >= cutoff);
+  const kept = input.state.usage.filter(
+    (record) => record.date >= cutoff && !superseded.has(record.id)
+  );
   if (added.length > 0 || kept.length !== input.state.usage.length) {
     changed = true;
   }

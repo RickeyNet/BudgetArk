@@ -22,8 +22,10 @@
 
 import {
   chargeSignByAccount,
+  isStatementRecordId,
   matchesAnyPattern,
   parseBenefitDate,
+  sameChargeWindow,
   toDateKey,
 } from "./cardBenefits";
 import { roundToCents } from "./money";
@@ -112,6 +114,19 @@ export const planInterestSync = (input: {
   const replaced = new Set(
     added.map((record) => manualInterestId(record.debtId, record.date.slice(0, 7)))
   );
+  // A charge already read from an imported statement gives way to the
+  // bank's own record of it, one for one, so it is never counted twice.
+  for (const record of added) {
+    const twin = input.records.find(
+      (existing) =>
+        !replaced.has(existing.id) &&
+        isStatementRecordId(existing.id) &&
+        existing.debtId === record.debtId &&
+        existing.amount === record.amount &&
+        sameChargeWindow(existing.date, record.date)
+    );
+    if (twin) replaced.add(twin.id);
+  }
   return {
     records: [...input.records.filter((r) => !replaced.has(r.id)), ...added],
     changed: true,
