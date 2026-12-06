@@ -62,6 +62,12 @@ export interface TrackedCard {
    * the next sync does not recognise the same account and add it again.
    */
   removedAt?: string;
+  /**
+   * What the user says a perk with no fixed dollar value (a free night,
+   * a companion fare) is worth to them, by benefit id. Only read for
+   * benefits whose own amount is 0; lets such a card pay off on paper.
+   */
+  perkValues?: Record<string, number>;
   createdAt: string;
   updatedAt: string;
 }
@@ -393,6 +399,10 @@ export interface BenefitStatus {
   missedStreakAmount: number;
   /** Qualifying spending was seen this period but no credit posted. */
   missedSpend: boolean;
+  /** The benefit has no dollar value of its own (the user may set one). */
+  isPerk: boolean;
+  /** The user's own value for a perk; 0 when not set. */
+  perkValue: number;
 }
 
 export interface CardBenefitsSummary {
@@ -445,11 +455,28 @@ export const summarizeCard = (
   let available = 0;
   let missed = 0;
 
-  const benefits = product.benefits.map((benefit): BenefitStatus => {
+  const benefits = product.benefits.map((listed): BenefitStatus => {
+    // A perk the user has put a value on is treated as worth that much
+    // per period from here on; everything below reads `benefit`.
+    const isPerk = listed.amount <= 0;
+    const stored = isPerk ? card.perkValues?.[listed.id] : undefined;
+    const perkValue =
+      typeof stored === "number" && Number.isFinite(stored) && stored > 0
+        ? roundToCents(stored)
+        : 0;
+    const benefit: CardBenefitDef =
+      perkValue > 0 ? { ...listed, amount: perkValue } : listed;
     const buckets = bucketUsage(card, benefit, usage);
     const usedIn = (period: BenefitPeriod): number => {
       const bucket = buckets.get(period.key);
       if (!bucket) return 0;
+      // A valued perk is all-or-nothing: any mark means it was used, at
+      // today's value (a mark made before the value was set carries 0).
+      if (perkValue > 0) {
+        return bucket.credits.length > 0
+          ? benefitPeriodAmount(benefit, period)
+          : 0;
+      }
       const raw = bucket.credits.reduce((sum, c) => sum + c.amount, 0);
       return roundToCents(
         Math.min(Math.max(0, raw), benefitPeriodAmount(benefit, period))
@@ -524,6 +551,8 @@ export const summarizeCard = (
       missedStreak,
       missedStreakAmount: roundToCents(missedStreakAmount),
       missedSpend,
+      isPerk,
+      perkValue,
     };
   });
 
@@ -1459,4 +1488,33 @@ export const cardVerdict = (
   return projected >= summary.fee
     ? verdict("onTrack")
     : verdict("behind", summary.fee - projected);
+};
+
+/**
+ * Set what a perk is worth to the user (0 or less clears it). Ignored
+ * for an unknown card. Whether the benefit really is a perk is decided
+ * where the value is read (summarizeCard), so a stale value on a benefit
+ * that later gains a dollar amount is simply unused.
+ */
+export const setPerkValue = (
+  state: CardBenefitsState,
+  cardId: string,
+  benefitId: string,
+  value: number,
+  nowISO: string
+): CardBenefitsState => {
+  if (!state.cards.some((card) => card.id === cardId)) return state;
+  return {
+    ...state,
+    cards: state.cards.map((card) => {
+      if (card.id !== cardId) return card;
+      const perkValues = { ...(card.perkValues ?? {}) };
+      if (Number.isFinite(value) && value > 0) {
+        perkValues[benefitId] = roundToCents(value);
+      } else {
+        delete perkValues[benefitId];
+      }
+      return { ...card, perkValues, updatedAt: nowISO };
+    }),
+  };
 };

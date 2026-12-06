@@ -39,6 +39,13 @@ const isTrackedCard = (value: unknown): value is TrackedCard => {
     (card.source === "auto" || card.source === "manual") &&
     (card.accountKey === undefined || isString(card.accountKey)) &&
     (card.debtId === undefined || isString(card.debtId)) &&
+    (card.perkValues === undefined ||
+      (typeof card.perkValues === "object" &&
+        card.perkValues !== null &&
+        !Array.isArray(card.perkValues) &&
+        Object.values(card.perkValues).every(
+          (v) => typeof v === "number" && Number.isFinite(v) && v > 0
+        ))) &&
     (card.anniversaryMonth === undefined ||
       (typeof card.anniversaryMonth === "number" &&
         Number.isInteger(card.anniversaryMonth) &&

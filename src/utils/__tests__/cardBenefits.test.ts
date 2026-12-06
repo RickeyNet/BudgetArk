@@ -17,6 +17,7 @@ import {
   cardSettingFromDraft,
   draftFromCardSetting,
   searchCardProducts,
+  setPerkValue,
   summarizeCardBenefits,
   autoCardId,
   benefitPeriodAmount,
@@ -723,5 +724,60 @@ describe("is the card paying off", () => {
   it("handles no-fee and perks-only cards", () => {
     expect(cardVerdict(base({ fee: 0, captured: 20 }), JULY).kind).toBe("noFee");
     expect(cardVerdict(base({ available: 0 }), JULY).kind).toBe("perksOnly");
+  });
+});
+
+describe("the user's own value for a perk", () => {
+  const setup = () =>
+    applyCardSetting(EMPTY_CARD_BENEFITS_STATE, {
+      debtId: "d1",
+      name: "Hotel card",
+      setting: {
+        kind: "custom",
+        annualFee: 95,
+        benefits: [{ name: "Free night", amount: 0, cadence: "annual" }],
+      },
+      nowISO: NOW_ISO,
+    });
+
+  it("makes a perk count once it is valued and marked as used", () => {
+    let state = setup();
+    const cardId = state.cards[0].id;
+    let [summary] = summarizeCardBenefits(state, [], NOW);
+    expect(summary.benefits[0]).toMatchObject({ isPerk: true, perkValue: 0, amount: 0 });
+    expect(summary.available).toBe(0);
+
+    state = setPerkValue(state, cardId, summary.benefits[0].benefit.id, 300, NOW_ISO);
+    [summary] = summarizeCardBenefits(state, [], NOW);
+    expect(summary.benefits[0]).toMatchObject({ perkValue: 300, amount: 300, remaining: 300, done: false });
+    expect(summary).toMatchObject({ available: 300, captured: 0 });
+
+    state = toggleManualUsage(state, summary.benefits[0], cardId, NOW);
+    [summary] = summarizeCardBenefits(state, [], NOW);
+    expect(summary.benefits[0]).toMatchObject({ done: true, used: 300 });
+    expect(summary.captured).toBe(300);
+    expect(cardVerdict(summary, NOW).kind).toBe("ahead");
+  });
+
+  it("counts a mark made before the value was set, and follows a changed value", () => {
+    let state = setup();
+    const cardId = state.cards[0].id;
+    let [summary] = summarizeCardBenefits(state, [], NOW);
+    const benefitId = summary.benefits[0].benefit.id;
+    state = toggleManualUsage(state, summary.benefits[0], cardId, NOW);
+    state = setPerkValue(state, cardId, benefitId, 200, NOW_ISO);
+    [summary] = summarizeCardBenefits(state, [], NOW);
+    expect(summary.captured).toBe(200);
+    state = setPerkValue(state, cardId, benefitId, 250, NOW_ISO);
+    expect(summarizeCardBenefits(state, [], NOW)[0].captured).toBe(250);
+    state = setPerkValue(state, cardId, benefitId, 0, NOW_ISO);
+    [summary] = summarizeCardBenefits(state, [], NOW);
+    expect(summary.captured).toBe(0);
+    expect(summary.benefits[0]).toMatchObject({ done: true, perkValue: 0 });
+  });
+
+  it("ignores an unknown card", () => {
+    const state = setup();
+    expect(setPerkValue(state, "nope", "x", 5, NOW_ISO)).toBe(state);
   });
 });

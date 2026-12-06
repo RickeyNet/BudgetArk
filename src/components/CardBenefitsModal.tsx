@@ -25,6 +25,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -38,6 +39,7 @@ import { triggerHaptic } from "../utils/haptics";
 import { CARD_BENEFITS_CATALOG_AS_OF } from "../data/cardBenefitsCatalog";
 import {
   cardDashboardTotals,
+  setPerkValue,
   cardVerdict,
   type CardVerdictKind,
   removeTrackedCard,
@@ -50,6 +52,7 @@ import {
 import type { CardBenefitsView } from "../hooks/useCardBenefits";
 import type { Debt } from "../types";
 import CardInterestBlock from "./CardInterestBlock";
+import { parseMoneyInput } from "../utils/parseMoneyInput";
 import {
   interestBetween,
   setManualInterest,
@@ -199,6 +202,9 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const insightText = useCardInsightText();
 
+  /** `<cardId>:<benefitId>` of the perk whose value is being typed. */
+  const [valueEditFor, setValueEditFor] = useState<string | null>(null);
+  const [valueText, setValueText] = useState("");
   /** Card whose renewal-month picker is open. */
   const [monthPickerFor, setMonthPickerFor] = useState<string | null>(null);
 
@@ -620,10 +626,13 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                   {summary.benefits.map((status) => {
                     const hint = benefitHint(status);
                     const locked = status.done && !status.manualMarked;
+                    const editKey = `${summary.card.id}:${status.benefit.id}`;
+                    const editing = valueEditFor === editKey;
+                    const typed = parseMoneyInput(valueText);
                     return (
+                      <View key={status.benefit.id} style={styles.rowDivider}>
                       <TouchableOpacity
-                        key={status.benefit.id}
-                        style={[styles.benefitRow, styles.rowDivider]}
+                        style={styles.benefitRow}
                         onPress={() => toggleBenefit(summary, status)}
                         disabled={locked}
                         activeOpacity={0.7}
@@ -684,6 +693,75 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
                           {hint && <Text style={styles.benefitHint}>{hint}</Text>}
                         </View>
                       </TouchableOpacity>
+                      {status.isPerk && !editing && (
+                        <TouchableOpacity
+                          style={styles.perkLink}
+                          onPress={() => {
+                            void triggerHaptic("selection");
+                            ease();
+                            setValueText(
+                              status.perkValue > 0 ? String(status.perkValue) : ""
+                            );
+                            setValueEditFor(editKey);
+                          }}
+                          accessibilityRole="button"
+                        >
+                          <Text style={styles.link}>
+                            {status.perkValue > 0
+                              ? t("debts.benefits.benefit.valueSet", {
+                                  amount: formatCurrency(status.perkValue),
+                                })
+                              : t("debts.benefits.benefit.setValue")}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                      {editing && (
+                        <View style={styles.perkEdit}>
+                          <View style={styles.perkEditRow}>
+                            <TextInput
+                              style={styles.perkInput}
+                              placeholder={t("debts.benefits.benefit.valuePlaceholder")}
+                              placeholderTextColor={colors.textMuted}
+                              value={valueText}
+                              onChangeText={setValueText}
+                              keyboardType="decimal-pad"
+                              autoFocus
+                            />
+                            <TouchableOpacity
+                              style={[
+                                styles.perkSave,
+                                typed === null && styles.perkSaveOff,
+                              ]}
+                              disabled={typed === null}
+                              onPress={() => {
+                                if (typed === null) return;
+                                void triggerHaptic("success");
+                                ease();
+                                setValueEditFor(null);
+                                const nowISO = new Date().toISOString();
+                                run((state) =>
+                                  setPerkValue(
+                                    state,
+                                    summary.card.id,
+                                    status.benefit.id,
+                                    typed,
+                                    nowISO
+                                  )
+                                );
+                              }}
+                              accessibilityRole="button"
+                            >
+                              <Text style={styles.perkSaveText}>
+                                {t("common.save")}
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+                          <Text style={styles.benefitHint}>
+                            {t("debts.benefits.benefit.valueHint")}
+                          </Text>
+                        </View>
+                      )}
+                      </View>
                     );
                   })}
                 </View>
@@ -879,6 +957,28 @@ const makeStyles = (colors: ThemeColors) =>
     },
     interestOnly: { marginTop: 10 },
     netLine: { fontSize: 13, fontWeight: "700" },
+    perkLink: { paddingLeft: 36, paddingBottom: 8 },
+    perkEdit: { paddingLeft: 36, paddingBottom: 12, gap: 6 },
+    perkEditRow: { flexDirection: "row", gap: 8 },
+    perkInput: {
+      flex: 1,
+      backgroundColor: colors.bg,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      borderRadius: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      color: colors.text,
+      fontSize: 15,
+    },
+    perkSave: {
+      borderRadius: 10,
+      paddingHorizontal: 18,
+      justifyContent: "center",
+      backgroundColor: colors.accent,
+    },
+    perkSaveOff: { opacity: 0.4 },
+    perkSaveText: { fontSize: 14, fontWeight: "700", color: colors.bg },
     verdictBody: {
       fontSize: 13,
       lineHeight: 19,
