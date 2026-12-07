@@ -14,7 +14,12 @@ import { useSurfaceStyle } from "./SurfaceStyleProvider";
 import { DEFAULT_SURFACE_STYLE_ID, type SurfaceStylePreset } from "./surfaceStyles";
 import { DEFAULT_THEME_ID, THEME_BY_ID, THEME_PRESETS, ThemeColors, ThemePreset } from "./themes";
 import { THEME_KEY, getAppearanceBoot } from "./appearanceBoot";
-import { parseColorToRgb, statusBarStyleForBackground, type StatusBarStyle } from "./colorMath";
+import {
+  parseColorToRgb,
+  statusBarStyleForBackground,
+  withAlpha,
+  type StatusBarStyle,
+} from "./colorMath";
 
 type ThemeContextValue = Readonly<{
   themeId: ThemePreset["id"];
@@ -30,12 +35,6 @@ type ThemeContextValue = Readonly<{
 }>;
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
-
-const withAlpha = (color: string, alpha: number): string => {
-  const rgb = parseColorToRgb(color);
-  if (!rgb) return color;
-  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
-};
 
 const isLightColor = (color: string): boolean => {
   const rgb = parseColorToRgb(color);

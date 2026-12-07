@@ -20,7 +20,6 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
@@ -42,6 +41,7 @@ import { getMonthKey, getMonthKeyOffset } from "../utils/budgetMonths";
 import { parseMoneyInput } from "../utils/parseMoneyInput";
 import { triggerHaptic } from "../utils/haptics";
 import { describeError } from "../utils/errorMessage";
+import { useChartWidth } from "../theme/useWideScreen";
 
 interface NetWorthProjectionCardProps {
   entries: BudgetEntry[];
@@ -89,8 +89,7 @@ const NetWorthProjectionCard: React.FC<NetWorthProjectionCardProps> = ({
   const { colors } = useTheme();
   const { tokens } = useDensity();
   const styles = useMemo(() => makeStyles(colors, tokens), [colors, tokens]);
-  const { width: windowWidth } = useWindowDimensions();
-  const chartWidth = Math.max(240, Math.min(320, windowWidth - 68));
+  const chartWidth = useChartWidth(68, 240, 320);
   const innerWidth = chartWidth - PAD_L - PAD_R;
 
   const [goal, setGoal] = useState<NetWorthGoal | null>(null);

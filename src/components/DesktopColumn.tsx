@@ -14,7 +14,7 @@ import React from "react";
 import { Platform, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useTheme } from "../theme/ThemeProvider";
 import { DrawingArea } from "../theme/drawingArea";
-import { CONTENT_MAX_WIDTH, resolveWideLayout } from "../theme/wideLayout";
+import { SINGLE_COLUMN_MAX_WIDTH, resolveWideLayout } from "../theme/wideLayout";
 
 const DesktopColumn: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -23,9 +23,9 @@ const DesktopColumn: React.FC<{ children: React.ReactNode }> = ({
   const { width, height } = useWindowDimensions();
   if (Platform.OS !== "web") return <>{children}</>;
 
-  // No tab rail here, so the column may use the rail's share too.
+  // No sidebar here, so the column may use its share too.
   const { wide } = resolveWideLayout(true, width);
-  const columnWidth = wide ? Math.min(width, CONTENT_MAX_WIDTH) : width;
+  const columnWidth = wide ? Math.min(width, SINGLE_COLUMN_MAX_WIDTH) : width;
   return (
     <DrawingArea width={columnWidth} height={height}>
       <View style={[styles.backdrop, { backgroundColor: colors.bg }]}>

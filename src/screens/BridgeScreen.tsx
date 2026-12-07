@@ -128,6 +128,9 @@ import { useTheme } from "../theme/ThemeProvider";
 import { useUndo } from "../undo/UndoProvider";
 import { triggerHaptic } from "../utils/haptics";
 import { useDensity } from "../theme/DensityProvider";
+import { useWideScreen, usePagePadding } from "../theme/useWideScreen";
+import { desktopHeader } from "../theme/desktopHeader";
+import DesktopSplit, { DesktopSide } from "../components/DesktopSplit";
 import type { DensityTokens } from "../theme/density";
 import { useCurrency } from "../currency/CurrencyProvider";
 import { useTabCoachmark } from "../onboarding/useTabCoachmark";
@@ -220,6 +223,9 @@ const BridgeScreen: React.FC = () => {
   const anchorBridgeAccounts = useCoachmarkAnchor("bridge-accounts-card", { scrollRef: listRef });
   const anchorBridgeHistory = useCoachmarkAnchor("bridge-history-card", { scrollRef: listRef });
   const styles = useMemo(() => makeStyles(colors, tokens), [colors, tokens]);
+  // Desktop page layout (sidebar showing): header top-left, two columns.
+  const wide = useWideScreen();
+  const pagePadding = usePagePadding();
 
   const [entries, setEntries] = useState<BudgetEntry[]>([]);
   /** Free-cash-flow context for the Purchase Plans header's fit verdict. */
@@ -1336,10 +1342,20 @@ const BridgeScreen: React.FC = () => {
 
   const listHeader = (
     <View>
-      <View style={[styles.titleSection, loadError && styles.titleSectionBelowBanner]}>
-        <Text style={styles.appLabel}>BudgetArk</Text>
-        <Text style={styles.screenTitle}>{t("bridge.screen.header.title")}</Text>
-        <Text style={styles.screenSubtitle}>{t("bridge.screen.header.subtitle")}</Text>
+      <View
+        style={[
+          styles.titleSection,
+          loadError && !wide && styles.titleSectionBelowBanner,
+          wide && desktopHeader.section,
+        ]}
+      >
+        <Text style={[styles.appLabel, wide && desktopHeader.brandLine]}>BudgetArk</Text>
+        <Text style={[styles.screenTitle, wide && desktopHeader.text]}>
+          {t("bridge.screen.header.title")}
+        </Text>
+        <Text style={[styles.screenSubtitle, wide && desktopHeader.text]}>
+          {t("bridge.screen.header.subtitle")}
+        </Text>
       </View>
 
       {/* Card keep-alive warning also surfaces here (the initial tab) so an
@@ -1363,6 +1379,10 @@ const BridgeScreen: React.FC = () => {
       {/* The budget's pulse on the home tab: month-to-date spend, days since
           the last entry, the last three entries, and Add. Hands off to the
           Budget tab's own modals via its route params. */}
+      {/* Desktop: the charts take the main column, this month and the
+          account lists the side one. One column, in this order, on phones. */}
+      <DesktopSplit>
+      <DesktopSide>
       <TrackingStripCard
         entries={entries}
         onAdd={() => navigation.navigate("Budget", { quickAdd: {} })}
@@ -1370,6 +1390,7 @@ const BridgeScreen: React.FC = () => {
         onOpenBudget={() => navigation.navigate("Budget")}
         style={{ marginBottom: tokens.gap }}
       />
+      </DesktopSide>
 
       <View ref={anchorBridgeHistory} collapsable={false}>
         <NetWorthHistoryCard
@@ -1404,6 +1425,7 @@ const BridgeScreen: React.FC = () => {
         />
       ) : null}
 
+      <DesktopSide>
       <View ref={anchorBridgeAccounts} collapsable={false} style={styles.accountsCard}>
         <View style={styles.topHairline} />
         <View style={styles.accountsHeaderRow}>
@@ -1802,11 +1824,13 @@ const BridgeScreen: React.FC = () => {
           </>
         )}
       </View>
+      </DesktopSide>
 
       {/* ── Purchase Plans (sinking funds) ──
           Always rendered so plans have a constant tracking home on the
           initial tab; the Charts tool is the planning wizard, this card is
           where progress lives day to day. */}
+      <DesktopSide>
       <View style={styles.accountsCard}>
         <View style={styles.topHairline} />
         <View style={styles.accountsHeaderRow}>
@@ -1831,7 +1855,9 @@ const BridgeScreen: React.FC = () => {
           collapsibleDetails
         />
       </View>
+      </DesktopSide>
 
+      <DesktopSide>
       <TouchableOpacity
         style={styles.shipsLogCard}
         onPress={() => setShowAchievements(true)}
@@ -1862,6 +1888,8 @@ const BridgeScreen: React.FC = () => {
         </View>
         <Text style={[styles.shipsLogChevron, { color: colors.accent }]}>›</Text>
       </TouchableOpacity>
+      </DesktopSide>
+      </DesktopSplit>
     </View>
   );
 
@@ -1900,6 +1928,7 @@ const BridgeScreen: React.FC = () => {
           ListHeaderComponent={listHeader}
           contentContainerStyle={[
             styles.listContent,
+            { paddingHorizontal: pagePadding },
             { paddingBottom: TAB_BAR_BASE_HEIGHT + insets.bottom + 24 },
           ]}
           showsVerticalScrollIndicator={false}

@@ -28,6 +28,13 @@ export type DrawingAreaSize = {
   sideTabs?: boolean;
 };
 
+/**
+ * True inside a screen laid out as a wide desktop page (the sidebar is
+ * showing). Phones, narrow desktop windows and sheets: false.
+ */
+export const isWideScreenArea = (area: DrawingAreaSize | null): boolean =>
+  area?.sideTabs === true;
+
 /** null = the whole window. */
 export const DrawingAreaContext = createContext<DrawingAreaSize | null>(null);
 

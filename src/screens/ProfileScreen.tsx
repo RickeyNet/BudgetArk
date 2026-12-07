@@ -55,6 +55,9 @@ import {
 } from "../storage/backupReminderStorage";
 import { useTheme } from "../theme/ThemeProvider";
 import { useDensity } from "../theme/DensityProvider";
+import { useWideScreen, usePagePadding } from "../theme/useWideScreen";
+import { desktopHeader } from "../theme/desktopHeader";
+import DesktopSplit, { DesktopSide } from "../components/DesktopSplit";
 import { useTabCoachmark } from "../onboarding/useTabCoachmark";
 import { useAndroidKeyboardInputScroll } from "../hooks/useAndroidKeyboardInputScroll";
 import { useCoachmarks } from "../onboarding/CoachmarksProvider";
@@ -169,6 +172,9 @@ const ProfileScreen: React.FC = () => {
   // Android; iOS uses the ScrollView's automaticallyAdjustKeyboardInsets.
   const onKeyboardInputScroll = useAndroidKeyboardInputScroll(scrollRef);
   const styles = useProfileStyles(tokens, colors);
+  // Desktop page layout (sidebar showing): header top-left, two columns.
+  const wide = useWideScreen();
+  const pagePadding = usePagePadding();
   const { setPreferenceId } = useCurrency();
 
   /** Imperative handles into sections for the banner + deep links. */
@@ -672,6 +678,7 @@ const ProfileScreen: React.FC = () => {
         ]}
         contentContainerStyle={[
           styles.content,
+          { paddingHorizontal: pagePadding },
           { paddingBottom: TAB_BAR_BASE_HEIGHT + insets.bottom + 24 },
         ]}
         automaticallyAdjustKeyboardInsets
@@ -686,17 +693,30 @@ const ProfileScreen: React.FC = () => {
         />
 
         {/* ── Header ── */}
-        <View style={styles.titleSection}>
-          <Text style={[styles.appLabel, { color: colors.textDim }]}>
+        <View style={[styles.titleSection, wide && desktopHeader.section]}>
+          <Text
+            style={[
+              styles.appLabel,
+              { color: colors.textDim },
+              wide && desktopHeader.brandLine,
+            ]}
+          >
             BudgetArk
           </Text>
-          <Text style={[styles.screenTitle, { color: colors.text }]}>
+          <Text style={[styles.screenTitle, { color: colors.text }, wide && desktopHeader.text]}>
             {t("profile.main.header.title")}
           </Text>
-          <Text style={[styles.screenSubtitle, { color: colors.textMuted }]}>
+          <Text
+            style={[styles.screenSubtitle, { color: colors.textMuted }, wide && desktopHeader.text]}
+          >
             {t("profile.main.header.subtitle")}
           </Text>
         </View>
+
+        {/* Desktop: the settings take the main column; who you are, help
+            and about the side one. One column, in this order, on phones. */}
+        <DesktopSplit>
+        <DesktopSide>
 
         {/* ── Mission Statement ── */}
         <MissionCard />
@@ -705,6 +725,7 @@ const ProfileScreen: React.FC = () => {
         <ProfileCard user={user} onUserUpdated={setUser} />
 
         {/* ── Support (feedback + Tip Jar; stays at the top - user request) ── */}
+        {/* Desktop: still near the top - of the side column. */}
         <SupportSection
           newFeatureIds={newFeatureIds}
           onDismissNewBadge={dismissNewBadge}
@@ -713,6 +734,7 @@ const ProfileScreen: React.FC = () => {
           onCloseTipJar={() => setShowTipJar(false)}
           showInfo={setInfoModal}
         />
+        </DesktopSide>
 
         {/* ── Appearance (Theme + Currency) ── */}
         <AppearanceSection
@@ -778,6 +800,7 @@ const ProfileScreen: React.FC = () => {
           onCloseTrackingReminders={closeTrackingReminders}
         />
 
+        <DesktopSide>
         {/* ── Help (feature guide) ── */}
         <HelpSection
           ref={helpSectionRef}
@@ -799,6 +822,8 @@ const ProfileScreen: React.FC = () => {
             {t("profile.main.appVersion", { version: CURRENT_APP_VERSION || "?" })}
           </Text>
         </View>
+        </DesktopSide>
+        </DesktopSplit>
       </ScrollView>
       </KeyboardAvoidingView>
 

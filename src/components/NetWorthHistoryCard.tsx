@@ -18,7 +18,6 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from "react-native";
 import Svg, {
@@ -41,6 +40,7 @@ import {
   computeNetWorthAttribution,
   type QuotePriceHistory,
 } from "../utils/netWorthAttribution";
+import { useChartWidth } from "../theme/useWideScreen";
 
 type NetWorthHistoryCardProps = {
   snapshots: NetWorthSnapshot[];
@@ -118,8 +118,7 @@ const NetWorthHistoryCard: React.FC<NetWorthHistoryCardProps> = ({
   const [rangeId, setRangeId] = useState<RangeId>("30D");
   /** Index into the plotted points while a finger is on the chart. */
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
-  const { width: windowWidth } = useWindowDimensions();
-  const chartWidth = Math.max(240, Math.min(320, windowWidth - 68));
+  const chartWidth = useChartWidth(68, 240, 320);
   const chartInnerWidth = chartWidth - PAD_L - PAD_R;
   const { tokens } = useDensity();
   const styles = useMemo(() => makeStyles(tokens), [tokens]);

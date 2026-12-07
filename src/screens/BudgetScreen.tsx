@@ -122,6 +122,9 @@ import { useTranslation } from "react-i18next";
 import { categoryLabel } from "../i18n/categoryLabel";
 import { useTheme } from "../theme/ThemeProvider";
 import { useDensity } from "../theme/DensityProvider";
+import { useWideScreen, usePagePadding } from "../theme/useWideScreen";
+import { DESKTOP_HEADER_TOP, desktopHeader } from "../theme/desktopHeader";
+import DesktopSplit, { DesktopSide } from "../components/DesktopSplit";
 import { useCurrency } from "../currency/CurrencyProvider";
 import { useTabCoachmark } from "../onboarding/useTabCoachmark";
 import { useCoachmarkAnchor } from "../onboarding/CoachmarkAnchorContext";
@@ -236,6 +239,9 @@ const BudgetScreen: React.FC = () => {
   // FAB - by definition.
   const anchorBudgetFab = useCoachmarkAnchor("budget-fab");
   const styles = React.useMemo(() => makeStyles(colors, tokens), [colors, tokens]);
+  // Desktop page layout (sidebar showing): header top-left, two columns.
+  const wide = useWideScreen();
+  const pagePadding = usePagePadding();
   const presentAfterDismiss = usePresentAfterDismiss();
   const { customCategories, visibleBuiltIns } = useCustomCategories();
   const customCategoryNames = useMemo(
@@ -1328,12 +1334,24 @@ const BudgetScreen: React.FC = () => {
 
   const listHeader = (
     <View>
-      <View style={[styles.titleSection, loadError && styles.titleSectionBelowBanner]}>
-        <Text style={styles.appLabel}>BudgetArk</Text>
-        <Text style={styles.screenTitle}>{t("budget.screen.header.title")}</Text>
-        <Text style={styles.screenSubtitle}>{t("budget.screen.header.subtitle")}</Text>
+      <View
+        style={[
+          styles.titleSection,
+          loadError && !wide && styles.titleSectionBelowBanner,
+          wide && desktopHeader.section,
+        ]}
+      >
+        <Text style={[styles.appLabel, wide && desktopHeader.brandLine]}>BudgetArk</Text>
+        <Text style={[styles.screenTitle, wide && desktopHeader.text]}>
+          {t("budget.screen.header.title")}
+        </Text>
+        <Text style={[styles.screenSubtitle, wide && desktopHeader.text]}>
+          {t("budget.screen.header.subtitle")}
+        </Text>
+        {/* Desktop: the title is top-left, so all three icons line up on
+            the right, level with it. */}
         <TouchableOpacity
-          style={styles.calendarIconBtn}
+          style={[styles.calendarIconBtn, wide && { top: DESKTOP_HEADER_TOP }]}
           onPress={() => setShowBillCalendar(true)}
           activeOpacity={0.7}
           accessibilityLabel={t("budget.screen.header.billCalendarA11y")}
@@ -1346,6 +1364,7 @@ const BudgetScreen: React.FC = () => {
           style={[
             styles.searchIconBtn,
             (connections.length > 0 || pendingCount > 0) && styles.searchIconBtnShifted,
+            wide && { top: DESKTOP_HEADER_TOP, left: "auto", right: 48 },
           ]}
           onPress={openSearch}
           activeOpacity={0.7}
@@ -1355,7 +1374,10 @@ const BudgetScreen: React.FC = () => {
         </TouchableOpacity>
         {connections.length > 0 || pendingCount > 0 ? (
           <TouchableOpacity
-            style={styles.inboxIconBtn}
+            style={[
+              styles.inboxIconBtn,
+              wide && { top: DESKTOP_HEADER_TOP, left: "auto", right: 96 },
+            ]}
             onPress={() => setShowReviewInbox(true)}
             activeOpacity={0.7}
             accessibilityLabel={t("budget.screen.header.inboxA11y", { count: pendingCount })}
@@ -1379,7 +1401,7 @@ const BudgetScreen: React.FC = () => {
         style={{ marginBottom: tokens.gap }}
       />
 
-      <View style={styles.monthPillRow}>
+      <View style={[styles.monthPillRow, wide && styles.monthPillRowWide]}>
       <View style={styles.monthPill}>
         <TouchableOpacity
           style={styles.monthPillArrowBtn}
@@ -1427,6 +1449,11 @@ const BudgetScreen: React.FC = () => {
       </View>
       </View>
 
+      {/* Desktop: the month's figures (insights, summary, cash flow, pay
+          period, buckets) take the side column and the spending list the
+          main one. One column, in this order, on phones. */}
+      <DesktopSplit>
+      <DesktopSide>
       {/* Insights button - opens the monthly review/insights modal */}
       <TouchableOpacity
         style={styles.reviewBtn}
@@ -1436,7 +1463,9 @@ const BudgetScreen: React.FC = () => {
         <Text style={styles.reviewBtnText}>{t("budget.screen.insights.title")}</Text>
         <Text style={styles.reviewBtnHint}>{t("budget.screen.insights.hint")}</Text>
       </TouchableOpacity>
+      </DesktopSide>
 
+      <DesktopSide>
       <View ref={anchorBudgetSummary} collapsable={false} style={styles.summaryCard}>
         <View style={styles.summaryTopRow}>
           <View style={styles.summaryStat}>
@@ -1683,7 +1712,9 @@ const BudgetScreen: React.FC = () => {
           </Text>
         )}
       </View>
+      </DesktopSide>
 
+      <DesktopSide>
       <CashFlowCard
         record={monthBalances[selectedMonthKey] ?? null}
         monthlyIncome={monthlyIncome}
@@ -1695,7 +1726,9 @@ const BudgetScreen: React.FC = () => {
           setShowBalanceModal(true);
         }}
       />
+      </DesktopSide>
 
+      <DesktopSide>
       {/* Pay-period slice of the current month only: a past or future month
           has no "next payday" to count down to. */}
       {selectedMonthKey === getMonthKey(new Date()) ? (
@@ -1710,6 +1743,7 @@ const BudgetScreen: React.FC = () => {
           }}
         />
       ) : null}
+      </DesktopSide>
 
       <DueDateReminderBanner
         entries={entries}
@@ -1768,6 +1802,7 @@ const BudgetScreen: React.FC = () => {
         expandCategoryRequest={paceExpandRequest}
       />
 
+      <DesktopSide>
       <BudgetBucketCard
         takeHomeIncome={monthlyIncome}
         bucketTotals={bucketTotals}
@@ -1775,6 +1810,8 @@ const BudgetScreen: React.FC = () => {
         formatCurrency={formatCurrency}
         onLongPressCategory={openBucketOverrideModal}
       />
+      </DesktopSide>
+      </DesktopSplit>
     </View>
   );
 
@@ -1799,6 +1836,7 @@ const BudgetScreen: React.FC = () => {
           ListHeaderComponent={listHeader}
           contentContainerStyle={[
             styles.listContent,
+            { paddingHorizontal: pagePadding },
             { paddingBottom: TAB_BAR_BASE_HEIGHT + insets.bottom + 24 },
           ]}
           showsVerticalScrollIndicator={false}
@@ -2357,6 +2395,11 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
       alignItems: "center",
       marginTop: tokens.gapSm + 2,
       marginBottom: tokens.gap,
+    },
+    /** Desktop: under the top-left title rather than centred. */
+    monthPillRowWide: {
+      alignItems: "flex-start",
+      marginTop: 0,
     },
     monthPill: {
       flexDirection: "row",

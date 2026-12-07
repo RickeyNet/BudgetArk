@@ -84,3 +84,13 @@ export const statusBarStyleForBackground = (bg: string): StatusBarStyle => {
   const contrastWithBlack = (luminance + 0.05) / 0.05;
   return contrastWithBlack > contrastWithWhite ? "dark-content" : "light-content";
 };
+
+/**
+ * The colour at `alpha` opacity, as rgba(). Unparseable input comes back
+ * unchanged rather than guessed at.
+ */
+export const withAlpha = (color: string, alpha: number): string => {
+  const rgb = parseColorToRgb(color);
+  if (!rgb) return color;
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+};

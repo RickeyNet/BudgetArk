@@ -14,7 +14,6 @@ import {
   PanResponder,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from "react-native";
 import Svg, {
@@ -31,6 +30,7 @@ import type { ThemeColors } from "../theme/themes";
 import { useDensity } from "../theme/DensityProvider";
 import type { DensityTokens } from "../theme/density";
 import { scrubIndexForX } from "../utils/chartScrub";
+import { useChartWidth } from "../theme/useWideScreen";
 
 export type CashFlowPoint = {
   label: string;
@@ -57,8 +57,7 @@ const CashFlowChart: React.FC<CashFlowChartProps> = ({
   const { t } = useTranslation();
   const { tokens } = useDensity();
   const styles = useMemo(() => makeStyles(colors, tokens), [colors, tokens]);
-  const { width: windowWidth } = useWindowDimensions();
-  const chartWidth = Math.max(260, Math.min(340, windowWidth - 64));
+  const chartWidth = useChartWidth(64, 260, 340);
   /** Index of the month under a finger while scrubbing. */
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
 

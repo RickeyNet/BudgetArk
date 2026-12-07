@@ -25,11 +25,11 @@
  * - Tab bar uses dynamic theme colors that update when theme changes
  *
  * Desktop app only (theme/wideLayout.ts): in a wide window the tabs become
- * a rail down the left edge and each screen is a centred column instead of
- * a phone layout stretched across the window. Phones and tablets never
- * take that branch. The route keys and the navigator are the same either
- * way, so resizing the window changes the layout without remounting a
- * screen.
+ * a labelled sidebar down the left edge (DesktopSidebar) and each screen
+ * is a page using the rest of the window instead of a phone layout
+ * stretched across it. Phones and tablets never take that branch. The
+ * route keys and the navigator are the same either way, so resizing the
+ * window changes the layout without remounting a screen.
  */
 
 import React from "react";
@@ -40,7 +40,10 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import {
+  createBottomTabNavigator,
+  type BottomTabBarProps,
+} from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { TAB_BAR_BASE_HEIGHT } from "./tabBarLayout";
@@ -48,7 +51,8 @@ import { RootTabParamList } from "../types";
 import { useTheme } from "../theme/ThemeProvider";
 import type { ThemeColors } from "../theme/themes";
 import { DrawingArea } from "../theme/drawingArea";
-import { SIDE_RAIL_WIDTH, resolveWideLayout } from "../theme/wideLayout";
+import { resolveWideLayout } from "../theme/wideLayout";
+import DesktopSidebar from "./DesktopSidebar";
 import ForestBackground from "../components/ForestBackground";
 import SpaceBackground from "../components/SpaceBackground";
 import DeepSeaBackground from "../components/DeepSeaBackground";
@@ -91,9 +95,9 @@ const AppNavigator: React.FC = () => {
   const layout = resolveWideLayout(IS_DESKTOP, windowWidth);
 
   /**
-   * Desktop: every screen sits in a column of `contentWidth`, and is told
-   * that is its width (DrawingArea) so charts size to the column rather
-   * than the window. Always supplied on desktop, wide or not, so crossing
+   * Desktop: every screen sits in a page of `contentWidth`, and is told
+   * that is its width (DrawingArea) so charts size to the page (or to the
+   * column DesktopSplit puts them in) rather than the window. Always supplied on desktop, wide or not, so crossing
    * the breakpoint changes styles only and never remounts a screen.
    */
   const desktopScreenLayout = ({ children }: { children: React.ReactElement }) => (
@@ -112,6 +116,10 @@ const AppNavigator: React.FC = () => {
       </View>
     </DrawingArea>
   );
+  const renderSidebar = React.useCallback(
+    (props: BottomTabBarProps) => <DesktopSidebar {...props} icons={TAB_ICONS} />,
+    []
+  );
   const ambientBackground =
     showAmbientBackground && themeId === "deep_space" ? (
       <SpaceBackground />
@@ -127,11 +135,10 @@ const AppNavigator: React.FC = () => {
       <Tab.Navigator
       initialRouteName="Bridge"
       screenLayout={IS_DESKTOP ? desktopScreenLayout : undefined}
+      tabBar={layout.wide ? renderSidebar : undefined}
       screenOptions={({ route }) => ({
-        /** Desktop wide window: tabs down the left edge, icon over label */
+        /** Desktop wide window: the sidebar sits down the left edge */
         tabBarPosition: layout.wide ? "left" : "bottom",
-        tabBarVariant: layout.wide ? "material" : "uikit",
-        tabBarLabelPosition: layout.wide ? "below-icon" : undefined,
 
         /** Hide the default header - each screen has its own */
         headerShown: false,
@@ -158,7 +165,7 @@ const AppNavigator: React.FC = () => {
         ),
 
         /** Tab bar styling - dark theme with subtle border */
-        tabBarStyle: layout.wide ? styles.sideRail : styles.tabBar,
+        tabBarStyle: styles.tabBar,
 
         /** Active indicator color (used on some platforms) */
         tabBarActiveTintColor: colors.accent,
@@ -190,15 +197,7 @@ const makeStyles = (colors: ThemeColors, bottomInset: number) =>
       position: "absolute",
       elevation: 0,
     },
-    sideRail: {
-      backgroundColor: colors.card,
-      borderRightColor: colors.cardBorder,
-      borderRightWidth: 1,
-      width: SIDE_RAIL_WIDTH,
-      paddingTop: 20,
-      elevation: 0,
-    },
-    // Either side of the centred column would otherwise show the
+    // Past the page's maximum width the window would otherwise show the
     // navigation library's default light grey.
     desktopSceneBackdrop: {
       backgroundColor: colors.bg,

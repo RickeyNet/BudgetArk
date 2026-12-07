@@ -157,6 +157,9 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { useDensity } from "../theme/DensityProvider";
+import { useWideScreen, usePagePadding, usePageGrid } from "../theme/useWideScreen";
+import { DESKTOP_HEADER_TOP, desktopHeader } from "../theme/desktopHeader";
+import DesktopSplit, { DesktopSide } from "../components/DesktopSplit";
 import { useCurrency } from "../currency/CurrencyProvider";
 import { useTabCoachmark } from "../onboarding/useTabCoachmark";
 import { useCoachmarkAnchor } from "../onboarding/CoachmarkAnchorContext";
@@ -366,6 +369,12 @@ const DebtTrackerScreen: React.FC = () => {
   const anchorDebtsFab = useCoachmarkAnchor("debts-fab");
 
   const styles = React.useMemo(() => makeStyles(colors, tokens), [colors, tokens]);
+  // Desktop page layout (sidebar showing): header top-left, summary and
+  // notices side by side, debts as a grid.
+  const wide = useWideScreen();
+  const pagePadding = usePagePadding();
+  const debtGrid = usePageGrid();
+  const debtColumns = debtGrid.columns;
   const presentAfterDismiss = usePresentAfterDismiss();
   const { noteWin, showNudgeToast, openTipJar } = useTipJar();
 
@@ -1438,10 +1447,15 @@ const DebtTrackerScreen: React.FC = () => {
     // One frame so the card's expanded height lands before the scroll
     // target is computed.
     const frame = requestAnimationFrame(() => {
-      listRef.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true });
+      // A grid's list rows hold `debtColumns` cards each.
+      listRef.current?.scrollToIndex({
+        index: Math.floor(index / debtColumns),
+        viewPosition: 0.5,
+        animated: true,
+      });
     });
     return () => cancelAnimationFrame(frame);
-  }, [payRequest]);
+  }, [payRequest, debtColumns]);
 
   const scrollPayInputIntoView = useCallback((debtId: string) => {
     const index = sortedDebtsRef.current.findIndex((d) => d.id === debtId);
@@ -1450,12 +1464,12 @@ const DebtTrackerScreen: React.FC = () => {
     // viewport bottom; the negative viewOffset lifts it a further 12px so
     // the input isn't flush against the keyboard.
     listRef.current?.scrollToIndex({
-      index,
+      index: Math.floor(index / debtColumns),
       viewPosition: 1,
       viewOffset: -12,
       animated: true,
     });
-  }, []);
+  }, [debtColumns]);
 
   const handlePayInputFocus = useCallback(
     (debtId: string) => {
@@ -1632,15 +1646,37 @@ const DebtTrackerScreen: React.FC = () => {
     [handleInlinePayment, handleDelete, handleEdit, handleKeepAliveUse, handlePayInputFocus, bankLinkByDebt, benefitsByDebt, interestLineByDebt, offerLineByDebt, focusDebtId, payRequest]
   );
 
+  /** Desktop grid cell: a fixed-width slot, so a lone last card keeps its size. */
+  const debtCellWidth = debtGrid.cellWidth;
+  const renderDebtCell = useCallback(
+    (info: { item: Debt }) => (
+      <View style={{ width: debtCellWidth }}>{renderDebtCard(info)}</View>
+    ),
+    [debtCellWidth, renderDebtCard]
+  );
+
   /** Summary + section header rendered above the debt list */
   const listHeader = (
     <View>
-      <View style={[styles.titleSection, loadError && styles.titleSectionBelowBanner]}>
-        <Text style={styles.appLabel}>BudgetArk</Text>
-        <Text style={styles.screenTitle}>{t("debts.screen.header.title")}</Text>
-        <Text style={styles.screenSubtitle}>{t("debts.screen.header.subtitle")}</Text>
+      <View
+        style={[
+          styles.titleSection,
+          loadError && !wide && styles.titleSectionBelowBanner,
+          wide && desktopHeader.section,
+        ]}
+      >
+        <Text style={[styles.appLabel, wide && desktopHeader.brandLine]}>BudgetArk</Text>
+        <Text style={[styles.screenTitle, wide && desktopHeader.text]}>
+          {t("debts.screen.header.title")}
+        </Text>
+        <Text style={[styles.screenSubtitle, wide && desktopHeader.text]}>
+          {t("debts.screen.header.subtitle")}
+        </Text>
         <TouchableOpacity
-          style={styles.searchIconBtn}
+          style={[
+            styles.searchIconBtn,
+            wide && { top: DESKTOP_HEADER_TOP, left: "auto", right: 0 },
+          ]}
           onPress={openSearch}
           activeOpacity={0.7}
           accessibilityLabel={t("debts.screen.header.searchA11y")}
@@ -1649,6 +1685,9 @@ const DebtTrackerScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
+      {/* Desktop: the summary takes the main column, notices and card
+          benefits the side one. One column, in this order, on phones. */}
+      <DesktopSplit>
       <View ref={anchorSummary} collapsable={false} style={styles.summaryCard}>
         <View style={styles.summaryRow}>
           <View style={styles.summaryLeft}>
@@ -1751,7 +1790,8 @@ const DebtTrackerScreen: React.FC = () => {
 
       {/* The banners render nothing when there is nothing to flag, so the
           spacing rides on their own style - a wrapper View would leave an
-          empty gap above the list. */}
+          empty gap above the list. DesktopSide adds no View on phones. */}
+      <DesktopSide>
       <DebtDueReminderBanner
         style={{ marginBottom: tokens.gap }}
         debts={debts}
@@ -1823,6 +1863,8 @@ const DebtTrackerScreen: React.FC = () => {
         view={cardBenefits}
         onOpen={() => setShowBenefitsModal(true)}
       />
+      </DesktopSide>
+      </DesktopSplit>
 
       {/* Section header - just title + sort hint */}
       <View style={styles.sectionHeader}>
@@ -1890,14 +1932,20 @@ const DebtTrackerScreen: React.FC = () => {
       >
         <FlatList
           ref={listRef}
+          // Desktop: a two-card grid on a large page. A FlatList cannot
+          // change its column count in place, hence the key.
+          key={`debts-${debtColumns}`}
+          numColumns={debtColumns}
+          columnWrapperStyle={debtColumns > 1 ? { gap: debtGrid.gap } : undefined}
           data={sortedDebts}
           keyExtractor={keyExtractor}
-          renderItem={renderDebtCard}
+          renderItem={debtColumns > 1 ? renderDebtCell : renderDebtCard}
           ListHeaderComponent={listHeader}
           ListEmptyComponent={emptyState}
           ListFooterComponent={listFooter}
           contentContainerStyle={[
             styles.listContent,
+            { paddingHorizontal: pagePadding },
             { paddingBottom: TAB_BAR_BASE_HEIGHT + insets.bottom + 24 },
           ]}
           showsVerticalScrollIndicator={false}

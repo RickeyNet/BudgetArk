@@ -33,6 +33,9 @@ import { describeError } from "../utils/errorMessage";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { useDensity } from "../theme/DensityProvider";
+import { useWideScreen, usePagePadding } from "../theme/useWideScreen";
+import { desktopHeader } from "../theme/desktopHeader";
+import DesktopSplit, { DesktopSide } from "../components/DesktopSplit";
 import { useTabCoachmark } from "../onboarding/useTabCoachmark";
 import { useCoachmarkAnchor } from "../onboarding/CoachmarkAnchorContext";
 import type { ThemeColors } from "../theme/themes";
@@ -306,6 +309,9 @@ const ChartsScreen: React.FC = () => {
   // automaticallyAdjustKeyboardInsets. See the hook's header for the split.
   const onKeyboardInputScroll = useAndroidKeyboardInputScroll(scrollRef);
   const styles = useMemo(() => makeStyles(colors, tokens), [colors, tokens]);
+  // Desktop page layout (sidebar showing): header top-left, two columns.
+  const wide = useWideScreen();
+  const pagePadding = usePagePadding();
   const tool = useToolStyles();
 
   /* Compound interest calculator state */
@@ -551,14 +557,22 @@ const ChartsScreen: React.FC = () => {
    * modal's dismissal has settled (scrolling mid-dismiss gets dropped on
    * iOS). The header's y is already known - opening a tool only adds
    * content below its own header. */
+  /** Desktop only: where the two-column split starts (see DesktopSplit). */
+  const splitY = useRef(0);
+  const handleSplitLayoutY = useCallback((y: number) => {
+    splitY.current = y;
+  }, []);
+
   const jumpTopMargin = insets.top + 12;
   useEffect(() => {
     if (!toolJump) return;
     const task = InteractionManager.runAfterInteractions(() => {
       const y = toolHeaderY.current[toolJump.tool];
       if (y === undefined) return;
+      // On a desktop page the tools sit in a column, so their y is
+      // relative to the column's top; 0 on phones.
       scrollRef.current?.scrollTo({
-        y: Math.max(0, y - jumpTopMargin),
+        y: Math.max(0, splitY.current + y - jumpTopMargin),
         animated: true,
       });
     });
@@ -922,6 +936,7 @@ const ChartsScreen: React.FC = () => {
         ref={scrollRef}
         contentContainerStyle={[
           styles.content,
+          { paddingHorizontal: pagePadding },
           { paddingBottom: TAB_BAR_BASE_HEIGHT + insets.bottom + 24 },
         ]}
         showsVerticalScrollIndicator={false}
@@ -930,11 +945,20 @@ const ChartsScreen: React.FC = () => {
         scrollEventThrottle={16}
       >
         {/* Header */}
-        <View style={styles.titleSection}>
-          <Text style={styles.appLabel}>BudgetArk</Text>
-          <Text style={styles.screenTitle}>{t("charts.screen.header.title")}</Text>
-          <Text style={styles.screenSubtitle}>{t("charts.screen.header.subtitle")}</Text>
+        <View style={[styles.titleSection, wide && desktopHeader.section]}>
+          <Text style={[styles.appLabel, wide && desktopHeader.brandLine]}>BudgetArk</Text>
+          <Text style={[styles.screenTitle, wide && desktopHeader.text]}>
+            {t("charts.screen.header.title")}
+          </Text>
+          <Text style={[styles.screenSubtitle, wide && desktopHeader.text]}>
+            {t("charts.screen.header.subtitle")}
+          </Text>
         </View>
+
+        {/* Desktop: the calculators take the main column, the course and
+            topics the side one. One column, in this order, on phones. */}
+        <DesktopSplit onLayoutY={handleSplitLayoutY}>
+        <DesktopSide>
 
         {/* ── Captain's Course ──
          * Chapter rows expand to lesson lists, Resume strip + lesson taps
@@ -1079,6 +1103,9 @@ const ChartsScreen: React.FC = () => {
           </View>
         </View>
 
+        </DesktopSide>
+
+        <DesktopSide>
         {/* ── Topics ──
          * Horizontal-scrolling chip row. Tapping a chip filters the
          * Captain's Course list above to lessons tagged with that topic;
@@ -1115,6 +1142,8 @@ const ChartsScreen: React.FC = () => {
             );
           })}
         </ScrollView>
+
+        </DesktopSide>
 
         {/* ── Tools ── existing calculators */}
         <View style={styles.sectionHeader}>
@@ -1798,6 +1827,7 @@ const ChartsScreen: React.FC = () => {
 
         {/* ── Quarterly Taxes (1099 estimated payments) ── */}
         <QuarterlyTaxCard entries={toolEntries} />
+        </DesktopSplit>
       </ScrollView>
       </KeyboardAvoidingView>
       {coachmark}

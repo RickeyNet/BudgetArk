@@ -18,12 +18,13 @@
  */
 
 import React, { useMemo } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import type { ThemeColors } from "../theme/themes";
 import { useDensity } from "../theme/DensityProvider";
 import type { DensityTokens } from "../theme/density";
 import type { SavingsChartModel } from "../utils/purchasePlanner";
+import { useChartWidth } from "../theme/useWideScreen";
 
 type PurchasePlanChartProps = {
   model: SavingsChartModel;
@@ -54,8 +55,7 @@ const lineColors = (colors: ThemeColors): string[] => [
 const PurchasePlanChart: React.FC<PurchasePlanChartProps> = ({ model, colors, formatMonth }) => {
   const { tokens } = useDensity();
   const styles = useMemo(() => makeStyles(colors, tokens), [colors, tokens]);
-  const { width: windowWidth } = useWindowDimensions();
-  const chartWidth = Math.max(240, Math.min(340, windowWidth - 80));
+  const chartWidth = useChartWidth(80, 240, 340);
   const palette = lineColors(colors);
 
   const geometry = useMemo(() => {
