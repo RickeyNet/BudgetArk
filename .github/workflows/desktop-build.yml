@@ -119,6 +119,11 @@ jobs:
             package-lock.json
             desktop/package-lock.json
 
+      # Node 22 ships npm 10, which disagrees with npm 11 about optional
+      # peer deps in the lockfile and fails `npm ci`. Match local npm.
+      - name: Use npm 11
+        run: npm install -g npm@11.21.3
+
       # The pacman package is assembled with bsdtar.
       - name: Install Linux packaging tools
         if: runner.os == 'Linux'

@@ -33,6 +33,11 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Node 22 ships npm 10, which disagrees with npm 11 about optional
+      # peer deps in the lockfile and fails `npm ci`. Match local npm.
+      - name: Use npm 11
+        run: npm install -g npm@11.21.3
+
       - name: Install dependencies
         run: npm ci
 

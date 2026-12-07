@@ -26,6 +26,11 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Node 22 ships npm 10, which disagrees with npm 11 about optional
+      # peer deps in the lockfile and fails `npm ci`. Match local npm.
+      - name: Use npm 11
+        run: npm install -g npm@11.21.3
+
       # Raw device screenshots are deliberately NOT committed (screenshots/raw/**
       # is gitignored - they are real phone captures). Without them the generator
       # exits 1, so skip the work with a notice instead of failing the run; the

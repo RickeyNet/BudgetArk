@@ -138,7 +138,11 @@ describe("auto-backups on desktop", () => {
     const info = await store.writeAutoBackup(EXPORT_JSON);
     const file = path.join(root, "autobackups", info.name);
     const raw = readFileSync(file, "utf8");
-    const flipped = raw.slice(0, -2) + (raw.endsWith("A") ? "B" : "A") + raw.slice(-1);
+    // Swap the second-to-last character for a different one; deciding by
+    // the character being replaced, so the file always actually changes.
+    const target = raw.at(-2);
+    const flipped = raw.slice(0, -2) + (target === "A" ? "B" : "A") + raw.slice(-1);
+    expect(flipped).not.toBe(raw);
     writeFileSync(file, flipped);
     expect(await store.readAutoBackupJson(info.name)).toBeNull();
   });
