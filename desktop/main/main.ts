@@ -24,6 +24,7 @@ import {
   app,
   dialog,
   ipcMain,
+  net,
   protocol,
   safeStorage,
   session,
@@ -36,6 +37,7 @@ import {
   type DesktopSyncReply,
 } from "../../src/platform/desktopBridge";
 import { DocumentStore } from "./documentStore";
+import { Egress } from "./egress";
 import { FileStore } from "./fileStore";
 import {
   KeyStore,
@@ -108,7 +110,8 @@ const assertTrustedSender = (event: IpcMainInvokeEvent | IpcMainEvent): void => 
 const registerBridge = (
   store: FileStore,
   keys: KeyStore,
-  documents: DocumentStore
+  documents: DocumentStore,
+  egress: Egress
 ): void => {
   const handle = (
     channel: string,
@@ -195,6 +198,11 @@ const registerBridge = (
     assertTrustedSender(event);
     return userFilesFor(event).open(request);
   });
+
+  // Egress validates each request against the allowlist and throws on
+  // anything else; the page has no other way to reach the network.
+  handle(DESKTOP_IPC.netRequest, (spec) => egress.request(spec));
+  handle(DESKTOP_IPC.netTellerExchange, (spec) => egress.tellerExchange(spec));
 };
 
 const createWindow = (): BrowserWindow => {
@@ -274,7 +282,9 @@ const start = async (): Promise<void> => {
   registerBridge(
     new FileStore(path.join(dataDir, "storage")),
     new KeyStore(path.join(dataDir, "keys"), safeStorage, process.platform),
-    new DocumentStore(path.join(dataDir, "documents"))
+    new DocumentStore(path.join(dataDir, "documents")),
+    // Chromium's network stack: honours the system proxy and trust store.
+    new Egress((url, init) => net.fetch(url, init))
   );
   protocol.handle(APP_SCHEME, serveApp);
   createWindow();

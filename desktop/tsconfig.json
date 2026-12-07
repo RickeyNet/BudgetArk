@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "rootDir": ".."
   },
-  "include": ["main", "preload", "../src/platform/desktopBridge.ts", "../src/platform/desktopStoragePolicy.ts", "../src/platform/desktopFilePolicy.ts"]
+  "include": ["main", "preload", "../src/platform/desktopBridge.ts", "../src/platform/desktopStoragePolicy.ts", "../src/platform/desktopFilePolicy.ts", "../src/platform/desktopEgressPolicy.ts", "../src/config/quotesConfig.ts"]
 }

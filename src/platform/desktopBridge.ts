@@ -89,6 +89,43 @@ export interface DesktopFilesBridge {
   open(request: { extensions: readonly string[] }): Promise<DesktopOpenedFile | null>;
 }
 
+export interface DesktopNetRequest {
+  url: string;
+  method: "GET" | "POST";
+  headers: Record<string, string>;
+}
+
+export interface DesktopNetResponse {
+  status: number;
+  contentType: string;
+  body: string;
+}
+
+export interface DesktopTellerExchange {
+  host: string;
+  port: number;
+  certificatePem: string;
+  privateKeyPem: string;
+  /** One complete HTTP/1.1 request, as text. */
+  request: string;
+}
+
+export type DesktopTellerReply =
+  | { ok: true; base64: string }
+  | { ok: false; reason: "network" | "tls" };
+
+/**
+ * Outbound network calls. This is NOT a general fetch: the main process
+ * sends only requests that desktopEgressPolicy.ts recognises as one of the
+ * app's existing destinations, and rejects everything else.
+ */
+export interface DesktopNetBridge {
+  /** Rejects when the request is not allowlisted or the network fails. */
+  request(spec: DesktopNetRequest): Promise<DesktopNetResponse>;
+  /** One request/response over mutual TLS to Teller. Rejects if refused. */
+  tellerExchange(spec: DesktopTellerExchange): Promise<DesktopTellerReply>;
+}
+
 export interface DesktopBridge {
   /** Bumped when a method is removed or changes meaning. */
   readonly bridgeVersion: 1;
@@ -97,6 +134,7 @@ export interface DesktopBridge {
   readonly keyStore: DesktopKeyStoreBridge;
   readonly documents: DesktopDocumentsBridge;
   readonly files: DesktopFilesBridge;
+  readonly net: DesktopNetBridge;
 }
 
 /** Reply envelope for the synchronous document channels. */
@@ -119,6 +157,8 @@ export const DESKTOP_IPC = {
   documentRemove: "budgetark:document:remove",
   fileSave: "budgetark:file:save",
   fileOpen: "budgetark:file:open",
+  netRequest: "budgetark:net:request",
+  netTellerExchange: "budgetark:net:tellerExchange",
 } as const;
 
 /** The bridge, or null in a plain browser tab. */

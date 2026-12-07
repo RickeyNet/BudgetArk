@@ -11,6 +11,13 @@ import App from "./App";
 
 registerRootComponent(App);
 
+if (Platform.OS === "web") {
+  // Desktop only: route outbound requests through the main process's egress
+  // allowlist. Inline require keeps it out of the phone bundles.
+  const { installDesktopFetch } = require("./src/platform/web/fetch");
+  installDesktopFetch();
+}
+
 if (Platform.OS === "android") {
   // Inline requires keep the android-widget module (and the widget tree)
   // out of the iOS bundle entirely.

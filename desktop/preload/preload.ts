@@ -54,6 +54,10 @@ const bridge: DesktopBridge = {
     save: (request) => ipcRenderer.invoke(DESKTOP_IPC.fileSave, request),
     open: (request) => ipcRenderer.invoke(DESKTOP_IPC.fileOpen, request),
   },
+  net: {
+    request: (spec) => ipcRenderer.invoke(DESKTOP_IPC.netRequest, spec),
+    tellerExchange: (spec) => ipcRenderer.invoke(DESKTOP_IPC.netTellerExchange, spec),
+  },
 };
 
 contextBridge.exposeInMainWorld("budgetarkDesktop", bridge);

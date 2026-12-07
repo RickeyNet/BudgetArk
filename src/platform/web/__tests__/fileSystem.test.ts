@@ -29,6 +29,7 @@ const makeBridge = () => {
     platform: "linux",
     storage: {} as DesktopBridge["storage"],
     keyStore: {} as DesktopBridge["keyStore"],
+    net: {} as DesktopBridge["net"],
     documents: {
       stat: (path): DesktopDocumentStat => {
         calls.push(`stat:${key(path)}`);
