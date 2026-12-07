@@ -43,6 +43,9 @@ const WEB_SHIMS = {
   "expo-iap": shim("iap.ts"),
   "react-native-email-link": shim("emailLink.ts"),
   "react-native-webview": shim("webview.tsx"),
+  "expo-file-system": shim("fileSystem.ts"),
+  "expo-sharing": shim("sharing.ts"),
+  "expo-document-picker": shim("documentPicker.ts"),
 };
 
 // react-native-web lags React Native on a few APIs the app uses. The app's

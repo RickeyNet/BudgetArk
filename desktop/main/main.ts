@@ -28,9 +28,14 @@ import {
   safeStorage,
   session,
   shell,
+  type IpcMainEvent,
   type IpcMainInvokeEvent,
 } from "electron";
-import { DESKTOP_IPC } from "../../src/platform/desktopBridge";
+import {
+  DESKTOP_IPC,
+  type DesktopSyncReply,
+} from "../../src/platform/desktopBridge";
+import { DocumentStore } from "./documentStore";
 import { FileStore } from "./fileStore";
 import {
   KeyStore,
@@ -46,6 +51,7 @@ import {
   isSafeExternalUrl,
   resolveAppFile,
 } from "./staticFiles";
+import { UserFiles } from "./userFiles";
 
 /** The exported web build, copied next to the compiled main script. */
 const WEB_ROOT = path.join(__dirname, "..", "web-dist");
@@ -92,14 +98,18 @@ const serveApp = async (request: Request): Promise<Response> => {
  * Only the app's own top-level page may call the bridge. A frame from any
  * other origin (there should never be one) is refused.
  */
-const assertTrustedSender = (event: IpcMainInvokeEvent): void => {
+const assertTrustedSender = (event: IpcMainInvokeEvent | IpcMainEvent): void => {
   const frame = event.senderFrame;
   if (!frame || frame.parent !== null || !isAppUrl(frame.url)) {
     throw new Error("Untrusted caller");
   }
 };
 
-const registerBridge = (store: FileStore, keys: KeyStore): void => {
+const registerBridge = (
+  store: FileStore,
+  keys: KeyStore,
+  documents: DocumentStore
+): void => {
   const handle = (
     channel: string,
     handler: (...args: unknown[]) => Promise<unknown>
@@ -131,6 +141,60 @@ const registerBridge = (store: FileStore, keys: KeyStore): void => {
     keys.setItem(alias as string, value as string)
   );
   handle(DESKTOP_IPC.keyDelete, (alias) => keys.deleteItem(alias as string));
+
+  // The document channels are synchronous (see DesktopDocumentsBridge). A
+  // reply is ALWAYS set - an unanswered sendSync would freeze the page -
+  // and a failure carries no detail back, only that it failed.
+  const handleSync = (
+    channel: string,
+    handler: (...args: unknown[]) => unknown
+  ): void => {
+    ipcMain.on(channel, (event, ...args) => {
+      let reply: DesktopSyncReply<unknown> = { ok: false };
+      try {
+        assertTrustedSender(event);
+        reply = { ok: true, value: handler(...args) };
+      } catch {
+        reply = { ok: false };
+      }
+      event.returnValue = reply;
+    });
+  };
+
+  // DocumentStore validates every path and refuses unsealed content.
+  handleSync(DESKTOP_IPC.documentStat, (target) => documents.stat(target));
+  handleSync(DESKTOP_IPC.documentList, (target) => documents.list(target));
+  handleSync(DESKTOP_IPC.documentMakeDirectory, (target) =>
+    documents.makeDirectory(target)
+  );
+  handleSync(DESKTOP_IPC.documentRead, (target) => documents.read(target));
+  handleSync(DESKTOP_IPC.documentWrite, (target, value) =>
+    documents.write(target, value)
+  );
+  handleSync(DESKTOP_IPC.documentRemove, (target) => documents.remove(target));
+
+  // Save As / Open: the dialog is attached to the window that asked, and
+  // the user's answer is the only source of a file location.
+  const userFilesFor = (event: IpcMainInvokeEvent): UserFiles => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win) throw new Error("No window");
+    return new UserFiles(
+      {
+        showSave: (options) => dialog.showSaveDialog(win, options),
+        showOpen: (options) =>
+          dialog.showOpenDialog(win, { ...options, properties: ["openFile"] }),
+      },
+      app.getPath("documents")
+    );
+  };
+  ipcMain.handle(DESKTOP_IPC.fileSave, (event, request) => {
+    assertTrustedSender(event);
+    return userFilesFor(event).save(request);
+  });
+  ipcMain.handle(DESKTOP_IPC.fileOpen, (event, request) => {
+    assertTrustedSender(event);
+    return userFilesFor(event).open(request);
+  });
 };
 
 const createWindow = (): BrowserWindow => {
@@ -209,7 +273,8 @@ const start = async (): Promise<void> => {
   const dataDir = app.getPath("userData");
   registerBridge(
     new FileStore(path.join(dataDir, "storage")),
-    new KeyStore(path.join(dataDir, "keys"), safeStorage, process.platform)
+    new KeyStore(path.join(dataDir, "keys"), safeStorage, process.platform),
+    new DocumentStore(path.join(dataDir, "documents"))
   );
   protocol.handle(APP_SCHEME, serveApp);
   createWindow();

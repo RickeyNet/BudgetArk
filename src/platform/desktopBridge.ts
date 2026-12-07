@@ -40,13 +40,67 @@ export interface DesktopKeyStoreBridge {
   deleteItem(alias: string): Promise<void>;
 }
 
+export interface DesktopDocumentStat {
+  kind: "file" | "directory" | "missing";
+  /** Bytes for a file, 0 otherwise. */
+  size: number;
+}
+
+export interface DesktopDocumentEntry {
+  name: string;
+  isDirectory: boolean;
+  size: number;
+}
+
+/**
+ * The app's private documents folder (auto-backups, receipt photos). Paths
+ * are `[folder]` or `[folder, file]`, never absolute; the main process
+ * decides where they land and refuses any write that is not a sealed
+ * envelope (see desktopFilePolicy.ts).
+ *
+ * SYNCHRONOUS on purpose: these calls stand in for expo-file-system, whose
+ * `File`/`Directory` API is synchronous (`file.exists`, `dir.list()`,
+ * `file.write()`), and the callers are shared with the phones. Every method
+ * throws on an invalid path or a refused write.
+ */
+export interface DesktopDocumentsBridge {
+  stat(path: readonly string[]): DesktopDocumentStat;
+  list(path: readonly string[]): DesktopDocumentEntry[];
+  makeDirectory(path: readonly string[]): void;
+  read(path: readonly string[]): string | null;
+  write(path: readonly string[], value: string): void;
+  remove(path: readonly string[]): void;
+}
+
+export interface DesktopOpenedFile {
+  name: string;
+  size: number;
+  base64: string;
+}
+
+/**
+ * Files the user moves in or out themselves, always through a native
+ * dialog. The UI supplies content and a suggested name, never a location.
+ */
+export interface DesktopFilesBridge {
+  /** Shows Save As. Resolves `saved: false` when the user cancels. */
+  save(request: { suggestedName: string; base64: string }): Promise<{ saved: boolean }>;
+  /** Shows Open for one file. Resolves null when the user cancels. */
+  open(request: { extensions: readonly string[] }): Promise<DesktopOpenedFile | null>;
+}
+
 export interface DesktopBridge {
   /** Bumped when a method is removed or changes meaning. */
   readonly bridgeVersion: 1;
   readonly platform: "win32" | "linux" | "darwin";
   readonly storage: DesktopStorageBridge;
   readonly keyStore: DesktopKeyStoreBridge;
+  readonly documents: DesktopDocumentsBridge;
+  readonly files: DesktopFilesBridge;
 }
+
+/** Reply envelope for the synchronous document channels. */
+export type DesktopSyncReply<T> = { ok: true; value: T } | { ok: false };
 
 /** Channel names shared by preload and main. Fixed list, never computed. */
 export const DESKTOP_IPC = {
@@ -57,6 +111,14 @@ export const DESKTOP_IPC = {
   keyGet: "budgetark:key:get",
   keySet: "budgetark:key:set",
   keyDelete: "budgetark:key:delete",
+  documentStat: "budgetark:document:stat",
+  documentList: "budgetark:document:list",
+  documentMakeDirectory: "budgetark:document:makeDirectory",
+  documentRead: "budgetark:document:read",
+  documentWrite: "budgetark:document:write",
+  documentRemove: "budgetark:document:remove",
+  fileSave: "budgetark:file:save",
+  fileOpen: "budgetark:file:open",
 } as const;
 
 /** The bridge, or null in a plain browser tab. */

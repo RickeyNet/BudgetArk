@@ -12,7 +12,21 @@
  */
 
 import { contextBridge, ipcRenderer } from "electron";
-import { DESKTOP_IPC, type DesktopBridge } from "../../src/platform/desktopBridge";
+import {
+  DESKTOP_IPC,
+  type DesktopBridge,
+  type DesktopSyncReply,
+} from "../../src/platform/desktopBridge";
+
+/**
+ * Synchronous call for the document channels. The main process always
+ * answers with an envelope; a refusal becomes a plain throw with no detail.
+ */
+const callSync = <T>(channel: string, ...args: unknown[]): T => {
+  const reply = ipcRenderer.sendSync(channel, ...args) as DesktopSyncReply<T> | undefined;
+  if (!reply || !reply.ok) throw new Error("Document request refused");
+  return reply.value;
+};
 
 const bridge: DesktopBridge = {
   bridgeVersion: 1,
@@ -27,6 +41,18 @@ const bridge: DesktopBridge = {
     getItem: (alias) => ipcRenderer.invoke(DESKTOP_IPC.keyGet, alias),
     setItem: (alias, value) => ipcRenderer.invoke(DESKTOP_IPC.keySet, alias, value),
     deleteItem: (alias) => ipcRenderer.invoke(DESKTOP_IPC.keyDelete, alias),
+  },
+  documents: {
+    stat: (target) => callSync(DESKTOP_IPC.documentStat, target),
+    list: (target) => callSync(DESKTOP_IPC.documentList, target),
+    makeDirectory: (target) => callSync(DESKTOP_IPC.documentMakeDirectory, target),
+    read: (target) => callSync(DESKTOP_IPC.documentRead, target),
+    write: (target, value) => callSync(DESKTOP_IPC.documentWrite, target, value),
+    remove: (target) => callSync(DESKTOP_IPC.documentRemove, target),
+  },
+  files: {
+    save: (request) => ipcRenderer.invoke(DESKTOP_IPC.fileSave, request),
+    open: (request) => ipcRenderer.invoke(DESKTOP_IPC.fileOpen, request),
   },
 };
 
