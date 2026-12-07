@@ -74,6 +74,31 @@ const bridge: DesktopBridge = {
       };
     },
   },
+  teller: {
+    connect: (request) => ipcRenderer.invoke(DESKTOP_IPC.tellerConnect, request),
+    cancel: () => ipcRenderer.invoke(DESKTOP_IPC.tellerCancel),
+  },
+  sync: {
+    listen: () => ipcRenderer.invoke(DESKTOP_IPC.syncListen),
+    closeServer: (serverId) => ipcRenderer.invoke(DESKTOP_IPC.syncCloseServer, serverId),
+    connect: (host, port) => ipcRenderer.invoke(DESKTOP_IPC.syncConnect, host, port),
+    write: (socketId, base64) => ipcRenderer.invoke(DESKTOP_IPC.syncWrite, socketId, base64),
+    destroy: (socketId) => ipcRenderer.invoke(DESKTOP_IPC.syncDestroy, socketId),
+    publish: (request) => ipcRenderer.invoke(DESKTOP_IPC.syncPublish, request),
+    unpublish: () => ipcRenderer.invoke(DESKTOP_IPC.syncUnpublish),
+    browse: () => ipcRenderer.invoke(DESKTOP_IPC.syncBrowse),
+    stopBrowse: () => ipcRenderer.invoke(DESKTOP_IPC.syncStopBrowse),
+    localAddress: () => ipcRenderer.invoke(DESKTOP_IPC.syncLocalAddress),
+    onEvent: (listener) => {
+      // The page's function gets the event's data only, never the IPC event.
+      const handler = (_event: unknown, payload: unknown): void =>
+        listener(payload as Parameters<typeof listener>[0]);
+      ipcRenderer.on(DESKTOP_IPC.syncEvent, handler);
+      return () => {
+        ipcRenderer.removeListener(DESKTOP_IPC.syncEvent, handler);
+      };
+    },
+  },
 };
 
 contextBridge.exposeInMainWorld("budgetarkDesktop", bridge);

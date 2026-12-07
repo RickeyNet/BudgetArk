@@ -11,6 +11,7 @@ import { Platform, PermissionsAndroid } from "react-native";
 import CryptoJS from "crypto-js";
 import NetInfo from "@react-native-community/netinfo";
 import { getOrCreateUser } from "../storage/userStorage";
+import { getDesktopBridge } from "../platform/desktopBridge";
 import { savePairingState } from "./pairingStorage";
 import { sanitizeTextInput } from "../utils/sanitize";
 import * as Discovery from "./discoveryService";
@@ -22,6 +23,12 @@ NetInfo.configure({ shouldFetchWiFiSSID: true });
 
 /** Get this device's LAN IP address */
 const getLocalIp = async (): Promise<string | null> => {
+  if (Platform.OS === "web") {
+    // Desktop app: the page cannot see network interfaces; the main process
+    // reports this computer's private LAN address.
+    const bridge = getDesktopBridge();
+    return bridge ? bridge.sync.localAddress().catch(() => null) : null;
+  }
   // On Android, location permission may be needed for WiFi details (especially GrapheneOS)
   if (Platform.OS === "android") {
     try {

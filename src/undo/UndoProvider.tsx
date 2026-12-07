@@ -40,7 +40,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { useDensity } from "../theme/DensityProvider";
-import { useFabBottomOffset } from "../navigation/useFabBottomOffset";
+import { useBottomToastInsets, useFabBottomOffset } from "../navigation/useFabBottomOffset";
 import { triggerHaptic } from "../utils/haptics";
 
 type PushUndoOptions = {
@@ -68,6 +68,7 @@ export const UndoProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
   const { tokens } = useDensity();
   const insets = useSafeAreaInsets();
   const fabBottom = useFabBottomOffset(insets.bottom);
+  const toastInsets = useBottomToastInsets();
   const [active, setActive] = useState<ActiveUndo | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // useAnimatedValue instead of useRef(new Animated.Value()).current so no
@@ -178,6 +179,8 @@ export const UndoProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
             styles.wrap,
             {
               bottom: fabBottom,
+              left: toastInsets.left,
+              right: toastInsets.right,
               opacity,
               transform: [{ translateY }],
             },

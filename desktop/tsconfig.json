@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "rootDir": ".."
   },
-  "include": ["main", "preload", "../src/platform/desktopBridge.ts", "../src/platform/desktopStoragePolicy.ts", "../src/platform/desktopFilePolicy.ts", "../src/platform/desktopEgressPolicy.ts", "../src/platform/desktopWindowPolicy.ts", "../src/config/quotesConfig.ts"]
+  "include": ["main", "preload", "../src/platform/desktopBridge.ts", "../src/platform/desktopStoragePolicy.ts", "../src/platform/desktopFilePolicy.ts", "../src/platform/desktopEgressPolicy.ts", "../src/platform/desktopWindowPolicy.ts", "../src/platform/desktopTellerPolicy.ts", "../src/platform/desktopSyncPolicy.ts", "../src/services/connections/tellerConnectPage.ts", "../src/config/quotesConfig.ts"]
 }

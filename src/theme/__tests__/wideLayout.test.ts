@@ -15,6 +15,7 @@ import {
   resolveChartWidth,
   resolveSplit,
   resolveWideLayout,
+  resolveToastInsets,
 } from "../wideLayout";
 
 describe("resolveWideLayout", () => {
@@ -137,5 +138,23 @@ describe("resolveChartWidth", () => {
   it("never goes below the minimum", () => {
     expect(resolveChartWidth(100, 68, 240, 320, true)).toBe(240);
     expect(resolveChartWidth(Number.NaN, 68, 240, 320, true)).toBe(240);
+  });
+});
+
+describe("resolveToastInsets", () => {
+  it("keeps the phone margins when not wide", () => {
+    expect(resolveToastInsets(resolveWideLayout(false, 1400), 1400)).toEqual({ left: 16, right: 16 });
+    expect(resolveToastInsets(resolveWideLayout(true, 800), 800)).toEqual({ left: 16, right: 16 });
+  });
+
+  it("sits clear of the sidebar, centred on the page area, at most a sheet wide", () => {
+    for (const width of [900, 1100, 1400, 1920, 3840]) {
+      const { left, right } = resolveToastInsets(resolveWideLayout(true, width), width);
+      const barWidth = width - left - right;
+      expect(left).toBeGreaterThanOrEqual(SIDEBAR_WIDTH + 16);
+      expect(right).toBeGreaterThanOrEqual(16);
+      expect(barWidth).toBeLessThanOrEqual(SHEET_MAX_WIDTH);
+      expect(Math.abs(left - SIDEBAR_WIDTH - right)).toBeLessThanOrEqual(1);
+    }
   });
 });

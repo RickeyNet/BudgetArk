@@ -31,6 +31,8 @@ const makeBridge = () => {
     keyStore: {} as DesktopBridge["keyStore"],
     net: {} as DesktopBridge["net"],
     window: {} as DesktopBridge["window"],
+    teller: {} as DesktopBridge["teller"],
+    sync: {} as DesktopBridge["sync"],
     documents: {
       stat: (path): DesktopDocumentStat => {
         calls.push(`stat:${key(path)}`);

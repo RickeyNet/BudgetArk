@@ -30,6 +30,7 @@ directories:
 files:
   - build/main.js
   - build/preload.js
+  - build/tellerPreload.js
   - web-dist/**/*
   - "!web-dist/**/*.map"
   - package.json

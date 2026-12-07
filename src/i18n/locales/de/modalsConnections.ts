@@ -14,6 +14,8 @@ export const modalsConnections: Localized<typeof en> = {
   teller: {
     title: "Über Teller verbinden",
     failure: "Teller Connect hat einen Fehler gemeldet.",
+    desktopWaiting:
+      "Melde dich im Teller-Fenster bei deiner Bank an. BudgetArk macht weiter, sobald du fertig bist oder das Fenster schließt.",
   },
   guide: {
     cost: "KOSTEN",

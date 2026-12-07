@@ -34,7 +34,7 @@ import React, {
 } from "react";
 import { Animated, InteractionManager, StyleSheet, useAnimatedValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFabBottomOffset } from "../navigation/useFabBottomOffset";
+import { useBottomToastInsets, useFabBottomOffset } from "../navigation/useFabBottomOffset";
 import { usePresentAfterDismiss } from "../hooks/usePresentAfterDismiss";
 import { recordTipJarWin } from "../storage/tipJarNudgeStorage";
 import { tipNudgeCopyFor, type TipNudgeCopy, type WinEvent } from "../utils/tipJarNudge";
@@ -57,6 +57,7 @@ type ActiveToast = { copy: TipNudgeCopy; key: number };
 export const TipJarProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const insets = useSafeAreaInsets();
   const fabBottom = useFabBottomOffset(insets.bottom);
+  const toastInsets = useBottomToastInsets();
   const presentAfterDismiss = usePresentAfterDismiss();
   const [showTipJar, setShowTipJar] = useState(false);
   const [toast, setToast] = useState<ActiveToast | null>(null);
@@ -147,7 +148,13 @@ export const TipJarProvider: React.FC<React.PropsWithChildren> = ({ children }) 
           pointerEvents="box-none"
           style={[
             styles.toastWrap,
-            { bottom: fabBottom, opacity, transform: [{ translateY }] },
+            {
+              bottom: fabBottom,
+              left: toastInsets.left,
+              right: toastInsets.right,
+              opacity,
+              transform: [{ translateY }],
+            },
           ]}
         >
           <TipJarNudgeCard

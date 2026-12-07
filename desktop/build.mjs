@@ -21,3 +21,9 @@ const shared = {
 
 await build({ ...shared, entryPoints: ["main/main.ts"], outfile: "build/main.js" });
 await build({ ...shared, entryPoints: ["preload/preload.ts"], outfile: "build/preload.js" });
+// The Teller Connect window's own preload: no app bridge in it.
+await build({
+  ...shared,
+  entryPoints: ["preload/tellerPreload.ts"],
+  outfile: "build/tellerPreload.js",
+});

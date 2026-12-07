@@ -126,6 +126,86 @@ export interface DesktopNetBridge {
   tellerExchange(spec: DesktopTellerExchange): Promise<DesktopTellerReply>;
 }
 
+export interface DesktopTellerConnectRequest {
+  applicationId: string;
+  environment: "sandbox" | "development" | "production";
+}
+
+/**
+ * What came back from a Teller Connect window: the enrollment, the user
+ * closing it, or Teller's failure message. Checked again by the page with
+ * readTellerConnectOutcome before anything is stored.
+ */
+export type DesktopTellerConnectReply =
+  | { type: "success"; accessToken: string; enrollmentId: string }
+  | { type: "exit" }
+  | { type: "failure"; message?: string };
+
+/**
+ * Teller Connect, the bank-login widget. On phones it runs in a WebView
+ * inside the app; here the main process opens it in a separate sandboxed
+ * window with its own throwaway session, so the bank's pages never share a
+ * process, storage or the bridge with the app.
+ */
+export interface DesktopTellerBridge {
+  /**
+   * Opens the window and resolves when it reports an outcome or is closed
+   * (closing resolves `{ type: "exit" }`). Rejects when the request is
+   * malformed or a window is already open.
+   */
+  connect(request: DesktopTellerConnectRequest): Promise<DesktopTellerConnectReply>;
+  /** Closes the window if one is open; its `connect` resolves "exit". */
+  cancel(): Promise<void>;
+}
+
+/** The phones' partner-sync advertisement (see discoveryService.publish). */
+export interface DesktopSyncPublishRequest {
+  instance: string;
+  port: number;
+  txt: { userId: string; syncVersion: string };
+}
+
+/** A partner-sync service found on the LAN. */
+export interface DesktopSyncFound {
+  host: string;
+  port: number;
+  txt: { userId: string; syncVersion?: string };
+}
+
+/** Main to page: what happened on the sockets and in discovery. */
+export type DesktopSyncEvent =
+  | { kind: "connection"; serverId: number; socketId: number }
+  | { kind: "data"; socketId: number; base64: string }
+  | { kind: "socketClosed"; socketId: number; error: boolean }
+  | { kind: "serverClosed"; serverId: number }
+  | { kind: "found"; service: DesktopSyncFound };
+
+/**
+ * Partner sync over the local network. The page cannot open sockets, so
+ * the main process holds them and relays bytes; the sync protocol itself
+ * (encryption, HMAC, framing) stays in the page, unchanged from the phones.
+ * Connections go only to private-network addresses (desktopSyncPolicy.ts).
+ */
+export interface DesktopSyncBridge {
+  /** Opens a TCP server on an OS-assigned port on every interface. */
+  listen(): Promise<{ serverId: number; port: number }>;
+  closeServer(serverId: number): Promise<void>;
+  /** Connects to a partner; resolves the socket id once connected. */
+  connect(host: string, port: number): Promise<number>;
+  write(socketId: number, base64: string): Promise<void>;
+  destroy(socketId: number): Promise<void>;
+  /** Advertises this computer's sync server over mDNS (one at a time). */
+  publish(request: DesktopSyncPublishRequest): Promise<void>;
+  unpublish(): Promise<void>;
+  /** Looks for partners until stopBrowse; each find is a "found" event. */
+  browse(): Promise<void>;
+  stopBrowse(): Promise<void>;
+  /** This computer's LAN address, to show for manual pairing. */
+  localAddress(): Promise<string | null>;
+  /** Calls `listener` for every sync event. Returns the unsubscribe. */
+  onEvent(listener: (event: DesktopSyncEvent) => void): () => void;
+}
+
 export interface DesktopMessageRequest {
   title: string;
   message: string;
@@ -171,6 +251,8 @@ export interface DesktopBridge {
   readonly files: DesktopFilesBridge;
   readonly net: DesktopNetBridge;
   readonly window: DesktopWindowBridge;
+  readonly teller: DesktopTellerBridge;
+  readonly sync: DesktopSyncBridge;
 }
 
 /** Reply envelope for the synchronous document channels. */
@@ -197,6 +279,25 @@ export const DESKTOP_IPC = {
   netTellerExchange: "budgetark:net:tellerExchange",
   windowShowMessage: "budgetark:window:showMessage",
   windowSetCaptureBlocked: "budgetark:window:setCaptureBlocked",
+  tellerConnect: "budgetark:teller:connect",
+  tellerCancel: "budgetark:teller:cancel",
+  /**
+   * Teller Connect window to main, one JSON string: the widget's outcome.
+   * Accepted only from that window's own top frame (tellerConnect.ts).
+   */
+  tellerConnectMessage: "budgetark:teller:message",
+  syncListen: "budgetark:sync:listen",
+  syncCloseServer: "budgetark:sync:closeServer",
+  syncConnect: "budgetark:sync:connect",
+  syncWrite: "budgetark:sync:write",
+  syncDestroy: "budgetark:sync:destroy",
+  syncPublish: "budgetark:sync:publish",
+  syncUnpublish: "budgetark:sync:unpublish",
+  syncBrowse: "budgetark:sync:browse",
+  syncStopBrowse: "budgetark:sync:stopBrowse",
+  syncLocalAddress: "budgetark:sync:localAddress",
+  /** Main to page: one DesktopSyncEvent. */
+  syncEvent: "budgetark:sync:event",
   /** Main to page, no payload: the computer locked or is going to sleep. */
   windowLockRequested: "budgetark:window:lockRequested",
 } as const;

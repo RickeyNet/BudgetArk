@@ -58,6 +58,8 @@ import {
   isSafeExternalUrl,
   resolveAppFile,
 } from "./staticFiles";
+import { LanSync } from "./lanSync";
+import { TellerConnectWindows, tellerPreloadPath } from "./tellerConnect";
 import { UserFiles } from "./userFiles";
 
 /** The exported web build, copied next to the compiled main script. */
@@ -136,7 +138,9 @@ const registerBridge = (
   store: FileStore,
   keys: KeyStore,
   documents: DocumentStore,
-  egress: Egress
+  egress: Egress,
+  teller: TellerConnectWindows,
+  lanSync: LanSync
 ): void => {
   const handle = (
     channel: string,
@@ -262,6 +266,42 @@ const registerBridge = (
     });
     return response;
   });
+
+  // Teller Connect: a separate, sandboxed window (tellerConnect.ts), modal
+  // to the app window that asked. The request is validated there.
+  ipcMain.handle(DESKTOP_IPC.tellerConnect, (event, request) => {
+    assertTrustedSender(event);
+    return teller.open(windowFor(event), request);
+  });
+  ipcMain.handle(DESKTOP_IPC.tellerCancel, (event) => {
+    assertTrustedSender(event);
+    teller.cancel();
+  });
+
+  // Partner sync over the LAN (lanSync.ts): sockets and mDNS held here,
+  // bytes relayed to the page, which runs the unchanged sync protocol.
+  // Every call ties the sockets to the calling page, so they all close
+  // when it reloads or goes away.
+  const handleLanSync = (
+    channel: string,
+    handler: (...args: unknown[]) => unknown
+  ): void => {
+    ipcMain.handle(channel, async (event, ...args) => {
+      assertTrustedSender(event);
+      lanSync.attach(event.sender);
+      return handler(...args);
+    });
+  };
+  handleLanSync(DESKTOP_IPC.syncListen, () => lanSync.listen());
+  handleLanSync(DESKTOP_IPC.syncCloseServer, (serverId) => lanSync.closeServer(serverId));
+  handleLanSync(DESKTOP_IPC.syncConnect, (host, port) => lanSync.connect(host, port));
+  handleLanSync(DESKTOP_IPC.syncWrite, (socketId, base64) => lanSync.write(socketId, base64));
+  handleLanSync(DESKTOP_IPC.syncDestroy, (socketId) => lanSync.destroy(socketId));
+  handleLanSync(DESKTOP_IPC.syncPublish, (request) => lanSync.publish(request));
+  handleLanSync(DESKTOP_IPC.syncUnpublish, () => lanSync.unpublish());
+  handleLanSync(DESKTOP_IPC.syncBrowse, () => lanSync.browse());
+  handleLanSync(DESKTOP_IPC.syncStopBrowse, () => lanSync.stopBrowse());
+  handleLanSync(DESKTOP_IPC.syncLocalAddress, () => lanSync.localAddress());
 
   // Privacy mode. Where the OS cannot enforce it the answer is `false`,
   // never a pretend success.
@@ -405,7 +445,9 @@ const start = async (): Promise<void> => {
     new KeyStore(path.join(dataDir, "keys"), safeStorage, process.platform),
     new DocumentStore(path.join(dataDir, "documents")),
     // Chromium's network stack: honours the system proxy and trust store.
-    new Egress((url, init) => net.fetch(url, init))
+    new Egress((url, init) => net.fetch(url, init)),
+    new TellerConnectWindows(tellerPreloadPath(__dirname), !app.isPackaged),
+    new LanSync()
   );
   protocol.handle(APP_SCHEME, serveApp);
   forwardLockSignals();

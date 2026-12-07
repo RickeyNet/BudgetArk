@@ -13,6 +13,9 @@ export const modalsConnections = {
   teller: {
     title: "Connect via Teller",
     failure: "Teller Connect reported a failure.",
+    /** Desktop only: Teller Connect runs in its own window. */
+    desktopWaiting:
+      "Sign in to your bank in the Teller window. BudgetArk continues when you finish or close it.",
   },
   guide: {
     cost: "COST",

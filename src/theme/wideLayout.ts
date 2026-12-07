@@ -135,3 +135,27 @@ export const resolveChartWidth = (
   const room = Number.isFinite(areaWidth) ? areaWidth - inset : min;
   return Math.max(min, wide ? room : Math.min(max, room));
 };
+
+/** Gap between a bottom toast and the edges of the area it sits in. */
+export const TOAST_EDGE_GAP = 16;
+
+/**
+ * Left and right offsets, from the window edges, for a bar pinned to the
+ * bottom of the app (the undo bar, the tip prompt). They are drawn at the
+ * app root, over everything, so they are measured against the window. On
+ * phones and narrow windows: the phone's 16px either side. In the wide
+ * layout: clear of the sidebar, centred on the page area and no wider than
+ * a sheet - a one-line message stretched across a desktop monitor is hard
+ * to read and its Undo button ends up far from the eye.
+ */
+export const resolveToastInsets = (
+  layout: WideLayout,
+  windowWidth: number
+): { left: number; right: number } => {
+  const width = Number.isFinite(windowWidth) ? Math.max(0, windowWidth) : 0;
+  if (!layout.wide) return { left: TOAST_EDGE_GAP, right: TOAST_EDGE_GAP };
+  const areaWidth = Math.max(0, width - layout.railWidth);
+  const barWidth = Math.max(0, Math.min(areaWidth - 2 * TOAST_EDGE_GAP, SHEET_MAX_WIDTH));
+  const left = Math.round(layout.railWidth + (areaWidth - barWidth) / 2);
+  return { left, right: Math.max(0, width - left - barWidth) };
+};

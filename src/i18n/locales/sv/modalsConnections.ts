@@ -14,6 +14,8 @@ export const modalsConnections: Localized<typeof en> = {
   teller: {
     title: "Koppla via Teller",
     failure: "Teller Connect rapporterade ett fel.",
+    desktopWaiting:
+      "Logga in hos din bank i Teller-fönstret. BudgetArk fortsätter när du är klar eller stänger fönstret.",
   },
   guide: {
     cost: "KOSTNAD",

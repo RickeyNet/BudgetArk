@@ -13,6 +13,8 @@ export const modalsConnections: LocalizedPlural<typeof en> = {
   teller: {
     title: "Підключення через Teller",
     failure: "Teller Connect повідомив про помилку.",
+    desktopWaiting:
+      "Увійди до свого банку у вікні Teller. BudgetArk продовжить, коли ти завершиш або закриєш вікно.",
   },
   guide: {
     cost: "ВАРТІСТЬ",
