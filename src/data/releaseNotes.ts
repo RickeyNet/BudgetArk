@@ -15,6 +15,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     title: "Enhanced Awareness",
     releasedAt: "2026-12-05",
     highlights: [
+      "New: BudgetArk for your computer. There is now a Windows and Linux app, with your budget, debts and accounts kept encrypted on that computer, just like on your phone. Download it from BudgetArk's GitHub releases page.",
       "New: Card insights on the Debts tab, for every credit card. Each card gets a plain verdict on whether it is paying off, and the dashboard adds up what your cards have given back, what they cost in fees and interest, and what you can still use right now. It is stored encrypted on your phone and goes nowhere else unless you share it with your partner.",
       "Interest, added up for you. See what each card has charged in interest this month, this year and in total. It is read from your bank sync when the card is connected, or you can type it in from a statement, and BudgetArk warns you when a minimum payment does not even cover the interest.",
       "Premium card benefits. Choose a card's type in its own edit sheet: BudgetArk suggests it from the card's name, you can search more than forty premium cards, and a card that is not listed can be set up by typing in its fee and benefits. Credits are spotted as they post during your bank sync, perks like a free hotel night can be given the value they have to you, and a credit that has never been spotted on your card is shown as not seen yet instead of missed.",
