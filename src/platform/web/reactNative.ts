@@ -26,6 +26,7 @@ export * from "react-native-web";
 export { Alert } from "./alert";
 export { BackHandler } from "./backHandler";
 export { Modal } from "./wideModal";
+export { Share } from "./share";
 export { useWindowDimensions } from "./windowDimensions";
 
 /**

@@ -65,15 +65,17 @@ const isAppSource = (file) =>
 
 // The Expo Babel preset rewrites most `react-native` imports to one file
 // each (`react-native-web/dist/exports/Modal`), so those never reach the
-// superset. The four below are replaced for the app's own files: an Alert
+// superset. The five below are replaced for the app's own files: an Alert
 // that actually shows, a Modal and window size that fit a wide desktop
-// window, and a back-button stub that stays quiet. Each replacement has a
+// window, a back-button stub that stays quiet, and a Share that saves the
+// text as a file (there is no share sheet). Each replacement has a
 // default export, as the file it stands in for does.
 const RNW_EXPORT = /^react-native-web\/dist\/exports\/([A-Za-z]+)(?:\/index(?:\.js)?)?$/;
 const REPLACED_RNW_EXPORTS = {
   Alert: shim("alert.ts"),
   BackHandler: shim("backHandler.ts"),
   Modal: shim("wideModal.tsx"),
+  Share: shim("share.ts"),
   useWindowDimensions: shim("windowDimensions.ts"),
 };
 

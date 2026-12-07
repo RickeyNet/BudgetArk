@@ -16,7 +16,7 @@
  *
  * Mounted once near the app root (see App.tsx) so any screen can use it
  * via `useUndo()`. Theme/density/safe-area aware; sits clear of the tab
- * bar using the shared fabBottomOffset().
+ * bar using the shared useFabBottomOffset().
  */
 
 import React, {
@@ -40,7 +40,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { useDensity } from "../theme/DensityProvider";
-import { fabBottomOffset } from "../navigation/tabBarLayout";
+import { useFabBottomOffset } from "../navigation/useFabBottomOffset";
 import { triggerHaptic } from "../utils/haptics";
 
 type PushUndoOptions = {
@@ -67,6 +67,7 @@ export const UndoProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
   const { t } = useTranslation();
   const { tokens } = useDensity();
   const insets = useSafeAreaInsets();
+  const fabBottom = useFabBottomOffset(insets.bottom);
   const [active, setActive] = useState<ActiveUndo | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // useAnimatedValue instead of useRef(new Animated.Value()).current so no
@@ -176,7 +177,7 @@ export const UndoProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
           style={[
             styles.wrap,
             {
-              bottom: fabBottomOffset(insets.bottom),
+              bottom: fabBottom,
               opacity,
               transform: [{ translateY }],
             },

@@ -1,0 +1,118 @@
+/**
+ * BudgetArk - Desktop-only strings
+ * File: src/i18n/desktopOverrides.ts
+ *
+ * The handful of sentences that are wrong on a computer in substance, so
+ * swapping "phone" for "computer" (desktopWording.ts) is not enough:
+ *
+ *  - Forgotten PIN. On a phone, deleting the app erases its data, which is
+ *    the way back in. Uninstalling the desktop app deliberately keeps the
+ *    data folder, so the instructions name the folder to delete instead.
+ *  - Automatic backups. They live in that same folder and survive an
+ *    uninstall, so the "deleted if you uninstall" warning is dropped.
+ *  - Annual summary. There is no share sheet; the button saves a text file.
+ *
+ * Keyed by the full dotted translation key. Every language must supply
+ * every key (the type enforces it), and the test checks each key exists in
+ * the English tree with the same placeholders.
+ *
+ * The folder paths are the ones the desktop shell uses (productName
+ * "BudgetArk" in desktop/package.json) - change them together.
+ */
+
+import type { SupportedLanguage } from "./pickLanguage";
+
+export type DesktopOverrideKey =
+  | "bridge.reports.annual.share.button"
+  | "bridge.reports.annual.share.a11y"
+  | "bridge.reports.annual.share.note"
+  | "modals.guard.backup.caution"
+  | "modals.guard.lock.privacyNote"
+  | "modals.guard.lock.results.on.message"
+  | "modals.guard.lock.gate.forgotMessage";
+
+const DATA_FOLDER_WINDOWS = "%APPDATA%\\BudgetArk";
+const DATA_FOLDER_LINUX = "~/.config/BudgetArk";
+
+export const DESKTOP_OVERRIDES: Readonly<
+  Record<SupportedLanguage, Readonly<Record<DesktopOverrideKey, string>>>
+> = {
+  en: {
+    "bridge.reports.annual.share.button": "Save summary",
+    "bridge.reports.annual.share.a11y": "Save annual summary as a text file",
+    "bridge.reports.annual.share.note":
+      "Saves a text file with totals and percentages only - no names or details.",
+    "modals.guard.backup.caution":
+      "These backups are encrypted like everything else and never leave this computer, and they can't be read on another device. For moving to another device or an off-device copy, use Export.",
+    "modals.guard.lock.privacyNote":
+      "Your PIN stays on this computer - it's never backed up, exported, or synced to your partner. If you forget it, you'll need to erase BudgetArk's data on this computer and restore from a backup.",
+    "modals.guard.lock.results.on.message":
+      "BudgetArk will ask for your PIN when it opens. Your PIN stays on this computer only - if you forget it, you'll need to erase BudgetArk's data on this computer and restore from a backup.",
+    "modals.guard.lock.gate.forgotMessage": `Your PIN is stored only on this computer and can't be recovered or reset from here.\n\nTo use BudgetArk again, close it and delete its data folder: ${DATA_FOLDER_WINDOWS} on Windows, ${DATA_FOLDER_LINUX} on Linux. That erases the data on this computer, so afterwards restore from a backup file.`,
+  },
+  de: {
+    "bridge.reports.annual.share.button": "Zusammenfassung speichern",
+    "bridge.reports.annual.share.a11y": "Jahreszusammenfassung als Textdatei speichern",
+    "bridge.reports.annual.share.note":
+      "Speichert eine Textdatei nur mit Summen und Prozentwerten - keine Namen oder Details.",
+    "modals.guard.backup.caution":
+      "Diese Sicherungen sind wie alles andere verschlüsselt und verlassen nie diesen Computer; auf einem anderen Gerät lassen sie sich nicht lesen. Für einen Gerätewechsel oder eine Kopie außerhalb des Geräts nutze den Export.",
+    "modals.guard.lock.privacyNote":
+      "Deine PIN bleibt auf diesem Computer - sie wird nie gesichert, exportiert oder mit deinem Partner synchronisiert. Wenn du sie vergisst, musst du die BudgetArk-Daten auf diesem Computer löschen und aus einer Sicherung wiederherstellen.",
+    "modals.guard.lock.results.on.message":
+      "BudgetArk fragt beim Öffnen nach deiner PIN. Deine PIN bleibt nur auf diesem Computer - wenn du sie vergisst, musst du die BudgetArk-Daten auf diesem Computer löschen und aus einer Sicherung wiederherstellen.",
+    "modals.guard.lock.gate.forgotMessage": `Deine PIN ist nur auf diesem Computer gespeichert und kann von hier aus weder wiederhergestellt noch zurückgesetzt werden.\n\nUm BudgetArk wieder zu nutzen, beende die App und lösche ihren Datenordner: ${DATA_FOLDER_WINDOWS} unter Windows, ${DATA_FOLDER_LINUX} unter Linux. Das löscht die Daten auf diesem Computer - stelle sie danach aus einer Sicherungsdatei wieder her.`,
+  },
+  ru: {
+    "bridge.reports.annual.share.button": "Сохранить сводку",
+    "bridge.reports.annual.share.a11y": "Сохранить годовую сводку в текстовый файл",
+    "bridge.reports.annual.share.note":
+      "Сохраняется текстовый файл только с итогами и процентами - без названий и деталей.",
+    "modals.guard.backup.caution":
+      "Эти копии зашифрованы, как и всё остальное, и никогда не покидают этот компьютер; прочитать их на другом устройстве нельзя. Для переезда на другое устройство или копии вне устройства используй экспорт.",
+    "modals.guard.lock.privacyNote":
+      "PIN остаётся на этом компьютере - он никогда не попадает в копии, экспорт или синхронизацию с партнёром. Если забудешь его, придётся стереть данные BudgetArk на этом компьютере и восстановить их из копии.",
+    "modals.guard.lock.results.on.message":
+      "BudgetArk будет запрашивать PIN при открытии. PIN хранится только на этом компьютере - если забудешь его, придётся стереть данные BudgetArk на этом компьютере и восстановить их из копии.",
+    "modals.guard.lock.gate.forgotMessage": `PIN хранится только на этом компьютере: восстановить или сбросить его отсюда нельзя.\n\nЧтобы снова пользоваться BudgetArk, закрой приложение и удали его папку с данными: ${DATA_FOLDER_WINDOWS} в Windows, ${DATA_FOLDER_LINUX} в Linux. Это сотрёт данные на этом компьютере, поэтому потом восстанови их из файла копии.`,
+  },
+  uk: {
+    "bridge.reports.annual.share.button": "Зберегти підсумок",
+    "bridge.reports.annual.share.a11y": "Зберегти річний підсумок у текстовий файл",
+    "bridge.reports.annual.share.note":
+      "Зберігається текстовий файл лише з підсумками та відсотками - без назв і деталей.",
+    "modals.guard.backup.caution":
+      "Ці копії зашифровані, як і все інше, і ніколи не покидають цей комп'ютер; прочитати їх на іншому пристрої не можна. Для переходу на інший пристрій або копії поза пристроєм скористайся експортом.",
+    "modals.guard.lock.privacyNote":
+      "PIN залишається на цьому комп'ютері - він ніколи не потрапляє в копії, експорт чи синхронізацію з партнером. Якщо забудеш його, доведеться стерти дані BudgetArk на цьому комп'ютері й відновити їх із копії.",
+    "modals.guard.lock.results.on.message":
+      "BudgetArk запитуватиме PIN під час відкриття. PIN зберігається лише на цьому комп'ютері - якщо забудеш його, доведеться стерти дані BudgetArk на цьому комп'ютері й відновити їх із копії.",
+    "modals.guard.lock.gate.forgotMessage": `PIN зберігається лише на цьому комп'ютері: відновити чи скинути його звідси неможливо.\n\nЩоб знову користуватися BudgetArk, закрий застосунок і видали його теку з даними: ${DATA_FOLDER_WINDOWS} у Windows, ${DATA_FOLDER_LINUX} у Linux. Це зітре дані на цьому комп'ютері, тож потім віднови їх із файлу копії.`,
+  },
+  sv: {
+    "bridge.reports.annual.share.button": "Spara sammanfattning",
+    "bridge.reports.annual.share.a11y": "Spara årssammanfattning som textfil",
+    "bridge.reports.annual.share.note":
+      "Sparar en textfil med bara summor och procent - inga namn eller detaljer.",
+    "modals.guard.backup.caution":
+      "Säkerhetskopiorna är krypterade som allt annat och lämnar aldrig den här datorn, och de kan inte läsas på en annan enhet. Använd Exportera när du byter enhet eller vill ha en kopia utanför enheten.",
+    "modals.guard.lock.privacyNote":
+      "Din PIN-kod stannar på den här datorn - den säkerhetskopieras, exporteras eller synkas aldrig till din partner. Glömmer du den måste du radera BudgetArks data på den här datorn och återställa från en säkerhetskopia.",
+    "modals.guard.lock.results.on.message":
+      "BudgetArk frågar efter din PIN-kod när appen öppnas. PIN-koden stannar bara på den här datorn - glömmer du den måste du radera BudgetArks data på den här datorn och återställa från en säkerhetskopia.",
+    "modals.guard.lock.gate.forgotMessage": `Din PIN-kod lagras bara på den här datorn och kan inte återskapas eller nollställas härifrån.\n\nFör att använda BudgetArk igen, stäng appen och ta bort dess datamapp: ${DATA_FOLDER_WINDOWS} i Windows, ${DATA_FOLDER_LINUX} i Linux. Det raderar datan på den här datorn, så återställ sedan från en säkerhetskopia.`,
+  },
+  nb: {
+    "bridge.reports.annual.share.button": "Lagre sammendrag",
+    "bridge.reports.annual.share.a11y": "Lagre årssammendrag som tekstfil",
+    "bridge.reports.annual.share.note":
+      "Lagrer en tekstfil med bare summer og prosenter - ingen navn eller detaljer.",
+    "modals.guard.backup.caution":
+      "Sikkerhetskopiene er kryptert som alt annet og forlater aldri denne datamaskinen, og de kan ikke leses på en annen enhet. Bruk Eksporter når du bytter enhet eller vil ha en kopi utenfor enheten.",
+    "modals.guard.lock.privacyNote":
+      "PIN-koden din blir på denne datamaskinen - den blir aldri sikkerhetskopiert, eksportert eller synket til partneren din. Glemmer du den, må du slette BudgetArk-dataene på denne datamaskinen og gjenopprette fra en sikkerhetskopi.",
+    "modals.guard.lock.results.on.message":
+      "BudgetArk ber om PIN-koden din når appen åpnes. PIN-koden blir bare på denne datamaskinen - glemmer du den, må du slette BudgetArk-dataene på denne datamaskinen og gjenopprette fra en sikkerhetskopi.",
+    "modals.guard.lock.gate.forgotMessage": `PIN-koden din lagres bare på denne datamaskinen og kan ikke gjenopprettes eller nullstilles herfra.\n\nFor å bruke BudgetArk igjen må du lukke appen og slette datamappen: ${DATA_FOLDER_WINDOWS} i Windows, ${DATA_FOLDER_LINUX} i Linux. Det sletter dataene på denne datamaskinen, så gjenopprett deretter fra en sikkerhetskopifil.`,
+  },
+};

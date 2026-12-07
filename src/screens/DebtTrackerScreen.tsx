@@ -32,7 +32,8 @@ import {
   TextInput,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { fabBottomOffset, TAB_BAR_BASE_HEIGHT } from "../navigation/tabBarLayout";
+import { TAB_BAR_BASE_HEIGHT } from "../navigation/tabBarLayout";
+import { useFabBottomOffset } from "../navigation/useFabBottomOffset";
 import { useUndo } from "../undo/UndoProvider";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";
@@ -164,7 +165,7 @@ import type { DensityTokens } from "../theme/density";
 
 /**
  * FAB layout constants. The vertical offset derives from the live bottom
- * safe-area inset via fabBottomOffset() so the FAB always clears the tab
+ * safe-area inset via useFabBottomOffset() so the FAB always clears the tab
  * bar (whose height also grows with that inset). Keep RIGHT/SIZE in sync
  * with styles.fab below.
  */
@@ -351,6 +352,7 @@ const DebtTrackerScreen: React.FC = () => {
   const { tokens } = useDensity();
   const { formatCurrency } = useCurrency();
   const insets = useSafeAreaInsets();
+  const fabBottom = useFabBottomOffset(insets.bottom);
   const { pushUndo } = useUndo();
   const coachmark = useTabCoachmark("DebtTracker");
   const listRef = useRef<FlatList<Debt>>(null);
@@ -1921,13 +1923,13 @@ const DebtTrackerScreen: React.FC = () => {
         pointerEvents="none"
         style={[
           styles.fab,
-          { bottom: fabBottomOffset(insets.bottom), opacity: 0 },
+          { bottom: fabBottom, opacity: 0 },
         ]}
       />
 
       {/* FAB - Add Debt. */}
       <TouchableOpacity
-        style={[styles.fab, { bottom: fabBottomOffset(insets.bottom) }]}
+        style={[styles.fab, { bottom: fabBottom }]}
         onPress={() => setShowModal(true)}
         activeOpacity={0.8}
       >
@@ -3208,7 +3210,7 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
   fab: {
     position: "absolute",
     // `bottom` is applied inline at the call site from the live safe-area
-    // inset (fabBottomOffset) so the FAB always clears the tab bar.
+    // inset (useFabBottomOffset) so the FAB always clears the tab bar.
     right: FAB_RIGHT,
     width: FAB_SIZE,
     height: FAB_SIZE,

@@ -16,7 +16,17 @@
 
 import React, { createContext, useMemo } from "react";
 
-export type DrawingAreaSize = { width: number; height: number };
+export type DrawingAreaSize = {
+  width: number;
+  height: number;
+  /**
+   * Set by the tab navigator for its screens: true when the tabs are the
+   * rail down the left edge, so nothing sits along the bottom. A screen
+   * cannot work this out from its width, which is the column's, not the
+   * window's. Undefined outside a screen (sheets).
+   */
+  sideTabs?: boolean;
+};
 
 /** null = the whole window. */
 export const DrawingAreaContext = createContext<DrawingAreaSize | null>(null);
@@ -24,9 +34,13 @@ export const DrawingAreaContext = createContext<DrawingAreaSize | null>(null);
 export const DrawingArea: React.FC<{
   width: number;
   height: number;
+  sideTabs?: boolean;
   children: React.ReactNode;
-}> = ({ width, height, children }) => {
-  const value = useMemo(() => ({ width, height }), [width, height]);
+}> = ({ width, height, sideTabs, children }) => {
+  const value = useMemo(
+    () => ({ width, height, sideTabs }),
+    [width, height, sideTabs]
+  );
   return (
     <DrawingAreaContext.Provider value={value}>
       {children}

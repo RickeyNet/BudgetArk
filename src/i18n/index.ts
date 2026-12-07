@@ -20,6 +20,7 @@
 
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import { Platform } from "react-native";
 import { getLocales } from "expo-localization";
 import { en } from "./locales/en";
 import { de } from "./locales/de";
@@ -32,6 +33,17 @@ import {
   pickSupportedLanguage,
   type SupportedLanguage,
 } from "./pickLanguage";
+import { toDesktopWording } from "./desktopWording";
+
+/**
+ * The Windows/Linux app is the web build. There the trees are reworded for
+ * a computer ("on this phone" → "on this computer", see desktopWording.ts);
+ * on phones each tree is used exactly as written.
+ */
+const forThisPlatform = <T extends Parameters<typeof toDesktopWording>[1]>(
+  language: SupportedLanguage,
+  tree: T
+): T => (Platform.OS === "web" ? toDesktopWording(language, tree) : tree);
 
 /** Raw device language tags in OS preference order - empty on failure. */
 export const getDeviceLanguageTags = (): string[] => {
@@ -60,12 +72,12 @@ if (typeof Intl === "undefined" || typeof Intl.PluralRules === "undefined") {
 // eslint-disable-next-line import/no-named-as-default-member -- i18next's documented API is `i18n.use(plugin).init(...)` on the default instance; react-i18next binds to that same instance.
 void i18n.use(initReactI18next).init({
   resources: {
-    en: { translation: en },
-    de: { translation: de },
-    ru: { translation: ru },
-    uk: { translation: uk },
-    sv: { translation: sv },
-    nb: { translation: nb },
+    en: { translation: forThisPlatform("en", en) },
+    de: { translation: forThisPlatform("de", de) },
+    ru: { translation: forThisPlatform("ru", ru) },
+    uk: { translation: forThisPlatform("uk", uk) },
+    sv: { translation: forThisPlatform("sv", sv) },
+    nb: { translation: forThisPlatform("nb", nb) },
   },
   // Start in the phone's language so the first paint is already right for
   // an "Automatic" user; LanguageProvider switches if a fixed choice is stored.

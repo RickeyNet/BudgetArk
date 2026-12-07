@@ -97,7 +97,11 @@ const AppNavigator: React.FC = () => {
    * the breakpoint changes styles only and never remounts a screen.
    */
   const desktopScreenLayout = ({ children }: { children: React.ReactElement }) => (
-    <DrawingArea width={layout.contentWidth} height={windowHeight}>
+    <DrawingArea
+      width={layout.contentWidth}
+      height={windowHeight}
+      sideTabs={layout.wide}
+    >
       <View
         style={[
           styles.desktopScene,

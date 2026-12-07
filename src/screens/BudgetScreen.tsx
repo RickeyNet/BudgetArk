@@ -126,7 +126,8 @@ import { useCurrency } from "../currency/CurrencyProvider";
 import { useTabCoachmark } from "../onboarding/useTabCoachmark";
 import { useCoachmarkAnchor } from "../onboarding/CoachmarkAnchorContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { fabBottomOffset, TAB_BAR_BASE_HEIGHT } from "../navigation/tabBarLayout";
+import { TAB_BAR_BASE_HEIGHT } from "../navigation/tabBarLayout";
+import { useFabBottomOffset } from "../navigation/useFabBottomOffset";
 import { useUndo } from "../undo/UndoProvider";
 import type { ThemeColors } from "../theme/themes";
 import type { DensityTokens } from "../theme/density";
@@ -168,7 +169,7 @@ import {
  * FAB layout constants - kept here so the coachmark can compute a
  * window-relative rect for the spotlight without going through a ref +
  * measureInWindow round-trip. The vertical offset derives from the live
- * bottom safe-area inset via fabBottomOffset() (so the FAB clears the tab
+ * bottom safe-area inset via useFabBottomOffset() (so the FAB clears the tab
  * bar on every device); keep RIGHT/SIZE in sync with styles.fab.
  */
 const FAB_RIGHT = 20;
@@ -221,6 +222,7 @@ const BudgetScreen: React.FC = () => {
   const { runCheck: notifyAchievementCheck } = useAchievements();
   const { noteWin, showNudgeToast } = useTipJar();
   const insets = useSafeAreaInsets();
+  const fabBottom = useFabBottomOffset(insets.bottom);
   const { pushUndo } = useUndo();
   const coachmark = useTabCoachmark("Budget");
   const listRef = useRef<FlatList>(null);
@@ -1814,7 +1816,7 @@ const BudgetScreen: React.FC = () => {
         pointerEvents="none"
         style={[
           styles.fab,
-          { bottom: fabBottomOffset(insets.bottom), opacity: 0 },
+          { bottom: fabBottom, opacity: 0 },
         ]}
       />
 
@@ -1822,7 +1824,7 @@ const BudgetScreen: React.FC = () => {
           doesn't overlap the selection action bar. */}
       {!selectionMode && (
         <TouchableOpacity
-          style={[styles.fab, { bottom: fabBottomOffset(insets.bottom) }]}
+          style={[styles.fab, { bottom: fabBottom }]}
           onPress={() => setShowAddModal(true)}
           activeOpacity={0.8}
         >
@@ -1836,7 +1838,7 @@ const BudgetScreen: React.FC = () => {
         <View
           style={[
             styles.bulkBar,
-            { bottom: fabBottomOffset(insets.bottom) },
+            { bottom: fabBottom },
           ]}
         >
           <TouchableOpacity
@@ -2849,7 +2851,7 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
     fab: {
       position: "absolute",
       // `bottom` is applied inline at the call site from the live safe-area
-      // inset (fabBottomOffset) so the FAB always clears the tab bar.
+      // inset (useFabBottomOffset) so the FAB always clears the tab bar.
       right: FAB_RIGHT,
       width: FAB_SIZE,
       height: FAB_SIZE,
