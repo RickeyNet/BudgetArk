@@ -103,7 +103,7 @@ survives.
 | notifications / reminder | Benachrichtigungen / Erinnerung |
 | release notes / what's new | Versionshinweise / Neuigkeiten |
 | update (OTA) | Update |
-| tip jar | Trinkgeldkasse |
+| Buy Me a Coffee (was: tip jar) | Spendier mir einen Kaffee |
 | currency | Währung |
 | exchange rate | Wechselkurs |
 | holdings (stocks) | Wertpapiere |
@@ -181,7 +181,7 @@ Currency and number formatting come from the code; only words move.
 | notifications / reminder | уведомления / напоминание | сповіщення / нагадування |
 | release notes / what's new | что нового | що нового |
 | update (OTA) | обновление | оновлення |
-| tip jar | копилка для чаевых | скарбничка на чайові |
+| Buy Me a Coffee (was: tip jar) | Угостить кофе | Пригостити кавою |
 | currency / exchange rate | валюта / курс валют | валюта / курс валют |
 | holdings (stocks) | ценные бумаги | цінні папери |
 | purchase planner / sinking fund | планировщик покупок / накопление на цель | планувальник покупок / накопичення на ціль |
@@ -296,7 +296,7 @@ unchanged. Currency and number formatting come from the code.
 | notifications / reminder | aviseringar / påminnelse |
 | release notes / what's new | versionsinformation / nyheter |
 | update (OTA) | uppdatering |
-| tip jar | dricksburk |
+| Buy Me a Coffee (was: tip jar) | Bjud på en kaffe |
 | currency / exchange rate | valuta / växelkurs |
 | holdings (stocks) | innehav |
 | purchase planner / sinking fund | inköpsplanerare / målsparande |
@@ -413,7 +413,7 @@ svenska").
 | notifications / reminder | varsler / påminnelse |
 | release notes / what's new | versjonsinformasjon / nyheter |
 | update (OTA) | oppdatering |
-| tip jar | tipsboks |
+| Buy Me a Coffee (was: tip jar) | Spander en kaffe |
 | currency / exchange rate | valuta / valutakurs |
 | holdings (stocks) | beholdning |
 | purchase planner / sinking fund | kjøpsplanlegger / målsparing |

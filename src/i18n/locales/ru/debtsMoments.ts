@@ -92,9 +92,9 @@ export const debtsMoments: LocalizedPlural<typeof en> = {
     later: "Позже",
   },
   tipNudge: {
-    eyebrow: "КОПИЛКА ДЛЯ ЧАЕВЫХ 💛",
-    a11yCard: "Копилка для чаевых. {{title}}. {{body}}",
-    a11yOpen: "Открыть копилку для чаевых",
+    eyebrow: "УГОСТИТЬ КОФЕ ☕",
+    a11yCard: "Угостить кофе. {{title}}. {{body}}",
+    a11yOpen: "Открыть «Угостить кофе»",
     leaveTip: "Оставить чаевые ›",
     a11yDismiss: "Скрыть",
     notNow: "Не сейчас",

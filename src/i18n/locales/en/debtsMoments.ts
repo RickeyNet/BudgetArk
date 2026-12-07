@@ -79,9 +79,9 @@ export const debtsMoments = {
     later: "Later",
   },
   tipNudge: {
-    eyebrow: "TIP JAR 💛",
-    a11yCard: "Tip Jar. {{title}}. {{body}}",
-    a11yOpen: "Open the Tip Jar",
+    eyebrow: "BUY ME A COFFEE ☕",
+    a11yCard: "Buy Me a Coffee. {{title}}. {{body}}",
+    a11yOpen: "Open Buy Me a Coffee",
     leaveTip: "Leave a tip ›",
     a11yDismiss: "Dismiss",
     notNow: "Not now",

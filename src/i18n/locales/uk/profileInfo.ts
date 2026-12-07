@@ -38,7 +38,7 @@ export const profileInfo: LocalizedPlural<typeof en> = {
       description: "Повідомлення про помилки та ідеї функцій",
     },
     tipJar: {
-      label: "Скарбничка 💛",
+      label: "Пригостити кавою ☕",
       description: "Підтримка за бажанням - нічого не відкриває",
     },
   },

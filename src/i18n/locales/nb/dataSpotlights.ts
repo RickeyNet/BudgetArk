@@ -362,12 +362,12 @@ export const dataSpotlights: Localized<typeof en> = {
     },
   },
   "tip-jar": {
-    title: "Tipsboks",
+    title: "Spander en kaffe",
     blurb:
       "Valgfrie engangstips, håndtert helt av appbutikken. Låser ikke opp noe - hver funksjon er allerede gratis.",
     guide: {
-      where: "Profil-fanen → Tipsboks",
-      step1: "Åpne Profil → Tipsboks.",
+      where: "Profil-fanen → Spander en kaffe",
+      step1: "Åpne Profil → Spander en kaffe.",
       step2: "Velg et beløp; appbutikken håndterer betalingen. Det låser ikke opp noe - hver funksjon er allerede gratis.",
     },
   },

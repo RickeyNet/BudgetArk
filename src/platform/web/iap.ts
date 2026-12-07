@@ -3,9 +3,10 @@
  * File: src/platform/web/iap.ts
  *
  * `expo-iap` talks to the App Store and Play Billing; neither exists on a
- * desktop. The tip jar is hidden there, and this stand-in keeps the module
- * graph loadable: the hook reports a store that never connects and offers
- * no products, so no purchase can start even if the sheet were mounted.
+ * desktop. The desktop sheet (components/TipJarModal.web.tsx) offers outside
+ * payment pages and never calls this; the stand-in only keeps the module
+ * graph loadable if anything else imports expo-iap: the hook reports a store
+ * that never connects and offers no products, so no purchase can start.
  */
 
 export const ErrorCode = {

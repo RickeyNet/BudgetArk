@@ -317,7 +317,7 @@ describe("FEATURE_SPOTLIGHTS data", () => {
       if (spotlight.cta) expect(spotlight.cta.label).not.toMatch(/^data\./);
     }
     const tipJar = FEATURE_SPOTLIGHTS.find((s) => s.id === "tip-jar");
-    expect(tipJar?.title).toBe("Tip Jar");
+    expect(tipJar?.title).toBe("Buy Me a Coffee");
   });
 
   it("has carousel slides for the current release line", () => {

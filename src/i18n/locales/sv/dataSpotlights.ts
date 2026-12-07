@@ -362,12 +362,12 @@ export const dataSpotlights: Localized<typeof en> = {
     },
   },
   "tip-jar": {
-    title: "Dricksburk",
+    title: "Bjud på en kaffe",
     blurb:
       "Frivillig engångsdricks, hanteras helt av appbutiken. Låser inte upp något - varje funktion är redan gratis.",
     guide: {
-      where: "Fliken Profil → Dricksburk",
-      step1: "Öppna Profil → Dricksburk.",
+      where: "Fliken Profil → Bjud på en kaffe",
+      step1: "Öppna Profil → Bjud på en kaffe.",
       step2: "Välj ett belopp; appbutiken sköter betalningen. Det låser inte upp något - varje funktion är redan gratis.",
     },
   },

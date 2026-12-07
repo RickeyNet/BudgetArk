@@ -11,7 +11,7 @@ import type { modalsEngage as en } from "../en/modalsEngage";
 
 export const modalsEngage: Localized<typeof en> = {
   tipJar: {
-    title: "Dricksburk",
+    title: "Bjud på en kaffe",
     intro:
       "Om BudgetArk har hjälpt dig kan du lämna en liten engångsdricks. Det är helt frivilligt och låser inte upp något - alla funktioner förblir gratis för alla.",
     tiers: {
@@ -31,6 +31,13 @@ export const modalsEngage: Localized<typeof en> = {
     purchaseFailed: "Köpet kunde inte slutföras.",
     privacy:
       "Dricks hanteras helt av {{store}}. BudgetArk ser, samlar in eller lagrar aldrig några betalningsuppgifter.",
+    /** Desktop sheet (TipJarModal.web.tsx): outside payment pages, no store. */
+    desktop: {
+      openService: "Öppna {{service}} i webbläsaren",
+      openFailed: "Det gick inte att öppna webbläsaren. Försök igen.",
+      privacy:
+        "Öppnas i din webbläsare. BudgetArk ser, samlar in eller lagrar aldrig några betalningsuppgifter.",
+    },
     thanks: {
       title: "Tack!",
       body: "Din dricks hjälper BudgetArk att hålla kursen. Ingenting ändrades i appen - den var redan helt din.",

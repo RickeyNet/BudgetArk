@@ -12,7 +12,7 @@
 
 export const modalsEngage = {
   tipJar: {
-    title: "Tip Jar",
+    title: "Buy Me a Coffee",
     intro:
       "If BudgetArk has helped you, you can leave a small one-time tip. It's completely optional and unlocks nothing - every feature stays free for everyone.",
     /** Tier labels keyed by the tail of the consumable SKU. */
@@ -32,6 +32,13 @@ export const modalsEngage = {
     purchaseFailed: "The purchase could not be completed.",
     privacy:
       "Tips are processed entirely by {{store}}. BudgetArk never sees, collects, or stores any payment details.",
+    /** Desktop sheet (TipJarModal.web.tsx): outside payment pages, no store. */
+    desktop: {
+      openService: "Open {{service}} in your browser",
+      openFailed: "Couldn't open your browser. Please try again.",
+      privacy:
+        "Opens in your browser. BudgetArk never sees, collects, or stores any payment details.",
+    },
     thanks: {
       title: "Thank you!",
       body: "Your tip helps keep BudgetArk sailing. Nothing changed in the app - it was already all yours.",

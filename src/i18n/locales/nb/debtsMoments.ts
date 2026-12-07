@@ -80,9 +80,9 @@ export const debtsMoments: Localized<typeof en> = {
     later: "Senere",
   },
   tipNudge: {
-    eyebrow: "TIPSBOKS 💛",
-    a11yCard: "Tipsboks. {{title}}. {{body}}",
-    a11yOpen: "Åpne tipsboksen",
+    eyebrow: "SPANDER EN KAFFE ☕",
+    a11yCard: "Spander en kaffe. {{title}}. {{body}}",
+    a11yOpen: "Åpne «Spander en kaffe»",
     leaveTip: "Gi et tips ›",
     a11yDismiss: "Avvis",
     notNow: "Ikke nå",

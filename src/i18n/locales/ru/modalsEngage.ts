@@ -12,7 +12,7 @@ import type { modalsEngage as en } from "../en/modalsEngage";
 
 export const modalsEngage: LocalizedPlural<typeof en> = {
   tipJar: {
-    title: "Копилка для чаевых",
+    title: "Угостить кофе",
     intro:
       "Если BudgetArk тебе помог, можешь оставить небольшие разовые чаевые. Это полностью необязательно и ничего не открывает - все функции остаются бесплатными для всех.",
     tiers: {
@@ -30,6 +30,13 @@ export const modalsEngage: LocalizedPlural<typeof en> = {
     purchaseFailed: "Покупку не удалось завершить.",
     privacy:
       "Чаевые полностью обрабатывает {{store}}. BudgetArk никогда не видит, не собирает и не хранит платёжные данные.",
+    /** Desktop sheet (TipJarModal.web.tsx): outside payment pages, no store. */
+    desktop: {
+      openService: "Открыть {{service}} в браузере",
+      openFailed: "Не удалось открыть браузер. Попробуй ещё раз.",
+      privacy:
+        "Откроется в твоём браузере. BudgetArk никогда не видит, не собирает и не хранит платёжные данные.",
+    },
     thanks: {
       title: "Спасибо!",
       body: "Твои чаевые помогают BudgetArk держаться на плаву. В приложении ничего не изменилось - оно и так было полностью твоим.",

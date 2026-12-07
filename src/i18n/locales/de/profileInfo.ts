@@ -38,7 +38,7 @@ export const profileInfo: Localized<typeof en> = {
       description: "Fehlermeldungen & Funktionswünsche",
     },
     tipJar: {
-      label: "Trinkgeldkasse 💛",
+      label: "Spendier mir einen Kaffee ☕",
       description: "Freiwillige Unterstützung - nichts freizuschalten",
     },
   },

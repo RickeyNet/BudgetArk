@@ -35,7 +35,7 @@ export const profileInfo = {
       description: "Bug reports & feature requests",
     },
     tipJar: {
-      label: "Tip Jar 💛",
+      label: "Buy Me a Coffee ☕",
       description: "Optional support - nothing to unlock",
     },
   },

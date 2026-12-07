@@ -11,7 +11,7 @@ import type { modalsEngage as en } from "../en/modalsEngage";
 
 export const modalsEngage: Localized<typeof en> = {
   tipJar: {
-    title: "Trinkgeldkasse",
+    title: "Spendier mir einen Kaffee",
     intro:
       "Wenn dir BudgetArk geholfen hat, kannst du ein kleines einmaliges Trinkgeld dalassen. Das ist völlig freiwillig und schaltet nichts frei - alle Funktionen bleiben für alle kostenlos.",
     tiers: {
@@ -31,6 +31,13 @@ export const modalsEngage: Localized<typeof en> = {
     purchaseFailed: "Der Kauf konnte nicht abgeschlossen werden.",
     privacy:
       "Trinkgelder werden vollständig über {{store}} abgewickelt. BudgetArk sieht, sammelt oder speichert keine Zahlungsdaten.",
+    /** Desktop sheet (TipJarModal.web.tsx): outside payment pages, no store. */
+    desktop: {
+      openService: "{{service}} im Browser öffnen",
+      openFailed: "Der Browser konnte nicht geöffnet werden. Bitte versuch es noch einmal.",
+      privacy:
+        "Öffnet sich in deinem Browser. BudgetArk sieht, sammelt oder speichert niemals Zahlungsdaten.",
+    },
     thanks: {
       title: "Danke!",
       body: "Dein Trinkgeld hält BudgetArk auf Kurs. In der App hat sich nichts geändert - sie gehörte dir schon vorher ganz.",

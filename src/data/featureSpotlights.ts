@@ -649,7 +649,7 @@ export const FEATURE_SPOTLIGHTS: readonly FeatureSpotlight[] = [
     requiresRuntimeVersion: "1.9.0",
     badgeOnly: true,
     area: "profile",
-    icon: "💛",
+    icon: "☕",
     get title() {
       return t("data.spotlights.tip-jar.title");
     },

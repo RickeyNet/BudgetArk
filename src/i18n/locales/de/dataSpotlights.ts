@@ -363,12 +363,12 @@ export const dataSpotlights: Localized<typeof en> = {
     },
   },
   "tip-jar": {
-    title: "Trinkgeldkasse",
+    title: "Spendier mir einen Kaffee",
     blurb:
       "Optionale einmalige Trinkgelder, komplett über den App-Store abgewickelt. Schaltet nichts frei - jede Funktion ist schon kostenlos.",
     guide: {
-      where: "Profil-Tab → Trinkgeldkasse",
-      step1: "Öffne Profil → Trinkgeldkasse.",
+      where: "Profil-Tab → Spendier mir einen Kaffee",
+      step1: "Öffne Profil → Spendier mir einen Kaffee.",
       step2: "Wähl einen Betrag; die Zahlung läuft über den App-Store. Es schaltet nichts frei - jede Funktion ist schon kostenlos.",
     },
   },

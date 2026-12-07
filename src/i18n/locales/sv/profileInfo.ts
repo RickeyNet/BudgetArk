@@ -38,7 +38,7 @@ export const profileInfo: Localized<typeof en> = {
       description: "Felrapporter & funktionsönskemål",
     },
     tipJar: {
-      label: "Dricksburk 💛",
+      label: "Bjud på en kaffe ☕",
       description: "Frivilligt stöd - inget att låsa upp",
     },
   },

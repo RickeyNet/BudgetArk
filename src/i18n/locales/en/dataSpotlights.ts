@@ -333,11 +333,11 @@ export const dataSpotlights = {
     },
   },
   "tip-jar": {
-    title: "Tip Jar",
+    title: "Buy Me a Coffee",
     blurb: "Optional one-time tips, handled entirely by the app store. Unlocks nothing - every feature is already free.",
     guide: {
-      where: "Profile tab → Tip Jar",
-      step1: "Open Profile → Tip Jar.",
+      where: "Profile tab → Buy Me a Coffee",
+      step1: "Open Profile → Buy Me a Coffee.",
       step2: "Pick an amount; the app store handles the payment. It unlocks nothing - every feature is already free.",
     },
   },
