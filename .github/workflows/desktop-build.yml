@@ -15,7 +15,7 @@ name: Desktop build
 #
 # This never creates a release: the tag must already have one (Release Please
 # owns releases). The desktop version must match the tag, so a file named
-# BudgetArk-Setup-1.12.0.exe can only ever sit on the v1.12.0 release.
+# BudgetArk-1.12.0-Windows-x64-Setup.exe can only ever sit on the v1.12.0 release.
 #
 # The Windows installer has to be built on Windows (on Linux the installer
 # step needs Wine), which is why this runs on a Windows runner.

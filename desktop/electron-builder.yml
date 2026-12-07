@@ -69,7 +69,7 @@ nsis:
   perMachine: false
   allowToChangeInstallationDirectory: true
   deleteAppDataOnUninstall: false
-  artifactName: BudgetArk-Setup-${version}.${ext}
+  artifactName: BudgetArk-${version}-Windows-x64-Setup.${ext}
 
 linux:
   # Standard menu sizes, resized from ../assets/icon.png (regenerate with
@@ -92,15 +92,23 @@ linux:
   # With desktopName in package.json: the running window reports itself as
   # "budgetark", so docks and task switchers tie it to this launcher entry.
   syncDesktopName: true
-  artifactName: BudgetArk-${version}-${arch}.${ext}
+
+# Download names say which computer each file is for, so people can pick
+# from the release page without knowing what a .deb or .pacman is. "x64" is
+# written out rather than ${arch} (which reads amd64 for deb, x86_64 for
+# AppImage); only x64 is built - an ARM target needs its own names. These
+# names are shown in the release body (src/utils/githubReleaseNotes.ts):
+# change both together.
 
 appImage:
+  artifactName: BudgetArk-${version}-Linux-AnyDistro-x64.${ext}
   # electron-builder's default launcher entry is "AppRun --no-sandbox".
   # BudgetArk refuses to run unsandboxed (main/main.ts), so the entry asks
   # for the sandbox like every other install does.
   executableArgs: []
 
 deb:
+  artifactName: BudgetArk-${version}-Linux-Ubuntu-Debian-x64.${ext}
   # The storage master key lives in the desktop's Secret Service; without
   # one the app refuses to start (see main/keyStore.ts).
   depends:
@@ -115,6 +123,7 @@ deb:
     - libsecret-1-0
 
 pacman:
+  artifactName: BudgetArk-${version}-Linux-Arch-x64.${ext}
   depends:
     - gtk3
     - nss

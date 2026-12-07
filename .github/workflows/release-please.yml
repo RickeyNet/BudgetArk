@@ -7,7 +7,8 @@ name: Release Please
 #
 # Deliberately GitHub-only: no EAS build/update is triggered. Store builds and
 # OTA updates stay manual; the vX.Y.Z tag just marks the exact commit a release
-# was cut from. The one thing that does follow a release: the desktop job
+# was cut from. Two things do follow a release: the notes job rewrites the
+# release body from the in-app notes (release-notes.yml), and the desktop job
 # builds the Windows and Linux packages from the new tag and attaches them to
 # the release (desktop-build.yml), which is where desktop users download them.
 #
@@ -45,6 +46,18 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # Replaces Release Please's commit list with the in-app notes for the
+  # version (release-notes.yml). Called, not triggered, for the same reason
+  # as the desktop job below.
+  notes:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: write # edit the release body and title
+    uses: ./.github/workflows/release-notes.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
 
   # Called, not triggered: a release created with GITHUB_TOKEN does not fire
   # `on: release` in other workflows.

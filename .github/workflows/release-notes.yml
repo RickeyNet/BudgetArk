@@ -1,0 +1,78 @@
+name: Release notes
+
+# Rewrites a GitHub Release's body from the in-app notes, so the release page
+# describes each feature the way the app does (src/data/releaseNotes.ts),
+# with a guide to the desktop downloads. Release Please's commit list and the
+# technical notes from RELEASE_NOTES.md stay at the bottom, collapsed.
+# Formatting: src/utils/githubReleaseNotes.ts (tested); entry point:
+# scripts/github-release-notes.mjs.
+#
+# Two ways in, like desktop-build.yml:
+#   - Release Please calls this (workflow_call) right after it creates a
+#     release. A release made with GITHUB_TOKEN does not fire `on: release`.
+#   - By hand (workflow_dispatch) with a tag, to rewrite an existing release.
+#     Safe to repeat: the original commit list is kept, not nested.
+#
+# Fails when the tagged version has no entry in releaseNotes.ts, so a release
+# cut without notes is noticed instead of published with someone else's.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag (vX.Y.Z)"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to rewrite (vX.Y.Z)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  notes:
+    name: Write release notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # edit the release body and title
+    env:
+      # Passed through env, never interpolated into a script.
+      RELEASE_TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # Fail closed on anything that is not a plain vX.Y.Z tag before it is
+      # used as a ref or handed to gh.
+      - name: Validate tag
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag must look like v1.2.3, got: $RELEASE_TAG"
+            exit 1
+          fi
+
+      # The branch, deliberately not the tag: every version's notes stay in
+      # releaseNotes.ts, older tags predate the script, and a note fixed
+      # after release can be re-published by running this again.
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      # No npm ci: the script uses only Node built-ins and loads the .ts
+      # sources with Node's type stripping (22.18+).
+      - name: Setup Node
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 22
+
+      - name: Write the release body
+        run: |
+          set -euo pipefail
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$RUNNER_TEMP/existing.md"
+          node --no-warnings scripts/github-release-notes.mjs "$RELEASE_TAG" \
+            "$RUNNER_TEMP/existing.md" "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/title.txt"
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --title "$(cat "$RUNNER_TEMP/title.txt")" \
+            --notes-file "$RUNNER_TEMP/body.md"
