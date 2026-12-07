@@ -16,10 +16,10 @@
  */
 
 /** Cash App $cashtag WITHOUT the leading "$". Empty = button hidden. */
-export const CASH_APP_CASHTAG = "";
+export const CASH_APP_CASHTAG = "rcode1790";
 
 /** Venmo username WITHOUT the leading "@". Empty = button hidden. */
-export const VENMO_USERNAME = "";
+export const VENMO_USERNAME = "rcode1790";
 
 export type SupportLinkId = "cashApp" | "venmo";
 

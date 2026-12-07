@@ -58,6 +58,13 @@ describe("buildSupportLinks", () => {
 });
 
 describe("shipped handles", () => {
+  it("offer both services, so the desktop sheet is never empty", () => {
+    expect(SUPPORT_LINKS.map((link) => link.url)).toEqual([
+      "https://cash.app/$rcode1790",
+      "https://venmo.com/u/rcode1790",
+    ]);
+  });
+
   it("only ever produce https links to the two payment hosts", () => {
     expect(SUPPORT_LINKS).toEqual(buildSupportLinks(CASH_APP_CASHTAG, VENMO_USERNAME));
     for (const link of SUPPORT_LINKS) {
