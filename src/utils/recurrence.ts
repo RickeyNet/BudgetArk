@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Recurrence
+ * File: src/utils/recurrence.ts
+ *
+ * Pure recurrence math for recurring budget entries: interval (in months;
+ * entries saved before intervals existed count as monthly), whether an entry
+ * is active in a month, occurrence counts and occurrence months in a range.
+ */
+
 import {
   BudgetEntry,
   DEFAULT_RECURRENCE_INTERVAL,

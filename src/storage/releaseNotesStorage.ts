@@ -1,3 +1,13 @@
+/**
+ * BudgetArk - Release Notes Seen-State Storage
+ * File: src/storage/releaseNotesStorage.ts
+ *
+ * Remembers the last release-notes version the user saw (drives the
+ * "What's new" prompt) and a one-shot flag set just before an OTA reload we
+ * initiated, so the next launch can tell an update install apart from a
+ * normal cold start.
+ */
+
 import * as EncryptedStorage from "./encryptedStorage";
 
 const LAST_SEEN_RELEASE_NOTES_VERSION_KEY =

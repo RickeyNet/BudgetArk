@@ -178,6 +178,9 @@ import {
 const FAB_RIGHT = 20;
 const FAB_SIZE = 52;
 
+// Categorical chart series need fixed, mutually distinct hues that read on
+// every theme, so they are deliberately not theme tokens.
+/* eslint-disable budgetark/no-hex-color */
 const CATEGORY_CHART_PALETTE = [
   "#4E79A7",
   "#F28E2B",
@@ -204,6 +207,7 @@ const CATEGORY_CHART_PALETTE = [
   "#F9844A",
   "#7B6D8D",
 ] as const;
+/* eslint-enable budgetark/no-hex-color */
 
 /** Display name of the bill an actual was filed against, for the nudge copy. */
 const billLabelIn = (

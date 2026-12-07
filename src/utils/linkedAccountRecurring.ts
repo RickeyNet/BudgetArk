@@ -1,3 +1,13 @@
+/**
+ * BudgetArk - Linked Account Recurring Contributions
+ * File: src/utils/linkedAccountRecurring.ts
+ *
+ * Catches up recurring budget entries linked to an asset account (e.g. a
+ * monthly transfer into savings): applies every missed month's contribution
+ * to the account balance (driven by linkedAccountRecurringApply.ts). Month keys are computed in UTC so users
+ * west of UTC are not credited a month early.
+ */
+
 import { AssetAccount, BudgetEntry } from "../types";
 import { countOccurrencesBetween } from "./recurrence";
 

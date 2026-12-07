@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Lesson 1.1: What a budget really is
+ * File: src/data/lessons/ch1-l1-what-is-budget.ts
+ *
+ * Body of one Captain's Course lesson (Charts tab learning hub). Content
+ * only - rendered by src/lessons/LessonRenderer.tsx. Registered in
+ * data/lessonIndex.ts; the id must match its stub in lessonChapters.ts.
+ */
+
 import type { Lesson } from "../../types";
 
 const lesson: Lesson = {

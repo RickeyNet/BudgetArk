@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Debt Payment Plan
+ * File: src/utils/debtPaymentPlan.ts
+ *
+ * Builds the per-debt "Debt Payments" lines for one budget month: current
+ * and future months budget each active debt at the larger of paid-so-far and
+ * its minimum payment, so the month's Spent and Net reflect planned payments.
+ */
+
 import type { Debt, Payment } from "../types";
 
 export interface DebtPaymentPlanLine {

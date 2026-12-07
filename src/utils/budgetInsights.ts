@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Budget Insights
+ * File: src/utils/budgetInsights.ts
+ *
+ * Pure analytics over budget entries: per-month summaries, category changes
+ * month over month, category spending comparisons, tracking streaks,
+ * per-person spending, and the data behind the Monthly Review.
+ */
+
 import { BudgetCategory, BudgetEntry, CategoryBudgetLimit, Person } from "../types";
 import { entryPersonIds, personShare } from "./entryPeople";
 import { t } from "../i18n/translate";

@@ -62,3 +62,10 @@ screenshots/raw/**
 
 # UI ideas in html format
 ui-concept*
+
+# Claude Code personal settings (per machine; never shared)
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Local signing certificates
+certs/

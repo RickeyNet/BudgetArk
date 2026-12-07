@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Debt Due Reminder Dismissals
+ * File: src/storage/debtDueReminderStorage.ts
+ *
+ * "Don't remind me this month" for the in-app debt due-date banner: a map
+ * keyed by debt id + month (value = when it was dismissed), so the banner
+ * comes back next month on its own. Device-local.
+ */
+
 import * as EncryptedStorage from "./encryptedStorage";
 import { dismissalKey } from "../utils/debtDueCalendar";
 import { getMonthKey } from "../utils/budgetMonths";

@@ -1,3 +1,13 @@
+/**
+ * BudgetArk - Surface Style Provider
+ * File: src/theme/SurfaceStyleProvider.tsx
+ *
+ * The user's design style - solid or glass cards - as a context. Null means
+ * "no choice stored, use the theme's fallback". Loaded from the shared
+ * appearance boot read and sits above ThemeProvider, which derives glass
+ * surfaces from it at runtime.
+ */
+
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import * as EncryptedStorage from "../storage/encryptedStorage";
 import {

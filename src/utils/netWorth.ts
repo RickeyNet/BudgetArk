@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Net Worth Totals
+ * File: src/utils/netWorth.ts
+ *
+ * Pure net-worth calculation: total assets (asset accounts, savings goals,
+ * savings-category budget entries not already credited to an account, and
+ * holdings at live quotes) minus total debt.
+ */
+
 import type {
   AssetAccount,
   BudgetEntry,

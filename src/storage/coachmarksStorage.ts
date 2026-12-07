@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Coachmarks Storage
+ * File: src/storage/coachmarksStorage.ts
+ *
+ * Which tab tours (coachmarks) the user has seen or skipped. Versioned: bump
+ * COACHMARK_VERSION when the tours change meaningfully and every user sees
+ * them once more. Device-local; cleared by Reset All Data.
+ */
+
 import * as EncryptedStorage from "./encryptedStorage";
 
 const COACHMARKS_KEY = "@budgetark_coachmarks" as const;

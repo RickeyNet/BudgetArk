@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Savings Goal Storage
+ * File: src/storage/savingsGoalStorage.ts
+ *
+ * CRUD for savings goals. Synced with the partner: deletes are tombstones
+ * (see tombstones.ts) so they propagate and can be undone, merges are
+ * last-write-wins by updatedAt.
+ */
+
 import * as EncryptedStorage from "./encryptedStorage";
 import type { SavingsGoal } from "../types";
 import {

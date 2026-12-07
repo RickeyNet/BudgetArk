@@ -179,6 +179,8 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
       width: 36,
       height: 36,
       borderRadius: 10,
+      // YouTube brand red: identifies the source, not part of the theme.
+      // eslint-disable-next-line budgetark/no-hex-color
       backgroundColor: "#FF000022",
       alignItems: "center",
       justifyContent: "center",

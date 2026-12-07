@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Background Effects Provider
+ * File: src/theme/BackgroundEffectsProvider.tsx
+ *
+ * Global on/off for the animated ambient theme backgrounds (Appearance >
+ * ambient backgrounds). Loaded from the shared appearance boot read
+ * (appearanceBoot.ts) and sits above ThemeProvider, which reads it.
+ */
+
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import * as EncryptedStorage from "../storage/encryptedStorage";
 import { BACKGROUND_EFFECTS_KEY, getAppearanceBoot } from "./appearanceBoot";

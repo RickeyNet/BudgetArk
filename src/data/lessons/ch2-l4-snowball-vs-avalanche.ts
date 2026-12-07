@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Lesson 2.4: Snowball vs Avalanche
+ * File: src/data/lessons/ch2-l4-snowball-vs-avalanche.ts
+ *
+ * Body of one Captain's Course lesson (Charts tab learning hub). Content
+ * only - rendered by src/lessons/LessonRenderer.tsx. Registered in
+ * data/lessonIndex.ts; the id must match its stub in lessonChapters.ts.
+ */
+
 import type { Lesson } from "../../types";
 
 const lesson: Lesson = {

@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Lesson 1.2: Needs, Wants, Savings (50/30/20)
+ * File: src/data/lessons/ch1-l2-needs-wants-savings.ts
+ *
+ * Body of one Captain's Course lesson (Charts tab learning hub). Content
+ * only - rendered by src/lessons/LessonRenderer.tsx. Registered in
+ * data/lessonIndex.ts; the id must match its stub in lessonChapters.ts.
+ */
+
 import type { Lesson } from "../../types";
 
 const lesson: Lesson = {

@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Lesson 4.4: Asset allocation by decade
+ * File: src/data/lessons/ch4-l4-asset-allocation.ts
+ *
+ * Body of one Captain's Course lesson (Charts tab learning hub). Content
+ * only - rendered by src/lessons/LessonRenderer.tsx. Registered in
+ * data/lessonIndex.ts; the id must match its stub in lessonChapters.ts.
+ */
+
 import type { Lesson } from "../../types";
 
 const lesson: Lesson = {

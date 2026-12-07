@@ -1,3 +1,13 @@
+/**
+ * BudgetArk - Payment URL Sanitizer
+ * File: src/utils/paymentUrl.ts
+ *
+ * Validates the optional "pay here" link on bills and debts. Records can
+ * arrive from a partner via sync, so anything other than http(s) is rejected
+ * (javascript:, data:, file:, app deep links), control characters are
+ * stripped, a missing scheme becomes https://, and length is capped.
+ */
+
 import { PAYMENT_URL_MAX_LENGTH } from "../types";
 import { sanitizeTextInput } from "./sanitize";
 

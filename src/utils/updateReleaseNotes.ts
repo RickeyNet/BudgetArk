@@ -1,3 +1,14 @@
+/**
+ * BudgetArk - Update Release Notes
+ * File: src/utils/updateReleaseNotes.ts
+ *
+ * Resolves what the "Update ready" dialog shows for an incoming OTA update:
+ * parses the release note stamped into the update message
+ * (tryParseReleaseNoteFromMessage, fail closed), falls back to the bundled
+ * notes, and shortens highlights to fit. Pairs with
+ * scripts/eas-update-message.mjs, which writes the message.
+ */
+
 import { RELEASE_NOTES, type ReleaseNote } from "../data/releaseNotes";
 
 const SEMVER_REGEX = /\b\d+\.\d+\.\d+\b/;

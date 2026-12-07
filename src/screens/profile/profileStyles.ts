@@ -238,6 +238,7 @@ export const makeProfileStyles = (tokens: DensityTokens, colors: ThemeColors) =>
       fontWeight: "600",
     },
     dangerRow: {
+      // eslint-disable-next-line budgetark/no-hex-color -- legacy danger tint; prefer colors.dangerDim in new code
       borderColor: "#ff525220",
     },
 

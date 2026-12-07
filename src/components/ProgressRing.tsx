@@ -22,8 +22,11 @@ const ProgressRing: React.FC<ProgressRingProps> = ({
   percent,
   size = 64,
   strokeWidth = 5,
+  // Fallbacks only; callers pass theme colors.
+  /* eslint-disable budgetark/no-hex-color */
   color = "#323233",
   trackColor = "#504c35",
+  /* eslint-enable budgetark/no-hex-color */
 }) => {
   const safePercent = Number.isFinite(percent) ? percent : 0;
   const radius = (size - strokeWidth) / 2;

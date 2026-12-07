@@ -1,3 +1,13 @@
+/**
+ * BudgetArk - Debt Milestone Plan Storage
+ * File: src/storage/debtMilestoneStorage.ts
+ *
+ * The Ark milestone plan on the Debt tab (emergency fund, payoff steps...).
+ * A fresh plan is seeded in the user's currency; stored plans are normalized
+ * but never have their targets silently rewritten. Synced with the partner
+ * as a single record (saveDebtMilestonePlanFromSync).
+ */
+
 import * as EncryptedStorage from "./encryptedStorage";
 import {
   DEFAULT_DEBT_MILESTONE_STEPS,

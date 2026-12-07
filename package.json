@@ -10,12 +10,18 @@
     "screenshots:generate": "node scripts/generate-appstore-screenshots.mjs",
     "demo:generate": "node scripts/generate-demo-data.mjs",
     "update:message": "node scripts/eas-update-message.mjs",
+    "index:agents": "node scripts/build-agent-index.mjs",
+    "outline": "node scripts/outline.mjs",
+    "index:agents:check": "node scripts/build-agent-index.mjs --check && node scripts/check-agent-docs.mjs",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:ci": "jest --runInBand --ci",
+    "test:related": "jest --findRelatedTests",
+    "test:changed": "jest --onlyChanged",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 1",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run index:agents:check",
     "audit:gate": "node scripts/audit-gate.mjs"
   },
   "dependencies": {

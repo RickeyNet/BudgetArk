@@ -1,3 +1,15 @@
+/**
+ * BudgetArk - Currency Provider
+ * File: src/currency/CurrencyProvider.tsx
+ *
+ * The display currency as a context: the chosen preference, its symbol,
+ * cached Intl formatters (formatCurrency / formatCompactCurrency) and the
+ * best-available rate table (live -> cache -> static) for converting live
+ * quotes into the display currency. Stored balances are already in the
+ * display currency (converted once by utils/currencyMigration), so they are
+ * formatted, not converted. Used by most money-showing components.
+ */
+
 import React, {
   createContext,
   useCallback,

@@ -1,3 +1,14 @@
+/**
+ * BudgetArk - Coachmark Anchor Context
+ * File: src/onboarding/CoachmarkAnchorContext.tsx
+ *
+ * Registry of the on-screen elements the tab tours point at. Screens register
+ * an anchor (a ref, or a rect computed from layout constants for elements
+ * like FABs whose measured bounds are unreliable) under a step id; the
+ * Spotlight overlay looks it up and measures it, scrolling the owning
+ * ScrollView into view first when one is registered.
+ */
+
 import React, {
   createContext,
   useCallback,

@@ -1,3 +1,13 @@
+/**
+ * BudgetArk - Asset Account Storage
+ * File: src/storage/assetAccountStorage.ts
+ *
+ * CRUD for the Bridge tab's asset accounts (checking, savings, investment,
+ * property...). Synced with the partner, so deletes are tombstones
+ * (see tombstones.ts) and merges are last-write-wins by updatedAt.
+ * adjustAssetAccountBalances applies batched balance changes in one write.
+ */
+
 import * as EncryptedStorage from "./encryptedStorage";
 import type { AssetAccount } from "../types";
 import {

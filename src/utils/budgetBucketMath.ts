@@ -1,3 +1,11 @@
+/**
+ * BudgetArk - Budget Bucket Math
+ * File: src/utils/budgetBucketMath.ts
+ *
+ * Pure 50/30/20 arithmetic: spend totals per bucket, each bucket's target
+ * from income, variance against target, and percent-of-income helpers.
+ */
+
 import { BUDGET_BUCKET_TARGETS } from "../data/categoryBuckets";
 import type { BudgetBucket } from "../types";
 

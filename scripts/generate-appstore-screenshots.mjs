@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - App Store Screenshot Generator
+ * File: scripts/generate-appstore-screenshots.mjs
+ *
+ * Resizes the raw captures in screenshots/raw/{iphone,ipad} to each App Store
+ * Connect size bucket and writes them to screenshots/app-store
+ * (`npm run screenshots:generate`; also run by its GitHub workflow).
+ */
+
 import { promises as fs } from "fs";
 import { join, extname, basename, dirname } from "path";
 import { fileURLToPath } from "url";

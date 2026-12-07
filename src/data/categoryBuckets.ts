@@ -1,3 +1,13 @@
+/**
+ * BudgetArk - Category Buckets
+ * File: src/data/categoryBuckets.ts
+ *
+ * The needs / wants / savings buckets behind the 50/30/20 view: display
+ * order, labels, target shares, and the default bucket for each built-in
+ * category (custom categories default to "wants"). The user's own overrides
+ * live in storage/categoryBucketOverridesStorage.ts.
+ */
+
 import { type BudgetBucket, type BudgetCategory, type CustomCategory } from "../types";
 
 export const BUDGET_BUCKET_ORDER: readonly BudgetBucket[] = [

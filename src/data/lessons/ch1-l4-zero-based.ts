@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Lesson 1.4: Zero-based budgeting
+ * File: src/data/lessons/ch1-l4-zero-based.ts
+ *
+ * Body of one Captain's Course lesson (Charts tab learning hub). Content
+ * only - rendered by src/lessons/LessonRenderer.tsx. Registered in
+ * data/lessonIndex.ts; the id must match its stub in lessonChapters.ts.
+ */
+
 import type { Lesson } from "../../types";
 
 const lesson: Lesson = {

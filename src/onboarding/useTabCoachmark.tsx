@@ -1,3 +1,13 @@
+/**
+ * BudgetArk - useTabCoachmark
+ * File: src/onboarding/useTabCoachmark.tsx
+ *
+ * The hook each tab calls once to run its tour: when the tab is focused and
+ * its tour is unseen and not skipped, it steps through TOUR[tabId] with the
+ * Spotlight overlay, marks the tab seen at the end, and, during a guided
+ * tour, navigates to the next queued tab. Returns the node to render.
+ */
+
 import React, { useCallback, useEffect, useState } from "react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { useCoachmarks } from "./CoachmarksProvider";

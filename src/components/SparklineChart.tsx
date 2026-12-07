@@ -31,11 +31,14 @@ const SparklineChart: React.FC<SparklineChartProps> = ({
   data,
   width = 320,
   height = 140,
+  // Fallbacks only; callers pass theme colors.
+  /* eslint-disable budgetark/no-hex-color */
   lineColor = "#4ade80",
   fillColor,
   labelColor = "#888",
   dotColor,
   gridColor = "#333",
+  /* eslint-enable budgetark/no-hex-color */
 }) => {
   if (data.length < 1) return null;
 

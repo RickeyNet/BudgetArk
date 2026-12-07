@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Coachmarks Provider
+ * File: src/onboarding/CoachmarksProvider.tsx
+ *
+ * State of the per-tab coachmark tours: which tabs have been seen, skip-all,
+ * replay, and the guided-tour queue that chains tours tab to tab after
+ * onboarding (or "Redo onboarding"). Persists via storage/coachmarksStorage.
+ */
+
 import React, {
   createContext,
   useCallback,

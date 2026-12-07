@@ -1,3 +1,15 @@
+/**
+ * BudgetArk - Budget Storage
+ * File: src/storage/budgetStorage.ts
+ *
+ * Budget entries (the Budget tab's income/expense ledger) and per-month
+ * category limits. Synced with the partner: entries carry tombstones and
+ * updatedAt for last-write-wins, and limits are kept as a month-keyed history
+ * so changing this month's limit never rewrites past months. Single-record
+ * mutations are atomic read-modify-writes (EncryptedStorage.updateItem) so a
+ * partner or bank sync landing mid-edit is never reverted by a stale save.
+ */
+
 import * as EncryptedStorage from "./encryptedStorage";
 import { getMonthKey } from "../utils/budgetMonths";
 import { BudgetEntry, CategoryBudgetLimit } from "../types";

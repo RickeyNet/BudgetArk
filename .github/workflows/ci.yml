@@ -82,6 +82,27 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # docs/agents/map is generated from file headers/exports; a stale map
+      # sends agents to the wrong files. Fix: `npm run index:agents`. Also
+      # fails when a CLAUDE.md, docs/agents page or skill names (in
+      # backticks) a file or function that no longer exists.
+      - name: Agent index and docs up to date
+        run: npm run index:agents:check
+
+      # Typecheck and locales.test.ts catch missing keys and placeholders;
+      # this catches a key left in English, Russian letters in Ukrainian and
+      # hard-coded component strings (fail), and English reworded with the
+      # translations left as they were (warning annotation). PRs only: it
+      # compares against the base branch, fetched at depth 1 - fine on the
+      # runner, whose clone is shallow already; never run it in a full clone.
+      - name: UI strings
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          node .claude/skills/ui-string/check-strings.mjs --base FETCH_HEAD
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
   bundle:
     name: Bundle (Metro export smoke test)
     runs-on: ubuntu-latest

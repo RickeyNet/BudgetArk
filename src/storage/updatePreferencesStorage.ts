@@ -1,3 +1,11 @@
+/**
+ * BudgetArk - Update Preferences Storage
+ * File: src/storage/updatePreferencesStorage.ts
+ *
+ * OTA update preferences: automatic vs manual update mode and when the app
+ * last checked. Reset with user data (see RESET_KEYS in debtStorage.ts).
+ */
+
 import * as EncryptedStorage from "./encryptedStorage";
 import { UpdatePreferences } from "../types";
 

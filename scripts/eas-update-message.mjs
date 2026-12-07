@@ -31,7 +31,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const file = resolve(here, "..", "src", "data", "releaseNotes.ts");
 const src = readFileSync(file, "utf8");
 
-const arrayStart = src.indexOf("RELEASE_NOTES");
+// Anchor on the declaration, not the first mention: the file's header
+// comment names RELEASE_NOTES too.
+const arrayStart = src.search(/export const RELEASE_NOTES\b/);
 if (arrayStart < 0) {
   console.error("RELEASE_NOTES not found in src/data/releaseNotes.ts");
   process.exit(1);

@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Category Bucket Overrides Storage
+ * File: src/storage/categoryBucketOverridesStorage.ts
+ *
+ * The user's per-category choice of budget bucket (need / want / savings),
+ * overriding the default bucket a category ships with. Unknown buckets are
+ * dropped on read (fail closed). Synced with the partner as a whole map.
+ */
+
 import * as EncryptedStorage from "./encryptedStorage";
 import { isBudgetBucket } from "../data/categoryBuckets";
 import type { BudgetBucket } from "../types";

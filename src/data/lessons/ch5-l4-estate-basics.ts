@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Lesson 5.4: Estate basics (will, beneficiaries, TOD)
+ * File: src/data/lessons/ch5-l4-estate-basics.ts
+ *
+ * Body of one Captain's Course lesson (Charts tab learning hub). Content
+ * only - rendered by src/lessons/LessonRenderer.tsx. Registered in
+ * data/lessonIndex.ts; the id must match its stub in lessonChapters.ts.
+ */
+
 import type { Lesson } from "../../types";
 
 const lesson: Lesson = {

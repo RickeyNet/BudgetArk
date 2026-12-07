@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Currency Preference Lookup
+ * File: src/utils/currencyPreferences.ts
+ *
+ * Validates and resolves currency preference ids against the supported
+ * options list. The lookup map has no prototype, so ids like "toString" can
+ * never match.
+ */
+
 import {
   CURRENCY_PREFERENCE_OPTIONS,
   CurrencyPreferenceId,

@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Net Worth Snapshot Storage
+ * File: src/storage/netWorthSnapshotStorage.ts
+ *
+ * One net-worth snapshot per local day behind the Bridge history chart,
+ * capped at MAX_SNAPSHOTS (~2 years), keyed by local day. Normalized on
+ * read and synced with the partner.
+ */
+
 import * as EncryptedStorage from "./encryptedStorage";
 import type { NetWorthSnapshot } from "../types";
 import { getAssetAccounts } from "./assetAccountStorage";

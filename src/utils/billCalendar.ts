@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - Bill Calendar
+ * File: src/utils/billCalendar.ts
+ *
+ * Pure date math for recurring bills: which budget entries fall on each day
+ * of a month (for the bill calendar grid), the next bill from a date, bills
+ * due within a window, and the paid-vs-remaining split for the month.
+ */
+
 import { BudgetEntry } from "../types";
 import { isEntryActiveInMonth } from "./recurrence";
 import {

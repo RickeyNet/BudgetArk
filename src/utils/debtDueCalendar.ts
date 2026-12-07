@@ -1,3 +1,13 @@
+/**
+ * BudgetArk - Debt Due Calendar
+ * File: src/utils/debtDueCalendar.ts
+ *
+ * Pure due-date math for debts: the effective due day (default 15, clamped
+ * to short months), whether a payment was already made in a month, the
+ * early-payment window, upcoming dues, and the dismissal key used by
+ * storage/debtDueReminderStorage.ts.
+ */
+
 import type { Debt, Payment } from "../types";
 import { getMonthKey } from "./budgetMonths";
 

@@ -1,3 +1,12 @@
+/**
+ * BudgetArk - App Logo Asset Fitter
+ * File: scripts/fit-applogo-assets.mjs
+ *
+ * Regenerates icon.png, adaptive-icon.png, splash-icon.png and favicon.png
+ * in assets/ from the single source assets/applogo.png (trimmed, contained,
+ * padded per target). Run by hand after changing the logo.
+ */
+
 import sharp from "sharp";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
