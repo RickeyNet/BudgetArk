@@ -48,6 +48,11 @@ export type CoachmarkStep = {
   location?: string;
   /** Search-only synonyms (lowercase). Never rendered. */
   keywords?: string[];
+  /**
+   * The feature exists only in the phone apps (the home-screen widget), so
+   * the desktop tour and guide leave the step out. See withoutPhoneOnlySteps.
+   */
+  phoneOnly?: true;
 };
 
 export type CoachmarkTour = {
@@ -278,6 +283,7 @@ export const COACHMARKS: Record<CoachmarkTabId, CoachmarkTour> = {
       {
         id: "budget-widget",
         emoji: "📱",
+        phoneOnly: true,
         get title() {
           return t("data.coachmarks.Budget.steps.budget-widget.title");
         },
@@ -635,10 +641,35 @@ export const COACHMARKS: Record<CoachmarkTabId, CoachmarkTour> = {
 };
 
 /**
- * How many tips the whole guided tour holds, across every tab. Onboarding
- * states this number before asking whether to take the tour, so the user
- * knows what they are agreeing to; derived, so it can never drift from the
- * content above.
+ * The same tours without the phone-only steps, for the desktop app (see
+ * data/tourForPlatform.ts). The tour objects are copied by property
+ * descriptor, not spread: `intro` is a getter that must keep resolving in
+ * the active language, and a spread would freeze it at copy time.
  */
-export const totalCoachmarkSteps = (): number =>
-  COACHMARK_TAB_IDS.reduce((sum, tabId) => sum + COACHMARKS[tabId].steps.length, 0);
+export const withoutPhoneOnlySteps = (
+  tours: Record<CoachmarkTabId, CoachmarkTour>
+): Record<CoachmarkTabId, CoachmarkTour> => {
+  const out = {} as Record<CoachmarkTabId, CoachmarkTour>;
+  for (const tabId of COACHMARK_TAB_IDS) {
+    const tour = Object.defineProperties(
+      {},
+      Object.getOwnPropertyDescriptors(tours[tabId])
+    ) as CoachmarkTour;
+    tour.steps = tours[tabId].steps.filter((step) => !step.phoneOnly);
+    out[tabId] = tour;
+  }
+  return out;
+};
+
+/** How many tips the given tours hold (the onboarding offer states it). */
+export const countCoachmarkSteps = (
+  tours: Record<CoachmarkTabId, CoachmarkTour>
+): number => COACHMARK_TAB_IDS.reduce((sum, tabId) => sum + tours[tabId].steps.length, 0);
+
+/**
+ * How many tips the whole phone tour holds, across every tab. Onboarding
+ * states the count before asking whether to take the tour, so the user
+ * knows what they are agreeing to; derived, so it can never drift from the
+ * content above. The desktop count is tourForPlatform.ts's tourTipCount.
+ */
+export const totalCoachmarkSteps = (): number => countCoachmarkSteps(COACHMARKS);

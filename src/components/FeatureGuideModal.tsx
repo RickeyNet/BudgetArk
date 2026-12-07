@@ -11,7 +11,7 @@
  *
  * Since the Help card shrank to this one row, the sheet is also home to
  * everything else Help used to list: an "Update spotlight" link row that
- * replays the carousel, the tab-by-tab coachmark tour (COACHMARKS, the
+ * replays the carousel, the tab-by-tab coachmark tour (TOUR, the
  * same content the guided onboarding shows) as an accordion group under
  * the features, and a Redo onboarding footer button. One search box
  * covers both the features and the tour steps.
@@ -50,9 +50,9 @@ import {
 } from "../data/featureSpotlights";
 import {
   COACHMARK_TAB_IDS,
-  COACHMARKS,
   type CoachmarkStep,
 } from "../data/coachmarkContent";
+import { TOUR } from "../data/tourForPlatform";
 import { searchFeatureGuide } from "../utils/featureGuideSearch";
 import { searchGuide } from "../utils/guideSearch";
 import { sanitizeTextInput } from "../utils/sanitize";
@@ -211,7 +211,7 @@ const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- t: spotlight copy is translated; re-run the search after a language switch
   const results = useMemo(() => searchFeatureGuide(trimmed, available), [trimmed, available, t]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- t: tour copy is translated; re-run the search after a language switch
-  const tourResults = useMemo(() => searchGuide(trimmed), [trimmed, t]);
+  const tourResults = useMemo(() => searchGuide(trimmed, TOUR), [trimmed, t]);
 
   const areaLabel = (area: FeatureArea) =>
     `${AREA_EMOJI[area]} ${t(`modals.engage.featureGuide.areas.${area}`)}`;
@@ -331,7 +331,7 @@ const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                   {tourResults.map(({ tabId, tabLabel, step }) => (
                     <View key={`${tabId}-${step.id}`} style={styles.resultItem}>
                       <Text style={[styles.resultTab, { color: colors.accent }]}>
-                        {COACHMARKS[tabId].emoji} {tabLabel.toUpperCase()}
+                        {TOUR[tabId].emoji} {tabLabel.toUpperCase()}
                       </Text>
                       <TourStep step={step} styles={styles} colors={colors} />
                     </View>
@@ -367,7 +367,7 @@ const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
             <Text style={styles.groupTitle}>{t("modals.engage.featureGuide.toursTitle")}</Text>
             <View style={styles.resultList}>
               {COACHMARK_TAB_IDS.map((tabId) => {
-                const tour = COACHMARKS[tabId];
+                const tour = TOUR[tabId];
                 const expanded = expandedTab === tabId;
                 return (
                   <View key={tabId} style={styles.resultItem}>

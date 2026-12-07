@@ -17,12 +17,13 @@ import { uk } from "../locales/uk";
 import { sv } from "../locales/sv";
 import { nb } from "../locales/nb";
 import {
+  applyDesktopPointerRules,
   applyDesktopWordRules,
   KEEP_PHONE_WORDING,
   PHONE_WORD,
   toDesktopWording,
 } from "../desktopWording";
-import { DESKTOP_OVERRIDES } from "../desktopOverrides";
+import { DESKTOP_CUTS, DESKTOP_OVERRIDES } from "../desktopOverrides";
 import type { SupportedLanguage } from "../pickLanguage";
 
 type Tree = { readonly [key: string]: string | Tree };
@@ -70,9 +71,18 @@ describe.each(LANGUAGES)("desktop wording: %s", (language) => {
     expect(stillPhone).toEqual([]);
   });
 
-  it("leaves the listed exceptions exactly as written", () => {
+  it("leaves the phone word in the listed exceptions", () => {
     for (const key of Object.keys(phone).filter(kept)) {
-      expect(desktop[key]).toBe(phone[key]);
+      expect(desktop[key]).toBe(applyDesktopPointerRules(language, phone[key]));
+    }
+  });
+
+  it("each cut matches the phone text and is gone on desktop", () => {
+    for (const [key, cutList] of Object.entries(DESKTOP_CUTS[language])) {
+      for (const cut of cutList) {
+        expect([key, phone[key]?.includes(cut)]).toEqual([key, true]);
+        expect(desktop[key]).not.toContain(applyDesktopPointerRules(language, applyDesktopWordRules(language, cut)).trim());
+      }
     }
   });
 
@@ -112,6 +122,31 @@ describe("desktop wording rules", () => {
     expect(applyDesktopWordRules("sv", "telefonens språk")).toBe("datorns språk");
     expect(applyDesktopWordRules("sv", "din telefon")).toBe("din dator");
     expect(applyDesktopWordRules("nb", "denne telefonen")).toBe("denne datamaskinen");
+  });
+
+  it("says click, not tap", () => {
+    const desktop = flatten(toDesktopWording("en", en));
+    expect(Object.keys(desktop).filter((key) => /\btap/i.test(desktop[key]))).toEqual([]);
+    expect(applyDesktopPointerRules("en", "Tap a row; one-tap update; tapping it")).toBe(
+      "Click a row; one-click update; clicking it"
+    );
+  });
+
+  it("German: only the tap meanings of tippen become klicken", () => {
+    const de = (text: string) => applyDesktopPointerRules("de", text);
+    expect(de("Tippe auf eine Kategorie")).toBe("Klicke auf eine Kategorie");
+    expect(de("Zeile antippen zum Aufklappen")).toBe("Zeile anklicken zum Aufklappen");
+    expect(de("auf eine Schuldkarte tippen")).toBe("auf eine Schuldkarte klicken");
+    expect(de("wenn du auf „Updates“ tippst.")).toBe("wenn du auf „Updates“ klickst.");
+    expect(de("Tippen zum Planen")).toBe("Klicken zum Planen");
+    expect(de("zum Bearbeiten tippen")).toBe("zum Bearbeiten klicken");
+    expect(de("oder tipp später auf die Karte")).toBe("oder klick später auf die Karte");
+    // "tippen" as in typing stays.
+    expect(de("ändert sich nur, wenn du tippst.")).toBe("ändert sich nur, wenn du tippst.");
+    expect(de("tipp ein Wort wie Beleg")).toBe("tipp ein Wort wie Beleg");
+    expect(de("Tippe einen Schuldnamen")).toBe("Tippe einen Schuldnamen");
+    expect(de("ohne Tippen aktuell")).toBe("ohne Tippen aktuell");
+    expect(de("Tipp: erst sichern")).toBe("Tipp: erst sichern");
   });
 
   it("the forgotten-PIN help names the data folder, not a reinstall", () => {

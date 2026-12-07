@@ -8,7 +8,8 @@
  * 3. Theme selection (choose color scheme)
  * 4. Welcome message and app overview
  * 5. Quick-start template
- * 6. Tracking reminders
+ * 6. Tracking reminders (phones only - the desktop app has none, see
+ *    platform/reminderSupport.ts, so it skips the step and counts six)
  * 7. Optional display name setup + guided tour choice
  *
  * Performance optimizations:
@@ -44,7 +45,8 @@ import { useAndroidKeyboardInputScroll } from "../hooks/useAndroidKeyboardInputS
 import { ThemePreset } from "../theme/themes";
 import type { DensityTokens } from "../theme/density";
 import { completeOnboarding } from "../storage/userStorage";
-import { totalCoachmarkSteps } from "../data/coachmarkContent";
+import { tourTipCount as countTourTips } from "../data/tourForPlatform";
+import { REMINDERS_SUPPORTED } from "../platform/reminderSupport";
 
 /**
  * Main onboarding screen component
@@ -90,8 +92,18 @@ type OnboardingStep =
   | "reminders"
   | "name";
 
+/**
+ * The steps in order. Next / Back walk this list and the "STEP n OF m"
+ * eyebrow counts it, so leaving a step out (reminders, where the build
+ * cannot deliver them) renumbers everything after it.
+ */
+const STEP_ORDER: readonly OnboardingStep[] = (
+  ["language", "mission", "theme", "welcome", "template", "reminders", "name"] as const
+).filter((s) => s !== "reminders" || REMINDERS_SUPPORTED);
+
 /** Shown in the "STEP n OF m" eyebrow of every step. */
-const TOTAL_STEPS = 7;
+const TOTAL_STEPS = STEP_ORDER.length;
+const stepNumber = (s: OnboardingStep): number => STEP_ORDER.indexOf(s) + 1;
 
 interface OnboardingScreenProps {
   /** Callback when onboarding is complete */
@@ -208,7 +220,7 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
    * itself, so it is offered with its size stated instead of just starting.
    */
   const [wantsTour, setWantsTour] = useState(true);
-  const tourTipCount = useMemo(() => totalCoachmarkSteps(), []);
+  const tourTipCount = useMemo(() => countTourTips(), []);
 
   /** Memoized styles based on current theme */
   const styles = useMemo(() => makeStyles(colors, tokens), [colors, tokens]);
@@ -252,19 +264,8 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
    * Advance to next step
    */
   const handleNext = useCallback(() => {
-    if (step === "language") {
-      setStep("mission");
-    } else if (step === "mission") {
-      setStep("theme");
-    } else if (step === "theme") {
-      setStep("welcome");
-    } else if (step === "welcome") {
-      setStep("template");
-    } else if (step === "template") {
-      setStep("reminders");
-    } else if (step === "reminders") {
-      setStep("name");
-    }
+    const next = STEP_ORDER[STEP_ORDER.indexOf(step) + 1];
+    if (next) setStep(next);
   }, [step]);
 
   /**
@@ -272,19 +273,8 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
    * back button)
    */
   const handleBack = useCallback(() => {
-    if (step === "mission") {
-      setStep("language");
-    } else if (step === "theme") {
-      setStep("mission");
-    } else if (step === "welcome") {
-      setStep("theme");
-    } else if (step === "template") {
-      setStep("welcome");
-    } else if (step === "reminders") {
-      setStep("template");
-    } else if (step === "name") {
-      setStep("reminders");
-    }
+    const previous = STEP_ORDER[STEP_ORDER.indexOf(step) - 1];
+    if (previous) setStep(previous);
   }, [step]);
 
   /**
@@ -440,7 +430,7 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
   const renderLanguageStep = () => (
     <View style={styles.stepContainer}>
       <Text style={styles.stepNumber}>
-        {t("onboarding.stepOf", { step: 1, total: TOTAL_STEPS })}
+        {t("onboarding.stepOf", { step: stepNumber("language"), total: TOTAL_STEPS })}
       </Text>
       <Text style={styles.heroEmoji}>🌐</Text>
       <Text style={styles.stepTitle}>{t("onboarding.language.title")}</Text>
@@ -504,7 +494,7 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
   /** Render the mission step - why BudgetArk exists, before any setup. */
   const renderMissionStep = () => (
     <View style={styles.stepContainer}>
-      <Text style={styles.stepNumber}>{t("onboarding.stepOf", { step: 2, total: TOTAL_STEPS })}</Text>
+      <Text style={styles.stepNumber}>{t("onboarding.stepOf", { step: stepNumber("mission"), total: TOTAL_STEPS })}</Text>
       <Text style={styles.heroEmoji}>⚓</Text>
       <Text style={styles.missionEyebrow}>{MISSION_STATEMENT.eyebrow}</Text>
       <Text style={styles.stepTitle}>{MISSION_STATEMENT.title}</Text>
@@ -545,7 +535,7 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
   /** Render theme selection step */
   const renderThemeStep = () => (
     <View style={styles.stepContainer}>
-      <Text style={styles.stepNumber}>{t("onboarding.stepOf", { step: 3, total: TOTAL_STEPS })}</Text>
+      <Text style={styles.stepNumber}>{t("onboarding.stepOf", { step: stepNumber("theme"), total: TOTAL_STEPS })}</Text>
       <Text style={styles.heroEmoji}>🎨</Text>
       <Text style={styles.stepTitle}>{t("onboarding.theme.title")}</Text>
       <Text style={styles.stepSubtitle}>{t("onboarding.theme.subtitle")}</Text>
@@ -585,7 +575,7 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
   /** Render welcome step */
   const renderWelcomeStep = () => (
     <View style={styles.stepContainer}>
-      <Text style={styles.stepNumber}>{t("onboarding.stepOf", { step: 4, total: TOTAL_STEPS })}</Text>
+      <Text style={styles.stepNumber}>{t("onboarding.stepOf", { step: stepNumber("welcome"), total: TOTAL_STEPS })}</Text>
       <Text style={styles.heroEmoji}>💸</Text>
       <Text style={styles.stepTitle}>{t("onboarding.welcome.title")}</Text>
       <Text style={styles.stepSubtitle}>{t("onboarding.welcome.subtitle")}</Text>
@@ -674,7 +664,7 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
     const selected = quickStartTemplateById(templateId);
     return (
       <View style={styles.stepContainer}>
-        <Text style={styles.stepNumber}>{t("onboarding.stepOf", { step: 5, total: TOTAL_STEPS })}</Text>
+        <Text style={styles.stepNumber}>{t("onboarding.stepOf", { step: stepNumber("template"), total: TOTAL_STEPS })}</Text>
         <Text style={styles.heroEmoji}>🗺️</Text>
         <Text style={styles.stepTitle}>{t("onboarding.template.title")}</Text>
         <Text style={styles.stepSubtitle}>{t("onboarding.template.subtitle")}</Text>
@@ -793,7 +783,7 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
    */
   const renderRemindersStep = () => (
     <View style={styles.stepContainer}>
-      <Text style={styles.stepNumber}>{t("onboarding.stepOf", { step: 6, total: TOTAL_STEPS })}</Text>
+      <Text style={styles.stepNumber}>{t("onboarding.stepOf", { step: stepNumber("reminders"), total: TOTAL_STEPS })}</Text>
       <Text style={styles.heroEmoji}>🔔</Text>
       <Text style={styles.stepTitle}>{t("onboarding.reminders.title")}</Text>
       <Text style={styles.stepSubtitle}>{t("onboarding.reminders.subtitle")}</Text>
@@ -858,7 +848,7 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
   /** Render display name step */
   const renderNameStep = () => (
     <View style={styles.stepContainer}>
-      <Text style={styles.stepNumber}>{t("onboarding.stepOf", { step: 7, total: TOTAL_STEPS })}</Text>
+      <Text style={styles.stepNumber}>{t("onboarding.stepOf", { step: stepNumber("name"), total: TOTAL_STEPS })}</Text>
       <Text style={styles.heroEmoji}>⚓</Text>
       <Text style={styles.stepTitle}>{t("onboarding.name.title")}</Text>
       <Text style={styles.stepSubtitle}>{t("onboarding.name.subtitle")}</Text>

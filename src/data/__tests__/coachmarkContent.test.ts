@@ -2,6 +2,8 @@ import {
   COACHMARK_TAB_IDS,
   COACHMARKS,
   totalCoachmarkSteps,
+  withoutPhoneOnlySteps,
+  countCoachmarkSteps,
 } from "../coachmarkContent";
 
 /**
@@ -90,5 +92,19 @@ describe("coachmark guide content", () => {
     const ids = new Set(allSteps.map(({ step }) => step.id));
     expect(ids.has("debts-keepalive")).toBe(true);
     expect(ids.has("budget-widget")).toBe(true);
+  });
+
+  it("the desktop tour drops only the phone-only steps and keeps live getters", () => {
+    const desktop = withoutPhoneOnlySteps(COACHMARKS);
+    const dropped = allSteps.filter(({ step }) => step.phoneOnly).map(({ step }) => step.id);
+    expect(dropped).toEqual(["budget-widget"]);
+    expect(desktop.Budget.steps.map((s) => s.id)).not.toContain("budget-widget");
+    expect(countCoachmarkSteps(desktop)).toBe(totalCoachmarkSteps() - dropped.length);
+    for (const tabId of COACHMARK_TAB_IDS) {
+      expect(Object.getOwnPropertyDescriptor(desktop[tabId], "intro")?.get).toBeDefined();
+      expect(desktop[tabId].intro).toBe(COACHMARKS[tabId].intro);
+    }
+    // The source tours are not modified.
+    expect(COACHMARKS.Budget.steps.map((s) => s.id)).toContain("budget-widget");
   });
 });

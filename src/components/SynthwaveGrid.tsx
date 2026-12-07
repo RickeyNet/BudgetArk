@@ -6,11 +6,19 @@
  * drawn with react-native-svg. Rendered by AppNavigator's ambient switch
  * (see AMBIENT_BACKGROUND_THEMES) and hidden when background effects are
  * off.
+ *
+ * The drawing is 350 units tall and scaled to the strip's height. A phone
+ * strip shows the middle of a 600-unit-wide floor, where the lines visibly
+ * converge. A wide desktop window would stretch those same 600 units across
+ * it, so the floor zooms in and the vanishing point falls off the top: the
+ * floor is widened instead (more lines at the same spacing), and every
+ * window shows the phone's perspective.
  */
 
-import React, { useMemo } from "react";
-import { StyleSheet, View } from "react-native";
+import React, { useCallback, useMemo, useState } from "react";
+import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import Svg, { Line } from "react-native-svg";
+import { FLOOR_HEIGHT as H, FLOOR_SPACING as SPACING, floorWidth } from "../utils/synthwaveFloor";
 
 interface SynthwaveGridProps {
   color?: string;
@@ -24,19 +32,25 @@ interface SynthwaveGridProps {
 const SynthwaveGrid: React.FC<SynthwaveGridProps> = ({
   color = "#c44a90",
 }) => {
+  const [strip, setStrip] = useState({ width: 0, height: 0 });
+  const onLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setStrip((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+  }, []);
+  const W = floorWidth(strip.width, strip.height);
+
   const gridLines = useMemo(() => {
     const lines: React.ReactElement[] = [];
-    const W = 600;
-    const H = 350;
     const vanishX = W / 2;
     const vanishY = 0;
     const opacity = 0.2;
 
-    // Vertical lines converging to vanishing point
-    const vCount = 20;
-    const spacing = W / vCount;
+    // Vertical lines converging to vanishing point. A line's angle depends
+    // only on its distance from the centre, so a wider floor keeps the
+    // phone's lines and adds more further out.
+    const vCount = W / SPACING;
     for (let i = 0; i <= vCount; i++) {
-      const bottomX = i * spacing;
+      const bottomX = i * SPACING;
       const topX = vanishX + (bottomX - vanishX) * 0.05;
       lines.push(
         <Line
@@ -73,11 +87,11 @@ const SynthwaveGrid: React.FC<SynthwaveGridProps> = ({
     }
 
     return lines;
-  }, [color]);
+  }, [color, W]);
 
   return (
-    <View style={styles.container} pointerEvents="none">
-      <Svg width="100%" height="100%" viewBox="0 0 600 350" preserveAspectRatio="xMidYMax slice">
+    <View style={styles.container} pointerEvents="none" onLayout={onLayout}>
+      <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice">
         {gridLines}
       </Svg>
     </View>

@@ -2,13 +2,14 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import { useCoachmarks } from "./CoachmarksProvider";
 import Spotlight from "./Spotlight";
-import { COACHMARKS, type CoachmarkTabId } from "../data/coachmarkContent";
+import { type CoachmarkTabId } from "../data/coachmarkContent";
+import { TOUR } from "../data/tourForPlatform";
 import { useValueChanged } from "../hooks/useValueChanged";
 
 /**
  * Hook each tab calls once. Drives a step sequence: while the tab is focused
  * and conditions are met (not seen, not skipped), walks the user through each
- * step in COACHMARKS[tabId].steps via the spotlight overlay. Marks the tab as
+ * step in TOUR[tabId].steps via the spotlight overlay. Marks the tab as
  * seen after the last step.
  *
  * If a guided tour is active (finishing onboarding starts one - including
@@ -29,7 +30,7 @@ export const useTabCoachmark = (tabId: CoachmarkTabId): React.ReactNode => {
   const [active, setActive] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
 
-  const tour = COACHMARKS[tabId];
+  const tour = TOUR[tabId];
   const totalSteps = tour.steps.length;
 
   // Start the tour on focus (initial mount or focus transition) and also when

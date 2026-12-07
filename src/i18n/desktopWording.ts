@@ -9,15 +9,19 @@
  * Phones never run it, so phone copy is byte-for-byte what the locale
  * files say.
  *
- * Two mechanisms, on purpose:
+ * Three mechanisms, on purpose:
  *
  *  1. Word rules per language swap the phone word for the computer word.
  *     A rule rather than ~60 rewritten strings per language, so a new
  *     "on this phone" sentence is right on desktop the day it is written
  *     and the two copies cannot drift apart.
- *  2. Whole-string overrides (desktopOverrides.ts) for the few sentences
- *     that are wrong in substance, not just in one word: reinstalling does
- *     not erase data on a computer, and there is no share sheet.
+ *  2. Pointer rules swap "tap" for "click" (English, German). The Swedish,
+ *     Norwegian, Russian and Ukrainian trees already say "press", which is
+ *     right for a mouse too, so they have none.
+ *  3. Whole-string overrides and clause cuts (desktopOverrides.ts) for the
+ *     few sentences that are wrong in substance, not just in one word:
+ *     reinstalling does not erase data on a computer, there is no share
+ *     sheet, and there are no reminder notifications.
  *
  * Strings about the partner's phone, and the two idioms that only look like
  * a match ("phone number", "phone home"), are listed in KEEP_PHONE_WORDING
@@ -27,7 +31,7 @@
  * Pure: no react-native or expo imports, so Jest can run it.
  */
 
-import { DESKTOP_OVERRIDES } from "./desktopOverrides";
+import { DESKTOP_CUTS, DESKTOP_OVERRIDES } from "./desktopOverrides";
 import type { SupportedLanguage } from "./pickLanguage";
 
 type Tree = { readonly [key: string]: string | Tree };
@@ -89,6 +93,36 @@ const WORD_RULES: Readonly<Record<SupportedLanguage, readonly (readonly [RegExp,
   nb: [[/telefon/gi, "datamaskin"]],
 };
 
+/**
+ * "Tap" → "click". English is a plain stem swap. German "tippen" also means
+ * "to type" ("was du tippst", "tipp ein Wort", "ohne Tippen"), so only the
+ * forms that can only mean a tap are listed: "tippe/tipp auf", "antippen",
+ * "auf … tippen", "Tippen zum/für", and the imperative "Tippe" unless a word
+ * to type follows it.
+ */
+const POINTER_RULES: Readonly<Record<SupportedLanguage, readonly (readonly [RegExp, string])[]>> = {
+  en: [
+    [/\btapping\b/gi, "clicking"],
+    [/\btapped\b/gi, "clicked"],
+    [/\btaps\b/gi, "clicks"],
+    [/\btap\b/gi, "click"],
+  ],
+  de: [
+    [/antippen/gi, "anklicken"],
+    [/\btippe\b(?! eine?n? (?:Schuldnamen|Stichwort|Wort)\b)/gi, "klicke"],
+    [/\btipp(?= (?:später )?auf\b)/gi, "klick"],
+    [/\btippst(?= du (?:an|auf)\b)/gi, "klickst"],
+    [/\btippen(?= (?:zum|für|auf)\b|, um\b)/gi, "klicken"],
+    [/(?<=\bzum \S+ )tippen\b/gi, "klicken"],
+    [/(?<=\berneutes )Tippen\b/g, "Klicken"],
+    [/(?<=\bauf [^.,;:!?]{1,40} )tipp(?=en\b|st\b)/gi, "klick"],
+  ],
+  ru: [],
+  uk: [],
+  sv: [],
+  nb: [],
+};
+
 /** What still counts as "names a phone" per language (used by the test). */
 export const PHONE_WORD: Readonly<Record<SupportedLanguage, RegExp>> = {
   en: /\bphone/i,
@@ -111,16 +145,27 @@ const matchCase = (found: string, replacement: string): string => {
   return replacement;
 };
 
-/** One string through the language's word rules. */
-export const applyDesktopWordRules = (
-  language: SupportedLanguage,
+const applyRules = (
+  rules: readonly (readonly [RegExp, string])[],
   text: string
 ): string =>
-  WORD_RULES[language].reduce(
+  rules.reduce(
     (current, [pattern, replacement]) =>
       current.replace(pattern, (found) => matchCase(found, replacement)),
     text
   );
+
+/** One string through the language's phone-word rules. */
+export const applyDesktopWordRules = (
+  language: SupportedLanguage,
+  text: string
+): string => applyRules(WORD_RULES[language], text);
+
+/** One string through the language's tap → click rules. */
+export const applyDesktopPointerRules = (
+  language: SupportedLanguage,
+  text: string
+): string => applyRules(POINTER_RULES[language], text);
 
 /**
  * The desktop twin of a phone translation tree. Returns a new tree with
@@ -131,14 +176,20 @@ export const toDesktopWording = <T extends Tree>(
   tree: T
 ): T => {
   const overrides: Readonly<Record<string, string>> = DESKTOP_OVERRIDES[language];
+  const cuts: Readonly<Record<string, readonly string[]>> = DESKTOP_CUTS[language];
   const walk = (node: Tree, prefix: string): Tree => {
     const out: { [key: string]: string | Tree } = {};
     for (const [name, value] of Object.entries(node)) {
       const key = prefix ? `${prefix}.${name}` : name;
       if (typeof value !== "string") out[name] = walk(value, key);
       else if (key in overrides) out[name] = overrides[key];
-      else if (keepsPhoneWording(key)) out[name] = value;
-      else out[name] = applyDesktopWordRules(language, value);
+      else {
+        // The keep-list is about the phone word only; a tap is a click on
+        // this machine whichever device the sentence talks about.
+        const trimmed = (cuts[key] ?? []).reduce((text, cut) => text.replace(cut, ""), value);
+        const worded = keepsPhoneWording(key) ? trimmed : applyDesktopWordRules(language, trimmed);
+        out[name] = applyDesktopPointerRules(language, worded);
+      }
     }
     return out;
   };

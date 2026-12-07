@@ -12,6 +12,9 @@
  *    uninstall, so the "deleted if you uninstall" warning is dropped.
  *  - Annual summary. There is no share sheet; the button saves a text file.
  *
+ * DESKTOP_CUTS (bottom of the file) deletes clauses instead, where the rest
+ * of the sentence still holds.
+ *
  * Keyed by the full dotted translation key. Every language must supply
  * every key (the type enforces it), and the test checks each key exists in
  * the English tree with the same placeholders.
@@ -114,5 +117,77 @@ export const DESKTOP_OVERRIDES: Readonly<
     "modals.guard.lock.results.on.message":
       "BudgetArk ber om PIN-koden din når appen åpnes. PIN-koden blir bare på denne datamaskinen - glemmer du den, må du slette BudgetArk-dataene på denne datamaskinen og gjenopprette fra en sikkerhetskopi.",
     "modals.guard.lock.gate.forgotMessage": `PIN-koden din lagres bare på denne datamaskinen og kan ikke gjenopprettes eller nullstilles herfra.\n\nFor å bruke BudgetArk igjen må du lukke appen og slette datamappen: ${DATA_FOLDER_WINDOWS} i Windows, ${DATA_FOLDER_LINUX} i Linux. Det sletter dataene på denne datamaskinen, så gjenopprett deretter fra en sikkerhetskopifil.`,
+  },
+};
+
+/**
+ * Clauses deleted on desktop, where the rest of the sentence is still
+ * right. Reminders cannot be turned on in the desktop app (it can only
+ * notify while open - see platform/reminderSupport.ts), so the tour must
+ * not promise them. Each entry is an exact substring of that language's
+ * phone string; the test fails if one stops matching, so a reworded phone
+ * sentence cannot leave the promise back in on desktop unnoticed.
+ */
+export type DesktopCutKey =
+  | "data.coachmarks.DebtTracker.steps.debts-keepalive.detail"
+  | "data.coachmarks.Profile.steps.profile-extras.detail"
+  | "data.coachmarks.Profile.steps.profile-extras.body";
+
+export const DESKTOP_CUTS: Readonly<
+  Record<SupportedLanguage, Readonly<Record<DesktopCutKey, readonly string[]>>>
+> = {
+  en: {
+    "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
+      ", and a gentle notification nudges you - it never shows the card's name or any amount on your lock screen",
+    ],
+    "data.coachmarks.Profile.steps.profile-extras.detail": [
+      "Tracking Reminders are opt-in nudges - a check-in when you haven't logged spending in a while and a fresh-month planning reminder - scheduled entirely on your phone with nothing sensitive on the lock screen. ",
+    ],
+    "data.coachmarks.Profile.steps.profile-extras.body": ["turn on gentle tracking reminders, "],
+  },
+  de: {
+    "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
+      ", und eine dezente Benachrichtigung stupst dich an - auf dem Sperrbildschirm erscheinen nie Kartenname oder Betrag",
+    ],
+    "data.coachmarks.Profile.steps.profile-extras.detail": [
+      "Erinnerungen sind freiwillige Anstupser - ein Check-in, wenn du länger keine Ausgaben gebucht hast, und eine Planungserinnerung zum Monatsstart - komplett auf deinem Handy geplant, ohne etwas Sensibles auf dem Sperrbildschirm. ",
+    ],
+    "data.coachmarks.Profile.steps.profile-extras.body": ["sanfte Erinnerungen einschalten, "],
+  },
+  ru: {
+    "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
+      ", а мягкое уведомление подтолкнёт - оно никогда не показывает название карты или сумму на экране блокировки",
+    ],
+    "data.coachmarks.Profile.steps.profile-extras.detail": [
+      "Напоминания о записях - подсказки по желанию: проверка, если ты давно не записывал траты, и напоминание о планировании в новом месяце - планируются полностью на твоём телефоне, без ничего чувствительного на экране блокировки. ",
+    ],
+    "data.coachmarks.Profile.steps.profile-extras.body": ["включить мягкие напоминания о записях, "],
+  },
+  uk: {
+    "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
+      ", а м'яке сповіщення підштовхне - воно ніколи не показує назву картки чи суму на екрані блокування",
+    ],
+    "data.coachmarks.Profile.steps.profile-extras.detail": [
+      "Нагадування про записи - підказки за бажанням: перевірка, якщо ти давно не записував витрати, і нагадування про планування в новому місяці - плануються повністю на твоєму телефоні, без нічого чутливого на екрані блокування. ",
+    ],
+    "data.coachmarks.Profile.steps.profile-extras.body": ["увімкнути м'які нагадування про записи, "],
+  },
+  sv: {
+    "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
+      ", och en diskret avisering puffar dig - den visar aldrig kortets namn eller något belopp på låsskärmen",
+    ],
+    "data.coachmarks.Profile.steps.profile-extras.detail": [
+      "Loggpåminnelser är frivilliga puffar - en avstämning när du inte loggat utgifter på ett tag och en planeringspåminnelse vid ny månad - schemalagda helt på din telefon utan något känsligt på låsskärmen. ",
+    ],
+    "data.coachmarks.Profile.steps.profile-extras.body": ["slå på milda loggpåminnelser, "],
+  },
+  nb: {
+    "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
+      ", og et diskret varsel gir deg et lite puff - det viser aldri kortets navn eller noe beløp på låseskjermen",
+    ],
+    "data.coachmarks.Profile.steps.profile-extras.detail": [
+      "Loggpåminnelser er valgfrie puff - en avstemming når du ikke har logget forbruk på en stund og en planleggingspåminnelse ved ny måned - planlagt helt på telefonen din uten noe sensitivt på låseskjermen. ",
+    ],
+    "data.coachmarks.Profile.steps.profile-extras.body": ["slå på milde loggpåminnelser, "],
   },
 };
