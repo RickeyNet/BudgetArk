@@ -1,30 +1,63 @@
 name: Desktop build
 
-# Builds the Windows installer and the Linux packages of the desktop app.
-# Manual only: nothing here runs on push, and nothing is published - the
-# packages are attached to the run as artifacts to download and try.
+# Builds the Windows installer and the Linux packages of the desktop app,
+# and attaches them to the GitHub Release for a tag.
+#
+# Two ways in:
+#   - Release Please calls this (workflow_call) right after it creates a
+#     release, passing the new tag. A release made with GITHUB_TOKEN does not
+#     fire `on: release` in other workflows, which is why it is called rather
+#     than triggered.
+#   - By hand (workflow_dispatch). With no tag it builds the current branch
+#     and keeps the packages as run artifacts only, to download and try.
+#     With a tag it builds that tag and attaches the packages to its existing
+#     release (to back-fill a release, or re-publish after a failed run).
+#
+# This never creates a release: the tag must already have one (Release Please
+# owns releases). The desktop version must match the tag, so a file named
+# BudgetArk-Setup-1.12.0.exe can only ever sit on the v1.12.0 release.
 #
 # The Windows installer has to be built on Windows (on Linux the installer
-# step needs Wine), which is why this exists rather than a local script.
+# step needs Wine), which is why this runs on a Windows runner.
 # The builds are UNSIGNED: Windows SmartScreen warns on first run until a
-# code-signing certificate is added.
+# code-signing certificate is added. Each platform also uploads a SHA-256
+# checksum file so downloads can be verified.
+#
+# Publishing here is only a download location. The app itself still makes no
+# update request (CLAUDE.md rule 4); users install newer versions themselves.
 
 on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag to build and attach packages to (vX.Y.Z)"
+        required: true
+        type: string
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and attach to (vX.Y.Z). Leave empty to build this branch without publishing."
+        required: false
+        type: string
+        default: ""
 
-# Least-privilege default; jobs read code only.
+# Least-privilege default; only the publish step's job asks for more.
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: desktop-build-${{ inputs.tag || github.ref }}
+  # Never cancel a run that is publishing to a release.
+  cancel-in-progress: ${{ inputs.tag == '' }}
 
 jobs:
   package:
     name: Package (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    # Uploading release assets needs write access to contents.
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -32,16 +65,50 @@ jobs:
           - name: Linux
             os: ubuntu-latest
             script: dist:linux
+            checksums: SHA256SUMS-linux.txt
           - name: Windows
             os: windows-latest
             script: dist:win
+            checksums: SHA256SUMS-windows.txt
     env:
       EXPO_NO_TELEMETRY: "1"
       # Never look for a signing certificate in the environment by accident.
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      # Passed through env, never interpolated into a script.
+      RELEASE_TAG: ${{ inputs.tag }}
+    defaults:
+      run:
+        shell: bash
     steps:
+      # Fail closed on anything that is not a plain vX.Y.Z tag before it is
+      # used as a ref or handed to gh.
+      - name: Validate tag
+        if: env.RELEASE_TAG != ''
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag must look like v1.2.3, got: $RELEASE_TAG"
+            exit 1
+          fi
+
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Check desktop version matches tag
+        if: env.RELEASE_TAG != ''
+        run: |
+          version=$(node -p "require('./desktop/package.json').version")
+          if [[ "v$version" != "$RELEASE_TAG" ]]; then
+            echo "::error::desktop/package.json is $version but the tag is $RELEASE_TAG"
+            exit 1
+          fi
+
+      - name: Check release exists
+        if: env.RELEASE_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null
 
       - name: Setup Node
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
@@ -73,7 +140,23 @@ jobs:
         working-directory: desktop
         run: npm run ${{ matrix.script }}
 
-      - name: Upload packages
+      # Only the installable files, nothing else electron-builder leaves in
+      # dist/ (unpacked folders, builder debug files).
+      - name: Collect packages and checksums
+        working-directory: desktop/dist
+        env:
+          CHECKSUMS: ${{ matrix.checksums }}
+        run: |
+          shopt -s nullglob
+          files=(*.exe *.deb *.pacman *.AppImage)
+          if (( ${#files[@]} == 0 )); then
+            echo "::error::No packages were built"
+            exit 1
+          fi
+          sha256sum "${files[@]}" > "$CHECKSUMS"
+          cat "$CHECKSUMS"
+
+      - name: Upload packages (run artifact)
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: BudgetArk-desktop-${{ matrix.name }}
@@ -82,5 +165,19 @@ jobs:
             desktop/dist/*.deb
             desktop/dist/*.pacman
             desktop/dist/*.AppImage
+            desktop/dist/${{ matrix.checksums }}
           if-no-files-found: error
           retention-days: 14
+
+      # --clobber so a re-run replaces this platform's files instead of
+      # failing on the ones a previous attempt already uploaded.
+      - name: Attach packages to release
+        if: env.RELEASE_TAG != ''
+        working-directory: desktop/dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKSUMS: ${{ matrix.checksums }}
+        run: |
+          shopt -s nullglob
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            *.exe *.deb *.pacman *.AppImage "$CHECKSUMS"

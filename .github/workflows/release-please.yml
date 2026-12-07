@@ -7,7 +7,9 @@ name: Release Please
 #
 # Deliberately GitHub-only: no EAS build/update is triggered. Store builds and
 # OTA updates stay manual; the vX.Y.Z tag just marks the exact commit a release
-# was cut from.
+# was cut from. The one thing that does follow a release: the desktop job
+# builds the Windows and Linux packages from the new tag and attaches them to
+# the release (desktop-build.yml), which is where desktop users download them.
 #
 # Note: the release PR is created by GITHUB_TOKEN, so CI does not run on it
 # automatically (GitHub prevents token-triggered workflow recursion). It only
@@ -33,9 +35,24 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - name: Run release-please
+        id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # Called, not triggered: a release created with GITHUB_TOKEN does not fire
+  # `on: release` in other workflows.
+  desktop:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: write # attach the packages to the release
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
