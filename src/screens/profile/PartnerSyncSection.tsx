@@ -41,6 +41,7 @@ import {
   type SyncGroup,
   type SyncPreferences,
 } from "../../sync/syncPreferences";
+import { isAutoSyncSupported } from "../../sync/autoSyncManager";
 
 /** Recent syncs shown under Sync Now - enough to answer "what changed lately". */
 const ACTIVITY_ROWS = 5;
@@ -251,7 +252,7 @@ const PartnerSyncSection: React.FC<PartnerSyncSectionProps> = ({
                 </Text>
               </View>
 
-              {pairing.homeSSID ? (
+              {pairing.homeSSID && isAutoSyncSupported() ? (
                 <TouchableOpacity
                   style={styles.rowPill}
                   onPress={() => {
@@ -451,40 +452,45 @@ const PartnerSyncSection: React.FC<PartnerSyncSectionProps> = ({
             { backgroundColor: colors.card, borderColor: colors.cardBorder },
           ]}
         >
-          <TouchableOpacity
-            style={styles.groupedRow}
-            onPress={handleHomeWifi}
-            accessibilityRole="button"
-            accessibilityLabel={t("profile.connections.partnerSync.homeWifi")}
-          >
-            <View style={styles.rowTextWrap}>
-              <Text style={[styles.settingsRowText, { color: colors.text }]}>
-                {t("profile.connections.partnerSync.homeWifi")}
-              </Text>
-              <Text
-                style={[styles.settingsRowSubtext, { color: colors.textDim }]}
+          {/* Auto-sync needs the WiFi name, which desktop can't read. */}
+          {isAutoSyncSupported() ? (
+            <>
+              <TouchableOpacity
+                style={styles.groupedRow}
+                onPress={handleHomeWifi}
+                accessibilityRole="button"
+                accessibilityLabel={t("profile.connections.partnerSync.homeWifi")}
               >
-                {pairing?.homeSSID
-                  ? t("profile.connections.partnerSync.autoSyncStatus", {
-                      state: pairing.autoSyncEnabled
-                        ? t("common.on").toLowerCase()
-                        : t("common.off").toLowerCase(),
-                      ssid: pairing.homeSSID,
-                    })
-                  : t("profile.connections.partnerSync.homeWifiUnset")}
-              </Text>
-            </View>
-            <Text style={[styles.settingsRowArrow, { color: colors.textDim }]}>
-              →
-            </Text>
-          </TouchableOpacity>
+                <View style={styles.rowTextWrap}>
+                  <Text style={[styles.settingsRowText, { color: colors.text }]}>
+                    {t("profile.connections.partnerSync.homeWifi")}
+                  </Text>
+                  <Text
+                    style={[styles.settingsRowSubtext, { color: colors.textDim }]}
+                  >
+                    {pairing?.homeSSID
+                      ? t("profile.connections.partnerSync.autoSyncStatus", {
+                          state: pairing.autoSyncEnabled
+                            ? t("common.on").toLowerCase()
+                            : t("common.off").toLowerCase(),
+                          ssid: pairing.homeSSID,
+                        })
+                      : t("profile.connections.partnerSync.homeWifiUnset")}
+                  </Text>
+                </View>
+                <Text style={[styles.settingsRowArrow, { color: colors.textDim }]}>
+                  →
+                </Text>
+              </TouchableOpacity>
 
-          <View
-            style={[
-              styles.groupedDivider,
-              { backgroundColor: colors.cardBorder },
-            ]}
-          />
+              <View
+                style={[
+                  styles.groupedDivider,
+                  { backgroundColor: colors.cardBorder },
+                ]}
+              />
+            </>
+          ) : null}
 
           <TouchableOpacity
             style={styles.groupedRow}

@@ -72,8 +72,14 @@ describe.each(LANGUAGES)("desktop wording: %s", (language) => {
   });
 
   it("leaves the phone word in the listed exceptions", () => {
+    // Phrase edits still apply to these keys; only the phone-word rules skip them.
+    const edited = (key: string): string =>
+      (DESKTOP_EDITS[language][key] ?? []).reduce(
+        (text, [phoneText, desktopText]) => text.replace(phoneText, desktopText),
+        phone[key]
+      );
     for (const key of Object.keys(phone).filter(kept)) {
-      expect(desktop[key]).toBe(applyDesktopPointerRules(language, phone[key]));
+      expect(desktop[key]).toBe(applyDesktopPointerRules(language, edited(key)));
     }
   });
 

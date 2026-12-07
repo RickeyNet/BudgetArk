@@ -109,5 +109,7 @@ export const helpersMisc = {
   /** Partner sync orchestrator errors surfaced on the Profile tab. */
   sync: {
     notPaired: "Not paired with a partner",
+    partnerNotFound:
+      "Couldn't find your partner. Make sure BudgetArk is open on both devices and they're on the same network, then try again.",
   },
 } as const;

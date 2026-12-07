@@ -32,6 +32,13 @@ let isMonitoring = false;
 let syncInProgress = false;
 
 type AutoSyncCallback = (result: SyncResult) => void;
+
+/**
+ * Auto-sync keys off the home WiFi network's name. The desktop app (the
+ * web build in Electron) cannot read it, so there it is not offered and
+ * monitoring never starts; Sync Now works the same everywhere.
+ */
+export const isAutoSyncSupported = (): boolean => Platform.OS !== "web";
 let onSyncComplete: AutoSyncCallback | null = null;
 
 /**
@@ -99,7 +106,7 @@ const getSSID = (state: NetInfoState): string | null => {
  * Start monitoring network changes for auto-sync triggers.
  */
 export const startMonitoring = (callback?: AutoSyncCallback): void => {
-  if (isMonitoring) return;
+  if (isMonitoring || !isAutoSyncSupported()) return;
   isMonitoring = true;
   onSyncComplete = callback ?? null;
 

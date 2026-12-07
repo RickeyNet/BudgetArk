@@ -38,8 +38,8 @@ type Tree = { readonly [key: string]: string | Tree };
 
 /**
  * Keys (exact, or a prefix ending in ".") whose phone wording stays on
- * desktop. Partner sync talks about the OTHER device, which is a phone;
- * revisit these when the desktop app can pair.
+ * desktop. Partner sync talks about the OTHER device, usually a phone even
+ * when this one is a computer. Phrase edits (DESKTOP_EDITS) still apply.
  */
 export const KEEP_PHONE_WORDING: readonly string[] = [
   // "No email, phone number, ..." - a phone number, not a device.

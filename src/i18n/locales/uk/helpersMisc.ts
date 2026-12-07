@@ -138,5 +138,7 @@ export const helpersMisc: LocalizedPlural<typeof en> = {
   },
   sync: {
     notPaired: "Не зв'язано з партнером",
+    partnerNotFound:
+      "Партнера не знайдено. Переконайся, що BudgetArk відкрито на обох пристроях і вони в одній мережі, а потім спробуй ще раз.",
   },
 };

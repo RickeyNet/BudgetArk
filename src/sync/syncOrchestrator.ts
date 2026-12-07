@@ -52,6 +52,13 @@ interface ServerSyncHandle {
  * and switches to client mode. Cancelling tears down the TCP server and
  * stops Zeroconf advertising so they don't leak.
  */
+/**
+ * How long the server side waits for the partner to connect before giving
+ * up. Both devices scan for ~18 s first, so a partner that pressed Sync Now
+ * at roughly the same time is well inside this.
+ */
+export const PARTNER_WAIT_MS = 60_000;
+
 const syncAsServer = (onStatus: SyncStatusCallback): ServerSyncHandle => {
   let cancelHandler: () => void = () => {
     Discovery.stop();
@@ -68,25 +75,42 @@ const syncAsServer = (onStatus: SyncStatusCallback): ServerSyncHandle => {
     onStatus("connecting");
 
     // Start TCP server - publish via Zeroconf as soon as the port is assigned
-    // (before any client connects) so the partner can discover us.
-    const { connection } = await Transport.startServer(
-      user.id,
-      pairing.partnerId,
-      pairing.sharedSecret,
-      (listenPort, closeServer) => {
-        // While we're waiting for a partner, cancel = close the listening
-        // server (which rejects the startServer promise) and stop discovery.
-        cancelHandler = () => {
-          closeServer();
-          Discovery.stop();
-        };
-        if (cancelled) {
-          cancelHandler();
-          return;
+    // (before any client connects) so the partner can discover us. If no
+    // partner turns up within PARTNER_WAIT_MS, close the server and say so,
+    // instead of showing "Connecting..." until the app is closed.
+    let waitTimer: ReturnType<typeof setTimeout> | null = null;
+    let gaveUp = false;
+    let connection: Transport.TransportConnection;
+    try {
+      ({ connection } = await Transport.startServer(
+        user.id,
+        pairing.partnerId,
+        pairing.sharedSecret,
+        (listenPort, closeServer) => {
+          // While we're waiting for a partner, cancel = close the listening
+          // server (which rejects the startServer promise) and stop discovery.
+          cancelHandler = () => {
+            if (waitTimer) clearTimeout(waitTimer);
+            closeServer();
+            Discovery.stop();
+          };
+          if (cancelled) {
+            cancelHandler();
+            return;
+          }
+          waitTimer = setTimeout(() => {
+            gaveUp = true;
+            closeServer();
+          }, PARTNER_WAIT_MS);
+          Discovery.publish(user.id, listenPort);
         }
-        Discovery.publish(user.id, listenPort);
-      }
-    );
+      ));
+    } catch (err) {
+      if (gaveUp) throw new Error(t("helpers.misc.sync.partnerNotFound"));
+      throw err;
+    } finally {
+      if (waitTimer) clearTimeout(waitTimer);
+    }
 
     // After a partner has connected, cancel = tear down the live connection
     // (which also closes the underlying server) and stop discovery.

@@ -142,6 +142,9 @@ export const DESKTOP_EDITS: Readonly<
   Record<SupportedLanguage, Readonly<Record<string, readonly (readonly [string, string])[]>>>
 > = {
   en: {
+    // A computer may be wired; partner sync works over any home network.
+    "modals.guard.pairing.subtitle": [["same WiFi network", "same network (WiFi or wired)"]],
+    "profile.connections.partnerSync.pairSubtext": [["over WiFi", "over your home network"]],
     "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
       [
         ", and a gentle notification nudges you - it never shows the card's name or any amount on your lock screen",
@@ -198,6 +201,9 @@ export const DESKTOP_EDITS: Readonly<
     ],
   },
   de: {
+    // A computer may be wired; partner sync works over any home network.
+    "modals.guard.pairing.subtitle": [["im selben WLAN", "im selben Netzwerk (WLAN oder Kabel)"]],
+    "profile.connections.partnerSync.pairSubtext": [["über WLAN", "über dein Heimnetz"]],
     "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
       [
         ", und eine dezente Benachrichtigung stupst dich an - auf dem Sperrbildschirm erscheinen nie Kartenname oder Betrag",
@@ -248,6 +254,9 @@ export const DESKTOP_EDITS: Readonly<
     ],
   },
   ru: {
+    // A computer may be wired; partner sync works over any home network.
+    "modals.guard.pairing.subtitle": [["в одной сети Wi-Fi", "в одной сети (Wi-Fi или кабель)"]],
+    "profile.connections.partnerSync.pairSubtext": [["по Wi-Fi", "по домашней сети"]],
     "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
       [
         ", а мягкое уведомление подтолкнёт - оно никогда не показывает название карты или сумму на экране блокировки",
@@ -298,6 +307,9 @@ export const DESKTOP_EDITS: Readonly<
     ],
   },
   uk: {
+    // A computer may be wired; partner sync works over any home network.
+    "modals.guard.pairing.subtitle": [["в одній мережі Wi-Fi", "в одній мережі (Wi-Fi або кабель)"]],
+    "profile.connections.partnerSync.pairSubtext": [["через Wi-Fi", "через домашню мережу"]],
     "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
       [
         ", а м'яке сповіщення підштовхне - воно ніколи не показує назву картки чи суму на екрані блокування",
@@ -348,6 +360,9 @@ export const DESKTOP_EDITS: Readonly<
     ],
   },
   sv: {
+    // A computer may be wired; partner sync works over any home network.
+    "modals.guard.pairing.subtitle": [["på samma wifi-nätverk", "på samma nätverk (wifi eller kabel)"]],
+    "profile.connections.partnerSync.pairSubtext": [["över wifi", "över hemnätverket"]],
     "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
       [
         ", och en diskret avisering puffar dig - den visar aldrig kortets namn eller något belopp på låsskärmen",
@@ -398,6 +413,9 @@ export const DESKTOP_EDITS: Readonly<
     ],
   },
   nb: {
+    // A computer may be wired; partner sync works over any home network.
+    "modals.guard.pairing.subtitle": [["på samme wifi-nettverk", "på samme nettverk (wifi eller kabel)"]],
+    "profile.connections.partnerSync.pairSubtext": [["over wifi", "over hjemmenettet"]],
     "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
       [
         ", og et diskret varsel gir deg et lite puff - det viser aldri kortets navn eller noe beløp på låseskjermen",

@@ -7,7 +7,7 @@
  * role selection, the server/client message dance, error mapping, record
  * counting and cleanup - runs for real.
  */
-import { syncNow } from "../syncOrchestrator";
+import { PARTNER_WAIT_MS, syncNow } from "../syncOrchestrator";
 
 // Real-timer async handshake flows; jest's 5s default is too tight under
 // coverage instrumentation + parallel load (they intermittently time out
@@ -351,6 +351,31 @@ describe("server role (partner not discovered)", () => {
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/timed out waiting for partner/i);
     expect(conn.close).toHaveBeenCalled();
+  });
+
+  it("gives up with a clear message when no partner connects in time", async () => {
+    Discovery.discoverPartner.mockResolvedValue(null);
+    // A real server rejects its promise once closed before a partner connects.
+    let rejectServer: (err: Error) => void = () => {};
+    const closeServer = jest.fn(() => rejectServer(new Error("Sync server closed")));
+    Transport.startServer.mockImplementation(
+      (_id: string, _p: string, _k: string, onListening: any) =>
+        new Promise((_resolve, reject) => {
+          rejectServer = reject;
+          onListening?.(7000, closeServer);
+        })
+    );
+
+    const p = syncNow();
+    await flush();
+    await jest.advanceTimersByTimeAsync(PARTNER_WAIT_MS - 1);
+    expect(closeServer).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    const result = await p;
+
+    expect(closeServer).toHaveBeenCalledTimes(1);
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/couldn't find your partner/i);
   });
 
   it("returns a failure result if the server fails to start", async () => {

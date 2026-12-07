@@ -111,5 +111,7 @@ export const helpersMisc: Localized<typeof en> = {
   },
   sync: {
     notPaired: "Nicht mit einem Partner gekoppelt",
+    partnerNotFound:
+      "Partner nicht gefunden. Achte darauf, dass BudgetArk auf beiden Geräten geöffnet ist und beide im selben Netzwerk sind, und versuche es dann erneut.",
   },
 };
