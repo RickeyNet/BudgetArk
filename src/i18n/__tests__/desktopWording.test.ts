@@ -23,7 +23,7 @@ import {
   PHONE_WORD,
   toDesktopWording,
 } from "../desktopWording";
-import { DESKTOP_CUTS, DESKTOP_OVERRIDES } from "../desktopOverrides";
+import { DESKTOP_EDITS, DESKTOP_OVERRIDES } from "../desktopOverrides";
 import type { SupportedLanguage } from "../pickLanguage";
 
 type Tree = { readonly [key: string]: string | Tree };
@@ -77,11 +77,15 @@ describe.each(LANGUAGES)("desktop wording: %s", (language) => {
     }
   });
 
-  it("each cut matches the phone text and is gone on desktop", () => {
-    for (const [key, cutList] of Object.entries(DESKTOP_CUTS[language])) {
-      for (const cut of cutList) {
-        expect([key, phone[key]?.includes(cut)]).toEqual([key, true]);
-        expect(desktop[key]).not.toContain(applyDesktopPointerRules(language, applyDesktopWordRules(language, cut)).trim());
+  it("each edit matches the phone text and shows on desktop", () => {
+    for (const [key, edits] of Object.entries(DESKTOP_EDITS[language])) {
+      expect([key, enFlat[key] !== undefined]).toEqual([key, true]);
+      for (const [phoneText, desktopText] of edits) {
+        expect([key, phoneText, phone[key]?.includes(phoneText)]).toEqual([key, phoneText, true]);
+        const after = (text: string) =>
+          applyDesktopPointerRules(language, applyDesktopWordRules(language, text)).trim();
+        if (desktopText) expect(desktop[key]).toContain(after(desktopText));
+        expect(desktop[key]).not.toContain(after(phoneText));
       }
     }
   });

@@ -105,6 +105,12 @@ export type FeatureSpotlight = {
    */
   requiresRuntimeVersion?: string;
   /**
+   * The feature exists only in the phone apps (reminder notifications), so
+   * the desktop app's carousel, badges and Feature guide leave it out. See
+   * withoutPhoneOnlySpotlights and data/spotlightsForPlatform.ts.
+   */
+  phoneOnly?: true;
+  /**
    * True for features that get a NEW badge on their Profile row but no
    * carousel slide (minor features that shouldn't dilute the debut).
    */
@@ -404,6 +410,7 @@ export const FEATURE_SPOTLIGHTS: readonly FeatureSpotlight[] = [
     id: "tracking-reminders",
     sinceVersion: "1.9.0",
     requiresRuntimeVersion: "1.9.0",
+    phoneOnly: true,
     icon: "⏰",
     get title() {
       return t("data.spotlights.tracking-reminders.title");
@@ -658,6 +665,11 @@ export const FEATURE_SPOTLIGHTS: readonly FeatureSpotlight[] = [
     },
   },
 ];
+
+/** The spotlights without the phone-only ones, for the desktop app. */
+export const withoutPhoneOnlySpotlights = (
+  spotlights: readonly FeatureSpotlight[]
+): readonly FeatureSpotlight[] => spotlights.filter((spotlight) => !spotlight.phoneOnly);
 
 export const ALL_SPOTLIGHT_IDS: readonly string[] = FEATURE_SPOTLIGHTS.map(
   (spotlight) => spotlight.id

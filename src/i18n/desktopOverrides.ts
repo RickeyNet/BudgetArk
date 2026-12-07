@@ -12,8 +12,8 @@
  *    uninstall, so the "deleted if you uninstall" warning is dropped.
  *  - Annual summary. There is no share sheet; the button saves a text file.
  *
- * DESKTOP_CUTS (bottom of the file) deletes clauses instead, where the rest
- * of the sentence still holds.
+ * DESKTOP_EDITS (bottom of the file) swaps or deletes single phrases
+ * instead, where the rest of the sentence still holds.
  *
  * Keyed by the full dotted translation key. Every language must supply
  * every key (the type enforces it), and the test checks each key exists in
@@ -121,73 +121,330 @@ export const DESKTOP_OVERRIDES: Readonly<
 };
 
 /**
- * Clauses deleted on desktop, where the rest of the sentence is still
- * right. Reminders cannot be turned on in the desktop app (it can only
- * notify while open - see platform/reminderSupport.ts), so the tour must
- * not promise them. Each entry is an exact substring of that language's
- * phone string; the test fails if one stops matching, so a reworded phone
- * sentence cannot leave the promise back in on desktop unnoticed.
+ * Phrases replaced (or, with "", deleted) on desktop where the rest of the
+ * sentence still holds, as [phone text, desktop text] pairs:
+ *
+ *  - Reminders. The desktop app cannot send them (it can only notify while
+ *    open - see platform/reminderSupport.ts), so nothing may promise them,
+ *    nor the home-screen widget.
+ *  - Receipts. The shell denies the camera, so photos are picked from a
+ *    file, not snapped.
+ *  - Tips. There is no app store; the desktop sheet opens Cash App or
+ *    Venmo in the browser (platform/web/supportLinks.ts).
+ *  - Long-press. A mouse does it by holding the button down.
+ *
+ * Each phone text is an exact substring of that language's phone string;
+ * the test fails if one stops matching, so a reworded phone sentence cannot
+ * quietly bring the phone wording back on desktop. Languages whose own
+ * wording already fits a mouse (German "gedrückt halten") have no entry.
  */
-export type DesktopCutKey =
-  | "data.coachmarks.DebtTracker.steps.debts-keepalive.detail"
-  | "data.coachmarks.Profile.steps.profile-extras.detail"
-  | "data.coachmarks.Profile.steps.profile-extras.body";
-
-export const DESKTOP_CUTS: Readonly<
-  Record<SupportedLanguage, Readonly<Record<DesktopCutKey, readonly string[]>>>
+export const DESKTOP_EDITS: Readonly<
+  Record<SupportedLanguage, Readonly<Record<string, readonly (readonly [string, string])[]>>>
 > = {
   en: {
     "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
-      ", and a gentle notification nudges you - it never shows the card's name or any amount on your lock screen",
+      [
+        ", and a gentle notification nudges you - it never shows the card's name or any amount on your lock screen",
+        "",
+      ],
     ],
     "data.coachmarks.Profile.steps.profile-extras.detail": [
-      "Tracking Reminders are opt-in nudges - a check-in when you haven't logged spending in a while and a fresh-month planning reminder - scheduled entirely on your phone with nothing sensitive on the lock screen. ",
+      [
+        "Tracking Reminders are opt-in nudges - a check-in when you haven't logged spending in a while and a fresh-month planning reminder - scheduled entirely on your phone with nothing sensitive on the lock screen. ",
+        "",
+      ],
     ],
-    "data.coachmarks.Profile.steps.profile-extras.body": ["turn on gentle tracking reminders, "],
+    "data.coachmarks.Profile.steps.profile-extras.body": [
+      [
+        "turn on gentle tracking reminders, ",
+        "",
+      ],
+    ],
+    "data.coachmarks.Budget.steps.budget-receipts.detail": [
+      [
+        "Snap or pick up to three",
+        "Pick up to three",
+      ],
+    ],
+    "data.spotlights.receipt-photos.blurb": [
+      [
+        "Snap up to three receipt photos onto any entry",
+        "Add up to three receipt photos to any entry",
+      ],
+    ],
+    "data.spotlights.languages.guide.step3": [
+      [
+        " Check-in reminders and the home-screen widget follow too.",
+        "",
+      ],
+    ],
+    "data.spotlights.tip-jar.blurb": [
+      [
+        "handled entirely by the app store",
+        "paid through Cash App or Venmo in your browser",
+      ],
+    ],
+    "data.spotlights.tip-jar.guide.step2": [
+      [
+        "Pick an amount; the app store handles the payment.",
+        "Pick Cash App or Venmo; the payment happens in your browser.",
+      ],
+    ],
+    "budget.spending.buckets.reassignHint": [
+      [
+        "Long-press a category",
+        "Click and hold a category",
+      ],
+    ],
   },
   de: {
     "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
-      ", und eine dezente Benachrichtigung stupst dich an - auf dem Sperrbildschirm erscheinen nie Kartenname oder Betrag",
+      [
+        ", und eine dezente Benachrichtigung stupst dich an - auf dem Sperrbildschirm erscheinen nie Kartenname oder Betrag",
+        "",
+      ],
     ],
     "data.coachmarks.Profile.steps.profile-extras.detail": [
-      "Erinnerungen sind freiwillige Anstupser - ein Check-in, wenn du länger keine Ausgaben gebucht hast, und eine Planungserinnerung zum Monatsstart - komplett auf deinem Handy geplant, ohne etwas Sensibles auf dem Sperrbildschirm. ",
+      [
+        "Erinnerungen sind freiwillige Anstupser - ein Check-in, wenn du länger keine Ausgaben gebucht hast, und eine Planungserinnerung zum Monatsstart - komplett auf deinem Handy geplant, ohne etwas Sensibles auf dem Sperrbildschirm. ",
+        "",
+      ],
     ],
-    "data.coachmarks.Profile.steps.profile-extras.body": ["sanfte Erinnerungen einschalten, "],
+    "data.coachmarks.Profile.steps.profile-extras.body": [
+      [
+        "sanfte Erinnerungen einschalten, ",
+        "",
+      ],
+    ],
+    "data.coachmarks.Budget.steps.budget-receipts.detail": [
+      [
+        "Knipse oder wähle bis zu drei",
+        "Wähle bis zu drei",
+      ],
+    ],
+    "data.spotlights.receipt-photos.blurb": [
+      [
+        "Knips bis zu drei Belegfotos",
+        "Häng bis zu drei Belegfotos",
+      ],
+    ],
+    "data.spotlights.languages.guide.step3": [
+      [
+        " Check-in-Erinnerungen und das Widget auf dem Startbildschirm ziehen mit.",
+        "",
+      ],
+    ],
+    "data.spotlights.tip-jar.blurb": [
+      [
+        "komplett über den App-Store abgewickelt",
+        "bezahlt über Cash App oder Venmo in deinem Browser",
+      ],
+    ],
+    "data.spotlights.tip-jar.guide.step2": [
+      [
+        "Wähl einen Betrag; die Zahlung läuft über den App-Store.",
+        "Wähl Cash App oder Venmo; die Zahlung läuft in deinem Browser.",
+      ],
+    ],
   },
   ru: {
     "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
-      ", а мягкое уведомление подтолкнёт - оно никогда не показывает название карты или сумму на экране блокировки",
+      [
+        ", а мягкое уведомление подтолкнёт - оно никогда не показывает название карты или сумму на экране блокировки",
+        "",
+      ],
     ],
     "data.coachmarks.Profile.steps.profile-extras.detail": [
-      "Напоминания о записях - подсказки по желанию: проверка, если ты давно не записывал траты, и напоминание о планировании в новом месяце - планируются полностью на твоём телефоне, без ничего чувствительного на экране блокировки. ",
+      [
+        "Напоминания о записях - подсказки по желанию: проверка, если ты давно не записывал траты, и напоминание о планировании в новом месяце - планируются полностью на твоём телефоне, без ничего чувствительного на экране блокировки. ",
+        "",
+      ],
     ],
-    "data.coachmarks.Profile.steps.profile-extras.body": ["включить мягкие напоминания о записях, "],
+    "data.coachmarks.Profile.steps.profile-extras.body": [
+      [
+        "включить мягкие напоминания о записях, ",
+        "",
+      ],
+    ],
+    "data.coachmarks.Budget.steps.budget-receipts.detail": [
+      [
+        "Сними или выбери до трёх",
+        "Выбери до трёх",
+      ],
+    ],
+    "data.spotlights.receipt-photos.blurb": [
+      [
+        "Сфотографируй до трёх чеков",
+        "Прикрепи до трёх фото чеков",
+      ],
+    ],
+    "data.spotlights.languages.guide.step3": [
+      [
+        " Напоминания об учёте и виджет на домашнем экране тоже.",
+        "",
+      ],
+    ],
+    "data.spotlights.tip-jar.blurb": [
+      [
+        "полностью через магазин приложений",
+        "через Cash App или Venmo в браузере",
+      ],
+    ],
+    "data.spotlights.tip-jar.guide.step2": [
+      [
+        "Выбери сумму; оплату проводит магазин приложений.",
+        "Выбери Cash App или Venmo; оплата проходит в браузере.",
+      ],
+    ],
   },
   uk: {
     "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
-      ", а м'яке сповіщення підштовхне - воно ніколи не показує назву картки чи суму на екрані блокування",
+      [
+        ", а м'яке сповіщення підштовхне - воно ніколи не показує назву картки чи суму на екрані блокування",
+        "",
+      ],
     ],
     "data.coachmarks.Profile.steps.profile-extras.detail": [
-      "Нагадування про записи - підказки за бажанням: перевірка, якщо ти давно не записував витрати, і нагадування про планування в новому місяці - плануються повністю на твоєму телефоні, без нічого чутливого на екрані блокування. ",
+      [
+        "Нагадування про записи - підказки за бажанням: перевірка, якщо ти давно не записував витрати, і нагадування про планування в новому місяці - плануються повністю на твоєму телефоні, без нічого чутливого на екрані блокування. ",
+        "",
+      ],
     ],
-    "data.coachmarks.Profile.steps.profile-extras.body": ["увімкнути м'які нагадування про записи, "],
+    "data.coachmarks.Profile.steps.profile-extras.body": [
+      [
+        "увімкнути м'які нагадування про записи, ",
+        "",
+      ],
+    ],
+    "data.coachmarks.Budget.steps.budget-receipts.detail": [
+      [
+        "Зніми або вибери до трьох",
+        "Вибери до трьох",
+      ],
+    ],
+    "data.spotlights.receipt-photos.blurb": [
+      [
+        "Сфотографуй до трьох чеків",
+        "Прикріпи до трьох фото чеків",
+      ],
+    ],
+    "data.spotlights.languages.guide.step3": [
+      [
+        " Нагадування про облік і віджет на головному екрані теж.",
+        "",
+      ],
+    ],
+    "data.spotlights.tip-jar.blurb": [
+      [
+        "повністю через магазин застосунків",
+        "через Cash App або Venmo у браузері",
+      ],
+    ],
+    "data.spotlights.tip-jar.guide.step2": [
+      [
+        "Обери суму; оплату проводить магазин застосунків.",
+        "Обери Cash App або Venmo; оплата відбувається в браузері.",
+      ],
+    ],
   },
   sv: {
     "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
-      ", och en diskret avisering puffar dig - den visar aldrig kortets namn eller något belopp på låsskärmen",
+      [
+        ", och en diskret avisering puffar dig - den visar aldrig kortets namn eller något belopp på låsskärmen",
+        "",
+      ],
     ],
     "data.coachmarks.Profile.steps.profile-extras.detail": [
-      "Loggpåminnelser är frivilliga puffar - en avstämning när du inte loggat utgifter på ett tag och en planeringspåminnelse vid ny månad - schemalagda helt på din telefon utan något känsligt på låsskärmen. ",
+      [
+        "Loggpåminnelser är frivilliga puffar - en avstämning när du inte loggat utgifter på ett tag och en planeringspåminnelse vid ny månad - schemalagda helt på din telefon utan något känsligt på låsskärmen. ",
+        "",
+      ],
     ],
-    "data.coachmarks.Profile.steps.profile-extras.body": ["slå på milda loggpåminnelser, "],
+    "data.coachmarks.Profile.steps.profile-extras.body": [
+      [
+        "slå på milda loggpåminnelser, ",
+        "",
+      ],
+    ],
+    "data.coachmarks.Budget.steps.budget-receipts.detail": [
+      [
+        "Fota eller välj upp till tre",
+        "Välj upp till tre",
+      ],
+    ],
+    "data.spotlights.receipt-photos.blurb": [
+      [
+        "Fota upp till tre kvitton till valfri post",
+        "Lägg till upp till tre kvittofoton på valfri post",
+      ],
+    ],
+    "data.spotlights.languages.guide.step3": [
+      [
+        " Loggpåminnelserna och widgeten på hemskärmen följer med.",
+        "",
+      ],
+    ],
+    "data.spotlights.tip-jar.blurb": [
+      [
+        "hanteras helt av appbutiken",
+        "betalas via Cash App eller Venmo i din webbläsare",
+      ],
+    ],
+    "data.spotlights.tip-jar.guide.step2": [
+      [
+        "Välj ett belopp; appbutiken sköter betalningen.",
+        "Välj Cash App eller Venmo; betalningen sker i din webbläsare.",
+      ],
+    ],
   },
   nb: {
     "data.coachmarks.DebtTracker.steps.debts-keepalive.detail": [
-      ", og et diskret varsel gir deg et lite puff - det viser aldri kortets navn eller noe beløp på låseskjermen",
+      [
+        ", og et diskret varsel gir deg et lite puff - det viser aldri kortets navn eller noe beløp på låseskjermen",
+        "",
+      ],
     ],
     "data.coachmarks.Profile.steps.profile-extras.detail": [
-      "Loggpåminnelser er valgfrie puff - en avstemming når du ikke har logget forbruk på en stund og en planleggingspåminnelse ved ny måned - planlagt helt på telefonen din uten noe sensitivt på låseskjermen. ",
+      [
+        "Loggpåminnelser er valgfrie puff - en avstemming når du ikke har logget forbruk på en stund og en planleggingspåminnelse ved ny måned - planlagt helt på telefonen din uten noe sensitivt på låseskjermen. ",
+        "",
+      ],
     ],
-    "data.coachmarks.Profile.steps.profile-extras.body": ["slå på milde loggpåminnelser, "],
+    "data.coachmarks.Profile.steps.profile-extras.body": [
+      [
+        "slå på milde loggpåminnelser, ",
+        "",
+      ],
+    ],
+    "data.coachmarks.Budget.steps.budget-receipts.detail": [
+      [
+        "Ta eller velg opptil tre",
+        "Velg opptil tre",
+      ],
+    ],
+    "data.spotlights.receipt-photos.blurb": [
+      [
+        "Knips opptil tre kvitteringsbilder",
+        "Legg til opptil tre kvitteringsbilder",
+      ],
+    ],
+    "data.spotlights.languages.guide.step3": [
+      [
+        " Loggpåminnelser og widgeten på hjemskjermen følger etter.",
+        "",
+      ],
+    ],
+    "data.spotlights.tip-jar.blurb": [
+      [
+        "håndtert helt av appbutikken",
+        "betalt via Cash App eller Venmo i nettleseren din",
+      ],
+    ],
+    "data.spotlights.tip-jar.guide.step2": [
+      [
+        "Velg et beløp; appbutikken håndterer betalingen.",
+        "Velg Cash App eller Venmo; betalingen skjer i nettleseren din.",
+      ],
+    ],
   },
 };

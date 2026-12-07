@@ -22,6 +22,7 @@ import {
   selectReplaySpotlights,
   selectUnseenSpotlights,
   spotlightArea,
+  withoutPhoneOnlySpotlights,
   type FeatureSpotlight,
 } from "../featureSpotlights";
 import { CURRENT_APP_VERSION } from "../releaseNotes";
@@ -386,5 +387,16 @@ describe("FEATURE_SPOTLIGHTS data", () => {
         ]).toContain(s.cta.section);
       }
     }
+  });
+});
+
+describe("withoutPhoneOnlySpotlights", () => {
+  it("drops only the phone-only spotlights, in order", () => {
+    const desktop = withoutPhoneOnlySpotlights(FEATURE_SPOTLIGHTS);
+    const dropped = FEATURE_SPOTLIGHTS.filter((s) => s.phoneOnly).map((s) => s.id);
+    expect(dropped).toEqual(["tracking-reminders"]);
+    expect(desktop.map((s) => s.id)).toEqual(
+      FEATURE_SPOTLIGHTS.map((s) => s.id).filter((id) => !dropped.includes(id))
+    );
   });
 });

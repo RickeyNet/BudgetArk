@@ -70,11 +70,11 @@ import {
   seedAllFeatureDebutsSeen,
 } from "./src/storage/featureSpotlightStorage";
 import {
-  FEATURE_SPOTLIGHTS,
   selectReplaySpotlights,
   selectUnseenSpotlights,
   type FeatureSpotlight,
 } from "./src/data/featureSpotlights";
+import { SPOTLIGHTS } from "./src/data/spotlightsForPlatform";
 import FeatureSpotlightModal from "./src/components/FeatureSpotlightModal";
 import { FeatureTourProvider } from "./src/components/FeatureTourContext";
 import { CURRENT_APP_VERSION, RELEASE_NOTES, type ReleaseNote } from "./src/data/releaseNotes";
@@ -448,7 +448,7 @@ const AppContent: React.FC = () => {
       // arrives (see requiresRuntimeVersion in featureSpotlights.ts).
       const seenSpotlightIds = await getSeenSpotlightIds();
       const unseenSpotlights = selectUnseenSpotlights(
-        FEATURE_SPOTLIGHTS,
+        SPOTLIGHTS,
         seenSpotlightIds,
         Updates.runtimeVersion ?? undefined
       );
@@ -617,7 +617,7 @@ const AppContent: React.FC = () => {
    */
   const replayFeatureTour = useCallback(() => {
     const tour = selectReplaySpotlights(
-      FEATURE_SPOTLIGHTS,
+      SPOTLIGHTS,
       Updates.runtimeVersion ?? undefined
     );
     if (tour.length > 0) setSpotlightQueue(tour);

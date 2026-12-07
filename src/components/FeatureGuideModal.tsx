@@ -2,7 +2,8 @@
  * BudgetArk - Feature guide modal.
  *
  * The browsable, searchable directory of every feature on this install:
- * FEATURE_SPOTLIGHTS grouped by the tab each feature lives on, with a
+ * this platform's FEATURE_SPOTLIGHTS (data/spotlightsForPlatform.ts)
+ * grouped by the tab each feature lives on, with a
  * keyword search on top. Tapping a feature expands it in place - blurb,
  * where-to-find breadcrumb, numbered how-to steps and the same "Try it"
  * deep link the debut carousel offers. The carousel is the one-shot
@@ -41,13 +42,13 @@ import { useDensity } from "../theme/DensityProvider";
 import type { ThemeColors } from "../theme/themes";
 import type { DensityTokens } from "../theme/density";
 import {
-  FEATURE_SPOTLIGHTS,
   getSpotlightGuide,
   selectGuideGroups,
   spotlightArea,
   type FeatureArea,
   type FeatureSpotlight,
 } from "../data/featureSpotlights";
+import { SPOTLIGHTS } from "../data/spotlightsForPlatform";
 import {
   COACHMARK_TAB_IDS,
   type CoachmarkStep,
@@ -199,7 +200,7 @@ const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
   // Only features this store build can run - "Try it" must never land on a
   // surface that is not there yet.
   const groups = useMemo(
-    () => selectGuideGroups(FEATURE_SPOTLIGHTS, Updates.runtimeVersion ?? undefined),
+    () => selectGuideGroups(SPOTLIGHTS, Updates.runtimeVersion ?? undefined),
     []
   );
   const available = useMemo(

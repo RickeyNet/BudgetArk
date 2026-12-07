@@ -18,10 +18,10 @@
  *  2. Pointer rules swap "tap" for "click" (English, German). The Swedish,
  *     Norwegian, Russian and Ukrainian trees already say "press", which is
  *     right for a mouse too, so they have none.
- *  3. Whole-string overrides and clause cuts (desktopOverrides.ts) for the
- *     few sentences that are wrong in substance, not just in one word:
+ *  3. Whole-string overrides and phrase edits (desktopOverrides.ts) for the
+ *     sentences that are wrong in substance, not just in one word:
  *     reinstalling does not erase data on a computer, there is no share
- *     sheet, and there are no reminder notifications.
+ *     sheet, no app store, no camera, and no reminder notifications.
  *
  * Strings about the partner's phone, and the two idioms that only look like
  * a match ("phone number", "phone home"), are listed in KEEP_PHONE_WORDING
@@ -31,7 +31,7 @@
  * Pure: no react-native or expo imports, so Jest can run it.
  */
 
-import { DESKTOP_CUTS, DESKTOP_OVERRIDES } from "./desktopOverrides";
+import { DESKTOP_EDITS, DESKTOP_OVERRIDES } from "./desktopOverrides";
 import type { SupportedLanguage } from "./pickLanguage";
 
 type Tree = { readonly [key: string]: string | Tree };
@@ -176,7 +176,7 @@ export const toDesktopWording = <T extends Tree>(
   tree: T
 ): T => {
   const overrides: Readonly<Record<string, string>> = DESKTOP_OVERRIDES[language];
-  const cuts: Readonly<Record<string, readonly string[]>> = DESKTOP_CUTS[language];
+  const edits = DESKTOP_EDITS[language];
   const walk = (node: Tree, prefix: string): Tree => {
     const out: { [key: string]: string | Tree } = {};
     for (const [name, value] of Object.entries(node)) {
@@ -186,7 +186,10 @@ export const toDesktopWording = <T extends Tree>(
       else {
         // The keep-list is about the phone word only; a tap is a click on
         // this machine whichever device the sentence talks about.
-        const trimmed = (cuts[key] ?? []).reduce((text, cut) => text.replace(cut, ""), value);
+        const trimmed = (edits[key] ?? []).reduce(
+          (text, [phoneText, desktopText]) => text.replace(phoneText, desktopText),
+          value
+        );
         const worded = keepsPhoneWording(key) ? trimmed : applyDesktopWordRules(language, trimmed);
         out[name] = applyDesktopPointerRules(language, worded);
       }

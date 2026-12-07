@@ -17,6 +17,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -37,6 +38,13 @@ import {
   importAttachment,
 } from "../services/attachments/attachmentStore";
 import AttachmentViewerModal from "./AttachmentViewerModal";
+
+/**
+ * The desktop shell denies the camera (desktop/main/main.ts refuses every
+ * web permission), and on a computer "Take Photo" would only open the same
+ * file picker as "Choose Photo" - so desktop shows the one button.
+ */
+const CAN_TAKE_PHOTO = Platform.OS !== "web";
 
 interface AttachmentSectionProps {
   attachments: EntryAttachment[];
@@ -242,15 +250,17 @@ const AttachmentSection: React.FC<AttachmentSectionProps> = ({
 
       {!atCap && (
         <View style={styles.buttonRow}>
-          <TouchableOpacity
-            style={styles.photoButton}
-            onPress={() => void handlePick("camera")}
-            disabled={importing}
-          >
-            <Text style={styles.photoButtonText}>
-              {importing ? t("modals.people.attachments.adding") : t("modals.people.attachments.takePhoto")}
-            </Text>
-          </TouchableOpacity>
+          {CAN_TAKE_PHOTO && (
+            <TouchableOpacity
+              style={styles.photoButton}
+              onPress={() => void handlePick("camera")}
+              disabled={importing}
+            >
+              <Text style={styles.photoButtonText}>
+                {importing ? t("modals.people.attachments.adding") : t("modals.people.attachments.takePhoto")}
+              </Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={styles.photoButton}
             onPress={() => void handlePick("library")}

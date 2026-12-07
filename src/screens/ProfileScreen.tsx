@@ -88,10 +88,10 @@ import { cancelAllPaymentReminders } from "../notifications/paymentReminders";
 import { cancelAllCardKeepAliveReminders } from "../notifications/cardKeepAliveReminders";
 import type { TrackingReminderSettings } from "../utils/trackingReminderPlanner";
 import {
-  FEATURE_SPOTLIGHTS,
   selectNewBadgeIds,
   type ProfileSpotlightSection,
 } from "../data/featureSpotlights";
+import { SPOTLIGHTS } from "../data/spotlightsForPlatform";
 import {
   ackFeatureBadge,
   getAckedFeatureBadgeIds,
@@ -196,7 +196,7 @@ const ProfileScreen: React.FC = () => {
       setNewFeatureIds(
         new Set(
           selectNewBadgeIds(
-            FEATURE_SPOTLIGHTS,
+            SPOTLIGHTS,
             acked,
             Updates.runtimeVersion ?? undefined
           )
