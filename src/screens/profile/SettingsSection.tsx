@@ -665,7 +665,12 @@ const SettingsSection = forwardRef<SettingsSectionHandle, SettingsSectionProps>(
               now; the pill flips auto/manual. The title is the action itself
               ("Check for Updates") in the accent colour, like Partner Sync's
               "Sync Now" - a plain "Updates" title read like a settings page,
-              not a button. */}
+              not a button.
+              Not on desktop: the row drives expo-updates, which only exists
+              in the phone builds. The desktop app is updated by installing a
+              newer download and makes no update request of its own. */}
+          {IS_DESKTOP ? null : (
+          <>
           <TouchableOpacity
             style={[styles.groupedRow, isCheckingUpdates && { opacity: 0.7 }]}
             onPress={() => void checkForUpdates()}
@@ -717,6 +722,8 @@ const SettingsSection = forwardRef<SettingsSectionHandle, SettingsSectionProps>(
               { backgroundColor: colors.cardBorder },
             ]}
           />
+          </>
+          )}
 
           {/* The drop-down toggle: a visible row under Check for Updates
               (a tap on the small SETTINGS header went unnoticed). */}

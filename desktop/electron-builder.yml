@@ -1,0 +1,126 @@
+# BudgetArk - Desktop packaging
+#
+# Turns the compiled shell (build/) and the exported app (web-dist/) into
+# installable downloads: a Windows installer, and a .deb, a pacman package
+# and an AppImage for Linux. Run `npm run dist:linux` or `npm run dist:win`
+# on the matching operating system; output lands in dist/. The Windows
+# installer cannot be built on Linux without Wine - use the "Desktop build"
+# GitHub workflow. On Arch the .deb/pacman step needs `libxcrypt-compat`
+# (the bundled packaging tool links against libcrypt.so.1).
+#
+# Three values here are permanent once a build has been handed to anyone:
+#   - productName names the data folder (%APPDATA%\BudgetArk, ~/.config/BudgetArk)
+#     and, on Linux, the keyring entry that wraps the storage master key.
+#     Renaming it strands every existing install's encrypted data.
+#   - appId is how Windows recognises the installed app for upgrade and
+#     uninstall.
+#   - linux.executableName is the command and the .desktop file name.
+
+appId: com.budgetark.desktop
+productName: BudgetArk
+copyright: Copyright (c) 2025 RickeyNet
+
+directories:
+  output: dist
+  # Not the default "build": that folder is the compiled shell.
+  buildResources: resources
+
+# Exactly the app: no sources, tests, source maps or node_modules (the
+# shell has no runtime dependencies; esbuild bundles what it imports).
+files:
+  - build/main.js
+  - build/preload.js
+  - web-dist/**/*
+  - "!web-dist/**/*.map"
+  - package.json
+asar: true
+npmRebuild: false
+
+# The window icon on X11; Wayland and Windows take it from the install.
+extraResources:
+  - from: ../assets/icon.png
+    to: icon.png
+
+# No auto-update: the app makes no update request (CLAUDE.md rule 4), so no
+# update metadata is generated and nothing is uploaded from here.
+publish: null
+
+# Switch off the ways a packaged Electron app can be made to run other
+# code: as a plain Node interpreter, with injected NODE_OPTIONS, under the
+# Node inspector, or from an app folder dropped beside the real archive.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+
+win:
+  icon: ../assets/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+
+nsis:
+  # A normal installer: per-user, no admin prompt, lets the user pick the
+  # folder. Uninstalling leaves the data folder alone on purpose - removing
+  # the app must never silently delete someone's finances.
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  artifactName: BudgetArk-Setup-${version}.${ext}
+
+linux:
+  # Standard menu sizes, resized from ../assets/icon.png (regenerate with
+  # ImageMagick if the app icon changes).
+  icon: resources/icons
+  executableName: budgetark
+  category: Office;Finance
+  synopsis: Privacy-first budgeting and debt tracking
+  description: >-
+    BudgetArk keeps your budget, debts and accounts encrypted on this
+    computer. There is no BudgetArk server and no account to create.
+  maintainer: BudgetArk <budgetark.support@gmail.com>
+  target:
+    - target: deb
+      arch: [x64]
+    - target: pacman
+      arch: [x64]
+    - target: AppImage
+      arch: [x64]
+  # With desktopName in package.json: the running window reports itself as
+  # "budgetark", so docks and task switchers tie it to this launcher entry.
+  syncDesktopName: true
+  artifactName: BudgetArk-${version}-${arch}.${ext}
+
+appImage:
+  # electron-builder's default launcher entry is "AppRun --no-sandbox".
+  # BudgetArk refuses to run unsandboxed (main/main.ts), so the entry asks
+  # for the sandbox like every other install does.
+  executableArgs: []
+
+deb:
+  # The storage master key lives in the desktop's Secret Service; without
+  # one the app refuses to start (see main/keyStore.ts).
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+
+pacman:
+  depends:
+    - gtk3
+    - nss
+    - libsecret
+
+# The static AppImage runtime: starts without the old FUSE 2 library, which
+# current Ubuntu, Fedora and Arch no longer install by default.
+toolsets:
+  appimage: "1.0.3"

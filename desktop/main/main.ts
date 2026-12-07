@@ -64,8 +64,28 @@ import { UserFiles } from "./userFiles";
 const WEB_ROOT = path.join(__dirname, "..", "web-dist");
 const PRELOAD = path.join(__dirname, "preload.js");
 
+/** The app icon, copied beside the archive by electron-builder.yml. */
+const WINDOW_ICON = path.join(process.resourcesPath, "icon.png");
+
+/** Must match appId in electron-builder.yml: Windows ties the two together. */
+const WINDOWS_APP_ID = "com.budgetark.desktop";
+
 // Every renderer is sandboxed, including any created by mistake later.
 app.enableSandbox();
+
+if (app.isPackaged) {
+  // An installed app is not a debugging target. Chromium's remote-debugging
+  // switches would let any local program read and drive the open window,
+  // PIN lock or not; the Node inspector is already off (electron-builder.yml).
+  app.commandLine.removeSwitch("remote-debugging-port");
+  app.commandLine.removeSwitch("remote-debugging-pipe");
+} else if (!app.commandLine.hasSwitch("user-data-dir")) {
+  // A development run keeps its data apart from an installed copy on the
+  // same machine, so test entries never land in real finances.
+  app.setPath("userData", path.join(app.getPath("appData"), "BudgetArk-dev"));
+}
+
+if (process.platform === "win32") app.setAppUserModelId(WINDOWS_APP_ID);
 
 // Must run before `ready`: see linuxPasswordStoreSwitch.
 const passwordStore = linuxPasswordStoreSwitch(process.platform, process.env);
@@ -282,6 +302,8 @@ const createWindow = (): BrowserWindow => {
     show: false,
     backgroundColor: "#111411",
     autoHideMenuBar: true,
+    // X11 only: Wayland and Windows take the icon from the installed app.
+    ...(app.isPackaged && process.platform === "linux" ? { icon: WINDOW_ICON } : {}),
     webPreferences: {
       preload: PRELOAD,
       sandbox: true,
@@ -331,7 +353,38 @@ const refuseToStart = (error: unknown): void => {
   app.exit(1);
 };
 
+/**
+ * Chromium's process sandbox is part of how the UI is kept away from the
+ * data folder and the key store. An AppImage on a system that forbids
+ * unprivileged user namespaces can only start with `--no-sandbox`, and its
+ * launcher adds the switch by itself. Running anyway would be "just
+ * without the sandbox", so the app stops and says which download works.
+ */
+const refuseUnsandboxed = (): void => {
+  dialog.showErrorBox(
+    "BudgetArk won't run without its sandbox",
+    "This copy of BudgetArk was started with the sandbox switched off " +
+      "(--no-sandbox). The sandbox keeps the part of the app that draws " +
+      "the screen away from your files and your encryption key.\n\n" +
+      (process.platform === "linux"
+        ? "Some Linux systems cannot sandbox an AppImage. Install the " +
+          ".deb or pacman package of BudgetArk instead; it sets the " +
+          "sandbox up when it is installed."
+        : "Start BudgetArk from its normal shortcut.") +
+      "\n\nNothing has been opened."
+  );
+  app.exit(1);
+};
+
 const start = async (): Promise<void> => {
+  // process.argv, not app.commandLine: enableSandbox() removes the switch
+  // from the latter, but by then the helper processes have already been
+  // started without their namespace isolation (observed on Electron 45).
+  if (app.isPackaged && process.argv.includes("--no-sandbox")) {
+    refuseUnsandboxed();
+    return;
+  }
+
   // Deny every web permission (camera, mic, location, notifications...).
   // Features that need one get an explicit, reviewed exception later.
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) =>

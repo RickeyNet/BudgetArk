@@ -9,7 +9,7 @@ module.exports = defineConfig([
     // worker/ is a separate project (own package.json, vitest, tsconfig) and is
     // excluded from the app's typecheck too. Root CI never installs its
     // node_modules, so linting it from here fails on unresolved imports.
-    ignores: ['node_modules/**', 'coverage/**', 'dist/**', '.expo/**', 'screenshots/**', 'worker/**', 'desktop/build/**', 'desktop/web-dist/**', 'desktop/node_modules/**'],
+    ignores: ['node_modules/**', 'coverage/**', 'dist/**', '.expo/**', 'screenshots/**', 'worker/**', 'desktop/build/**', 'desktop/web-dist/**', 'desktop/dist/**', 'desktop/node_modules/**'],
   },
   {
     rules: {

@@ -9,6 +9,11 @@
           "type": "json",
           "path": "app.json",
           "jsonpath": "$.expo.version"
+        },
+        {
+          "type": "json",
+          "path": "desktop/package.json",
+          "jsonpath": "$.version"
         }
       ]
     }

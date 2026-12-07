@@ -1,19 +1,31 @@
 {
   "name": "budgetark-desktop",
+  "productName": "BudgetArk",
+  "desktopName": "budgetark.desktop",
   "version": "1.12.0",
   "private": true,
   "description": "Windows and Linux shell for BudgetArk",
+  "homepage": "https://budgetark.app",
+  "author": {
+    "name": "BudgetArk",
+    "email": "budgetark.support@gmail.com"
+  },
+  "license": "MIT",
   "main": "build/main.js",
   "scripts": {
     "build:web": "cd .. && expo export --platform web --output-dir desktop/web-dist",
     "build:shell": "node build.mjs",
     "build": "npm run build:web && npm run build:shell",
     "start": "electron .",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "pack": "npm run build && electron-builder --dir",
+    "dist:linux": "npm run build && electron-builder --linux",
+    "dist:win": "npm run build && electron-builder --win"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "typescript": "~6.0.3"
   }

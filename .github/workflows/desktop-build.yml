@@ -1,0 +1,86 @@
+name: Desktop build
+
+# Builds the Windows installer and the Linux packages of the desktop app.
+# Manual only: nothing here runs on push, and nothing is published - the
+# packages are attached to the run as artifacts to download and try.
+#
+# The Windows installer has to be built on Windows (on Linux the installer
+# step needs Wine), which is why this exists rather than a local script.
+# The builds are UNSIGNED: Windows SmartScreen warns on first run until a
+# code-signing certificate is added.
+
+on:
+  workflow_dispatch:
+
+# Least-privilege default; jobs read code only.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Package (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+            script: dist:linux
+          - name: Windows
+            os: windows-latest
+            script: dist:win
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      # Never look for a signing certificate in the environment by accident.
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Setup Node
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+
+      # The pacman package is assembled with bsdtar.
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+
+      # The app itself (exported for web by the desktop build).
+      - name: Install app dependencies
+        run: npm ci
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Typecheck desktop shell
+        working-directory: desktop
+        run: npm run typecheck
+
+      - name: Build and package
+        working-directory: desktop
+        run: npm run ${{ matrix.script }}
+
+      - name: Upload packages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: BudgetArk-desktop-${{ matrix.name }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.deb
+            desktop/dist/*.pacman
+            desktop/dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
