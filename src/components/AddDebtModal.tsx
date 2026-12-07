@@ -56,6 +56,7 @@ import {
 import { getLinks } from "../storage/externalAccountLinksStorage";
 import { debtBalanceFromProvider } from "../services/connections/debtBalances";
 import { ensureCardKeepAlivePermissions } from "../notifications/cardKeepAliveReminders";
+import { REMINDERS_SUPPORTED } from "../platform/reminderSupport";
 import { useTheme } from "../theme/ThemeProvider";
 import { useCurrency } from "../currency/CurrencyProvider";
 import type { ThemeColors } from "../theme/themes";
@@ -488,6 +489,9 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
       return;
     }
     setKeepAliveEnabled(true);
+    // Desktop has no reminder notifications to ask about; the in-app
+    // banner is the whole feature there.
+    if (!REMINDERS_SUPPORTED) return;
     void ensureCardKeepAlivePermissions().then((permitted) => {
       if (permitted) return;
       Alert.alert(

@@ -73,6 +73,7 @@ export const profileSettings: Localized<typeof en> = {
     offTitle: "Personvernmodus av",
     onMessage: "Skjermbilder og skjermopptak blokkeres nå.",
     offMessage: "Beskyttelsen mot skjermbilder og skjermopptak er slått av.",
+    unavailable: "Ikke tilgjengelig her: dette systemet kan ikke blokkere skjermbilder",
   },
   appLock: {
     label: "Applås",

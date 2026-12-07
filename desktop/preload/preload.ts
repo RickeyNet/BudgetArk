@@ -17,6 +17,7 @@ import {
   type DesktopBridge,
   type DesktopSyncReply,
 } from "../../src/platform/desktopBridge";
+import { canBlockCapture } from "../../src/platform/desktopWindowPolicy";
 
 /**
  * Synchronous call for the document channels. The main process always
@@ -57,6 +58,21 @@ const bridge: DesktopBridge = {
   net: {
     request: (spec) => ipcRenderer.invoke(DESKTOP_IPC.netRequest, spec),
     tellerExchange: (spec) => ipcRenderer.invoke(DESKTOP_IPC.netTellerExchange, spec),
+  },
+  window: {
+    showMessage: (request) =>
+      ipcRenderer.invoke(DESKTOP_IPC.windowShowMessage, request),
+    captureBlockingSupported: canBlockCapture(process.platform),
+    setCaptureBlocked: (blocked) =>
+      ipcRenderer.invoke(DESKTOP_IPC.windowSetCaptureBlocked, blocked),
+    onLockRequested: (listener) => {
+      // The page's function is never handed the IPC event object.
+      const handler = (): void => listener();
+      ipcRenderer.on(DESKTOP_IPC.windowLockRequested, handler);
+      return () => {
+        ipcRenderer.removeListener(DESKTOP_IPC.windowLockRequested, handler);
+      };
+    },
   },
 };
 

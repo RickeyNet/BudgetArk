@@ -73,6 +73,7 @@ export const profileSettings: Localized<typeof en> = {
     offTitle: "Privatsphäre-Modus aus",
     onMessage: "Screenshots und Bildschirmaufnahmen sind jetzt blockiert.",
     offMessage: "Der Schutz vor Screenshots und Bildschirmaufnahmen ist deaktiviert.",
+    unavailable: "Hier nicht verfügbar: Dieses System kann Screenshots nicht blockieren",
   },
   appLock: {
     label: "App-Sperre",

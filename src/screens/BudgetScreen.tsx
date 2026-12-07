@@ -48,6 +48,7 @@ import { KeyboardAwareModalOverlay } from "../components/KeyboardAwareModalOverl
 import DueDateReminderBanner from "../components/DueDateReminderBanner";
 import DebtDueReminderBanner from "../components/DebtDueReminderBanner";
 import TrackingReminderOfferCard from "../components/TrackingReminderOfferCard";
+import { REMINDERS_SUPPORTED } from "../platform/reminderSupport";
 import {
   getDebtDueDismissals,
   type DebtDueDismissals,
@@ -1716,7 +1717,9 @@ const BudgetScreen: React.FC = () => {
 
       {/* One-time "want reminders?" offer for phones that never answered it
           (self-retiring; see the component header). */}
-      <TrackingReminderOfferCard style={styles.reminderBanner} />
+      {REMINDERS_SUPPORTED ? (
+        <TrackingReminderOfferCard style={styles.reminderBanner} />
+      ) : null}
 
       <DebtDueReminderBanner
         debts={debts}

@@ -126,6 +126,41 @@ export interface DesktopNetBridge {
   tellerExchange(spec: DesktopTellerExchange): Promise<DesktopTellerReply>;
 }
 
+export interface DesktopMessageRequest {
+  title: string;
+  message: string;
+  /** Button labels in display order, at least one. */
+  buttons: readonly string[];
+  /** Index of the button Escape / closing the box selects, or -1 for none. */
+  cancelIndex: number;
+}
+
+/**
+ * The window itself: native message boxes, screenshot blocking, and the
+ * operating system telling the app to lock.
+ */
+export interface DesktopWindowBridge {
+  /**
+   * Shows a native message box attached to the app window. Resolves the
+   * index of the button pressed; closing the box resolves `cancelIndex`.
+   * Rejects when the request is malformed.
+   */
+  showMessage(request: DesktopMessageRequest): Promise<number>;
+  /**
+   * True where the OS can keep this window out of screenshots and screen
+   * recordings (Windows). False on Linux, where no such control exists -
+   * the UI must say so instead of offering a switch that does nothing.
+   */
+  readonly captureBlockingSupported: boolean;
+  /** Turns screenshot blocking on or off. Resolves whether it is now on. */
+  setCaptureBlocked(blocked: boolean): Promise<boolean>;
+  /**
+   * Calls `listener` when the computer locks or goes to sleep. Returns the
+   * function that stops listening. Carries no data in either direction.
+   */
+  onLockRequested(listener: () => void): () => void;
+}
+
 export interface DesktopBridge {
   /** Bumped when a method is removed or changes meaning. */
   readonly bridgeVersion: 1;
@@ -135,6 +170,7 @@ export interface DesktopBridge {
   readonly documents: DesktopDocumentsBridge;
   readonly files: DesktopFilesBridge;
   readonly net: DesktopNetBridge;
+  readonly window: DesktopWindowBridge;
 }
 
 /** Reply envelope for the synchronous document channels. */
@@ -159,6 +195,10 @@ export const DESKTOP_IPC = {
   fileOpen: "budgetark:file:open",
   netRequest: "budgetark:net:request",
   netTellerExchange: "budgetark:net:tellerExchange",
+  windowShowMessage: "budgetark:window:showMessage",
+  windowSetCaptureBlocked: "budgetark:window:setCaptureBlocked",
+  /** Main to page, no payload: the computer locked or is going to sleep. */
+  windowLockRequested: "budgetark:window:lockRequested",
 } as const;
 
 /** The bridge, or null in a plain browser tab. */

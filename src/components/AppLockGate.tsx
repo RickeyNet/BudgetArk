@@ -18,6 +18,10 @@
  *   tab; accepted deliberately.
  * - The record is re-read on every foreground, so a PIN set, changed, or
  *   turned off in Profile is honored without an app restart.
+ * - Desktop only: a window can stay open and visible for hours, so the PIN
+ *   also comes back when the computer locks or sleeps, or when BudgetArk
+ *   has gone unused for a few minutes (platform/desktopLock.ts). On phones
+ *   that subscription does nothing.
  *
  * Wrong guesses feed the persisted escalating lockout in appLockStorage -
  * force-quitting the app does not reset the clock. The verify/lockout
@@ -48,6 +52,7 @@ import type { DensityTokens } from "../theme/density";
 import { formatLockoutRemaining } from "../utils/appLock";
 import { getAppLockRecord } from "../storage/appLockStorage";
 import { triggerHaptic } from "../utils/haptics";
+import { subscribeToDesktopLock } from "../platform/desktopLock";
 import { usePinVerifier } from "../hooks/usePinVerifier";
 import PinPad from "./PinPad";
 
@@ -124,6 +129,26 @@ const AppLockGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     });
     return () => subscription.remove();
   }, [adoptRecord, setError]);
+
+  /** Desktop: lock straight away on the triggers in platform/desktopLock. */
+  useEffect(
+    () =>
+      subscribeToDesktopLock(() => {
+        if (!loadedRef.current) return;
+        void getAppLockRecord().then((loaded) => {
+          adoptRecord(loaded);
+          if (!loaded) {
+            // No PIN set (or it was just turned off): nothing to lock.
+            setStatus("unlocked");
+            return;
+          }
+          setPin("");
+          setError(null);
+          setStatus("locked");
+        });
+      }),
+    [adoptRecord, setError]
+  );
 
   const handleChange = useCallback(
     (next: string) => {

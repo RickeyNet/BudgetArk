@@ -85,6 +85,7 @@ export const profileSettings = {
     offTitle: "Privacy Mode Off",
     onMessage: "Screenshots and screen recording are now blocked.",
     offMessage: "Screenshot and screen recording protection is disabled.",
+    unavailable: "Not available here: this system can't block screenshots",
   },
   appLock: {
     label: "App Lock",

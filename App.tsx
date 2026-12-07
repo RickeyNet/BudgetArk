@@ -31,6 +31,7 @@ import * as Updates from "expo-updates";
 import AppNavigator from "./src/navigation/AppNavigator";
 import OnboardingScreen, { type OnboardingCompleteOptions } from "./src/screens/OnboardingScreen";
 import AppLockGate from "./src/components/AppLockGate";
+import DesktopColumn from "./src/components/DesktopColumn";
 import DebtDueReminderHost from "./src/components/DebtDueReminderHost";
 import TrackingReminderHost from "./src/components/TrackingReminderHost";
 import CardKeepAliveReminderHost from "./src/components/CardKeepAliveReminderHost";
@@ -85,6 +86,7 @@ import {
 import { requestArkSetupPrompt } from "./src/storage/arkSetupStorage";
 import { isUpdateSafe } from "./src/utils/versionGuard";
 import { getPrivacyMode } from "./src/storage/privacyStorage";
+import { getDesktopCaptureGuard } from "./src/platform/desktopCapture";
 import {
   RELEASE_NOTES_GITHUB_URL,
   RELEASE_NOTES_WEBSITE_URL,
@@ -404,7 +406,10 @@ const AppContent: React.FC = () => {
 
   /** Apply screen-capture prevention based on privacy mode preference */
   useEffect(() => {
-    const privacyModule = FlagSecureModule || ScreenGuardModule;
+    // Desktop: the window is excluded from capture where the OS allows it
+    // (null on phones, and on Linux, which cannot block screenshots).
+    const privacyModule =
+      FlagSecureModule || ScreenGuardModule || getDesktopCaptureGuard();
     if (!privacyModule) return;
 
     const applyPrivacyMode = async () => {
@@ -658,7 +663,11 @@ const AppContent: React.FC = () => {
 
   /** Show onboarding if not complete */
   if (!isOnboardingComplete) {
-    return <OnboardingScreen onComplete={handleOnboardingComplete} />;
+    return (
+      <DesktopColumn>
+        <OnboardingScreen onComplete={handleOnboardingComplete} />
+      </DesktopColumn>
+    );
   }
 
   const isSynthwave = themeId === "synthwave" && backgroundEffectsEnabled;

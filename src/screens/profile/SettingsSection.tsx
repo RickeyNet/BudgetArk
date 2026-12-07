@@ -30,6 +30,7 @@ import {
   TouchableOpacity,
   Modal,
   ActivityIndicator,
+  Platform,
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -49,6 +50,11 @@ import { convertAllStoredData } from "../../utils/currencyMigration";
 import { getCurrentRates, type RatesSnapshot } from "../../utils/exchangeRates";
 import { useUpdateCheck } from "../../components/UpdateCheckContext";
 import { getPrivacyMode, setPrivacyMode } from "../../storage/privacyStorage";
+import {
+  desktopCanBlockCapture,
+  getDesktopCaptureGuard,
+} from "../../platform/desktopCapture";
+import { REMINDERS_SUPPORTED } from "../../platform/reminderSupport";
 import { getAppLockRecord } from "../../storage/appLockStorage";
 import AppLockSetupModal from "../../components/AppLockSetupModal";
 import type { PairingState } from "../../sync/types";
@@ -86,6 +92,9 @@ import { useTheme } from "../../theme/ThemeProvider";
 import { useDensity } from "../../theme/DensityProvider";
 import { useProfileStyles } from "./profileStyles";
 import { formatDateTime } from "./formatDateTime";
+
+/** The Windows/Linux app is the web build inside the desktop shell. */
+const IS_DESKTOP = Platform.OS === "web";
 
 /** Settings-row subtext summarizing the current tracking-reminder setup. */
 const reminderRowSubtext = (
@@ -240,6 +249,18 @@ const SettingsSection = forwardRef<SettingsSectionHandle, SettingsSectionProps>(
 
   /** Privacy mode - blocks screenshots/screen recording when enabled */
   const [privacyMode, setPrivacyModeState] = useState(false);
+  /**
+   * What the collapsed row says is underneath. The desktop app has no
+   * haptics and no reminders, so it lists the rows it really shows (from
+   * their own labels) instead of the fixed phone sentence.
+   */
+  const collapsedDescription = IS_DESKTOP
+    ? (["currency", "language", "privacy", "appLock", "holdings"] as const)
+        .map((row) => t(`profile.settings.${row}.label`))
+        .join(", ")
+    : t("profile.settings.collapse.description");
+  /** Desktop without OS capture blocking (Linux): the switch cannot work. */
+  const privacyUnavailable = IS_DESKTOP && !desktopCanBlockCapture();
 
   /** App Lock (PIN on open) - row state + the set/change/disable modal. */
   const [appLockEnabled, setAppLockEnabled] = useState(false);
@@ -608,6 +629,11 @@ const SettingsSection = forwardRef<SettingsSectionHandle, SettingsSectionProps>(
     const next = !privacyMode;
     await setPrivacyMode(next);
     setPrivacyModeState(next);
+    // Desktop: a window is rarely backgrounded, so the App-root effect that
+    // applies this on foreground may not run for hours. Apply it now.
+    const desktopGuard = getDesktopCaptureGuard();
+    if (next) desktopGuard?.enable();
+    else desktopGuard?.disable();
     showInfo({
       title: next
         ? t("profile.settings.privacy.onTitle")
@@ -715,7 +741,7 @@ const SettingsSection = forwardRef<SettingsSectionHandle, SettingsSectionProps>(
                 <Text
                   style={[styles.settingsRowSubtext, { color: colors.textDim }]}
                 >
-                  {t("profile.settings.collapse.description")}
+                  {collapsedDescription}
                 </Text>
               )}
             </View>
@@ -795,9 +821,14 @@ const SettingsSection = forwardRef<SettingsSectionHandle, SettingsSectionProps>(
                 ]}
               />
 
+              {/* On a desktop that cannot block screenshots (Linux) the
+                  row says so and does nothing - never "On" while nothing
+                  is being blocked, whatever the stored setting is. */}
               <TouchableOpacity
                 style={styles.groupedRow}
                 onPress={togglePrivacyMode}
+                disabled={privacyUnavailable}
+                accessibilityState={{ disabled: privacyUnavailable }}
               >
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.settingsRowText, { color: colors.text }]}>
@@ -806,13 +837,17 @@ const SettingsSection = forwardRef<SettingsSectionHandle, SettingsSectionProps>(
                   <Text
                     style={[styles.settingsRowSubtext, { color: colors.textDim }]}
                   >
-                    {privacyMode
-                      ? t("profile.settings.privacy.enabled")
-                      : t("profile.settings.privacy.disabled")}
+                    {privacyUnavailable
+                      ? t("profile.settings.privacy.unavailable")
+                      : privacyMode
+                        ? t("profile.settings.privacy.enabled")
+                        : t("profile.settings.privacy.disabled")}
                   </Text>
                 </View>
                 <Text style={[styles.settingsRowArrow, { color: colors.textDim }]}>
-                  {privacyMode ? t("common.on") : t("common.off")}
+                  {privacyMode && !privacyUnavailable
+                    ? t("common.on")
+                    : t("common.off")}
                 </Text>
               </TouchableOpacity>
 
@@ -869,6 +904,9 @@ const SettingsSection = forwardRef<SettingsSectionHandle, SettingsSectionProps>(
                 </Text>
               </TouchableOpacity>
 
+              {/* A computer has nothing to vibrate. */}
+              {IS_DESKTOP ? null : (
+              <>
               <View
                 style={[
                   styles.groupedDivider,
@@ -893,7 +931,12 @@ const SettingsSection = forwardRef<SettingsSectionHandle, SettingsSectionProps>(
                   {hapticsEnabled ? t("common.on") : t("common.off")}
                 </Text>
               </TouchableOpacity>
+              </>
+              )}
 
+              {/* Reminders are not offered on desktop (reminderSupport.ts). */}
+              {REMINDERS_SUPPORTED ? (
+              <>
               <View
                 style={[
                   styles.groupedDivider,
@@ -925,6 +968,8 @@ const SettingsSection = forwardRef<SettingsSectionHandle, SettingsSectionProps>(
                   {reminderSettings?.enabled ? t("common.on") : t("common.off")}
                 </Text>
               </TouchableOpacity>
+              </>
+              ) : null}
             </>
           ) : null}
         </View>

@@ -73,6 +73,7 @@ export const profileSettings: LocalizedPlural<typeof en> = {
     offTitle: "Режим приватності вимкнено",
     onMessage: "Знімки та запис екрана тепер заблоковано.",
     offMessage: "Захист від знімків і запису екрана вимкнено.",
+    unavailable: "Недоступно: ця система не може блокувати знімки екрана",
   },
   appLock: {
     label: "Блокування застосунку",

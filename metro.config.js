@@ -46,6 +46,7 @@ const WEB_SHIMS = {
   "expo-file-system": shim("fileSystem.ts"),
   "expo-sharing": shim("sharing.ts"),
   "expo-document-picker": shim("documentPicker.ts"),
+  "expo-notifications": shim("notifications.ts"),
 };
 
 // react-native-web lags React Native on a few APIs the app uses. The app's
@@ -55,17 +56,38 @@ const WEB_SHIMS = {
 // before Metro resolves them, so both spellings are matched.
 const REACT_NATIVE_NAMES = new Set(["react-native", "react-native-web/dist/index"]);
 const REACT_NATIVE_WEB_SUPERSET = shim("reactNative.ts");
+// The stand-ins themselves are excluded: they import the real
+// react-native-web modules they wrap.
+const WEB_SHIM_DIR = path.join(__dirname, "src", "platform", "web") + path.sep;
 const isAppSource = (file) =>
   !file.includes(`${path.sep}node_modules${path.sep}`) &&
-  file !== REACT_NATIVE_WEB_SUPERSET;
+  !file.startsWith(WEB_SHIM_DIR);
+
+// The Expo Babel preset rewrites most `react-native` imports to one file
+// each (`react-native-web/dist/exports/Modal`), so those never reach the
+// superset. The four below are replaced for the app's own files: an Alert
+// that actually shows, a Modal and window size that fit a wide desktop
+// window, and a back-button stub that stays quiet. Each replacement has a
+// default export, as the file it stands in for does.
+const RNW_EXPORT = /^react-native-web\/dist\/exports\/([A-Za-z]+)(?:\/index(?:\.js)?)?$/;
+const REPLACED_RNW_EXPORTS = {
+  Alert: shim("alert.ts"),
+  BackHandler: shim("backHandler.ts"),
+  Modal: shim("wideModal.tsx"),
+  useWindowDimensions: shim("windowDimensions.ts"),
+};
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (platform === "web") {
     if (WEB_SHIMS[moduleName]) {
       return { type: "sourceFile", filePath: WEB_SHIMS[moduleName] };
     }
-    if (REACT_NATIVE_NAMES.has(moduleName) && isAppSource(context.originModulePath)) {
-      return { type: "sourceFile", filePath: REACT_NATIVE_WEB_SUPERSET };
+    if (isAppSource(context.originModulePath)) {
+      if (REACT_NATIVE_NAMES.has(moduleName)) {
+        return { type: "sourceFile", filePath: REACT_NATIVE_WEB_SUPERSET };
+      }
+      const replaced = REPLACED_RNW_EXPORTS[RNW_EXPORT.exec(moduleName)?.[1]];
+      if (replaced) return { type: "sourceFile", filePath: replaced };
     }
   }
   return context.resolveRequest(context, moduleName, platform);

@@ -10,9 +10,12 @@
  * Controlled component: the parent owns the pin string and decides when to
  * verify (auto-submit at a known length) or shows a ✓ key (onSubmit) when
  * the user picks their own length.
+ *
+ * On the desktop app the number keys, Backspace and Enter drive the pad
+ * too (platform/pinKeyboard.ts) - still key by key, never a text field.
  */
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -21,6 +24,7 @@ import type { ThemeColors } from "../theme/themes";
 import type { DensityTokens } from "../theme/density";
 import { PIN_MAX_LENGTH, PIN_MIN_LENGTH } from "../utils/appLock";
 import { triggerHaptic } from "../utils/haptics";
+import { subscribeToPinKeys } from "../platform/pinKeyboard";
 
 type PinPadProps = {
   value: string;
@@ -75,6 +79,22 @@ const PinPad: React.FC<PinPadProps> = ({
     triggerHaptic("selection");
     onSubmit();
   };
+
+  // Desktop keyboard entry, under the same limits as the buttons above.
+  useEffect(
+    () =>
+      subscribeToPinKeys((key) => {
+        if (disabled) return;
+        if (key.kind === "digit") {
+          if (value.length < maxLength) onChange(value + key.digit);
+        } else if (key.kind === "backspace") {
+          if (value.length > 0) onChange(value.slice(0, -1));
+        } else if (canSubmit && onSubmit) {
+          onSubmit();
+        }
+      }),
+    [canSubmit, disabled, maxLength, onChange, onSubmit, value]
+  );
 
   return (
     <View style={styles.container}>

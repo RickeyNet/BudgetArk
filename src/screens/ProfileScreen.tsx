@@ -80,6 +80,7 @@ import { describeError } from "../utils/errorMessage";
 import { triggerHaptic } from "../utils/haptics";
 import { getTrackingReminderSettings } from "../storage/trackingReminderSettingsStorage";
 import { cancelAllTrackingReminders } from "../notifications/trackingReminders";
+import { REMINDERS_SUPPORTED } from "../platform/reminderSupport";
 import { cancelAllPaymentReminders } from "../notifications/paymentReminders";
 import { cancelAllCardKeepAliveReminders } from "../notifications/cardKeepAliveReminders";
 import type { TrackingReminderSettings } from "../utils/trackingReminderPlanner";
@@ -370,7 +371,8 @@ const ProfileScreen: React.FC = () => {
           setShowTipJar(true);
           break;
         case "trackingReminders":
-          setShowTrackingReminders(true);
+          // Not offered on desktop (platform/reminderSupport.ts).
+          if (REMINDERS_SUPPORTED) setShowTrackingReminders(true);
           break;
         case "theme":
           setShowThemeModal(true);

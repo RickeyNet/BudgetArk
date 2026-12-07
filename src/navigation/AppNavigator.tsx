@@ -23,10 +23,23 @@
  * Performance:
  * - lazy: true (default) - screens only mount when first visited
  * - Tab bar uses dynamic theme colors that update when theme changes
+ *
+ * Desktop app only (theme/wideLayout.ts): in a wide window the tabs become
+ * a rail down the left edge and each screen is a centred column instead of
+ * a phone layout stretched across the window. Phones and tablets never
+ * take that branch. The route keys and the navigator are the same either
+ * way, so resizing the window changes the layout without remounting a
+ * screen.
  */
 
 import React from "react";
-import { Text, StyleSheet } from "react-native";
+import {
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -34,6 +47,8 @@ import { TAB_BAR_BASE_HEIGHT } from "./tabBarLayout";
 import { RootTabParamList } from "../types";
 import { useTheme } from "../theme/ThemeProvider";
 import type { ThemeColors } from "../theme/themes";
+import { DrawingArea } from "../theme/drawingArea";
+import { SIDE_RAIL_WIDTH, resolveWideLayout } from "../theme/wideLayout";
 import ForestBackground from "../components/ForestBackground";
 import SpaceBackground from "../components/SpaceBackground";
 import DeepSeaBackground from "../components/DeepSeaBackground";
@@ -47,6 +62,9 @@ import ProfileScreen from "../screens/ProfileScreen";
 
 /** Create the typed tab navigator */
 const Tab = createBottomTabNavigator<RootTabParamList>();
+
+/** The Windows/Linux app is the web build inside the desktop shell. */
+const IS_DESKTOP = Platform.OS === "web";
 
 /**
  * Tab icon configuration.
@@ -69,6 +87,27 @@ const AppNavigator: React.FC = () => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const styles = React.useMemo(() => makeStyles(colors, insets.bottom), [colors, insets.bottom]);
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const layout = resolveWideLayout(IS_DESKTOP, windowWidth);
+
+  /**
+   * Desktop: every screen sits in a column of `contentWidth`, and is told
+   * that is its width (DrawingArea) so charts size to the column rather
+   * than the window. Always supplied on desktop, wide or not, so crossing
+   * the breakpoint changes styles only and never remounts a screen.
+   */
+  const desktopScreenLayout = ({ children }: { children: React.ReactElement }) => (
+    <DrawingArea width={layout.contentWidth} height={windowHeight}>
+      <View
+        style={[
+          styles.desktopScene,
+          layout.wide && { maxWidth: layout.contentWidth },
+        ]}
+      >
+        {children}
+      </View>
+    </DrawingArea>
+  );
   const ambientBackground =
     showAmbientBackground && themeId === "deep_space" ? (
       <SpaceBackground />
@@ -83,12 +122,22 @@ const AppNavigator: React.FC = () => {
       {ambientBackground}
       <Tab.Navigator
       initialRouteName="Bridge"
+      screenLayout={IS_DESKTOP ? desktopScreenLayout : undefined}
       screenOptions={({ route }) => ({
+        /** Desktop wide window: tabs down the left edge, icon over label */
+        tabBarPosition: layout.wide ? "left" : "bottom",
+        tabBarVariant: layout.wide ? "material" : "uikit",
+        tabBarLabelPosition: layout.wide ? "below-icon" : undefined,
+
         /** Hide the default header - each screen has its own */
         headerShown: false,
 
         /** Let the active ambient background show through on supported themes */
-        sceneStyle: showAmbientBackground ? styles.transparentScene : undefined,
+        sceneStyle: showAmbientBackground
+          ? styles.transparentScene
+          : IS_DESKTOP
+            ? styles.desktopSceneBackdrop
+            : undefined,
 
         /** Tab bar icon - emoji based */
         tabBarIcon: ({ focused }) => (
@@ -105,7 +154,7 @@ const AppNavigator: React.FC = () => {
         ),
 
         /** Tab bar styling - dark theme with subtle border */
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: layout.wide ? styles.sideRail : styles.tabBar,
 
         /** Active indicator color (used on some platforms) */
         tabBarActiveTintColor: colors.accent,
@@ -136,6 +185,24 @@ const makeStyles = (colors: ThemeColors, bottomInset: number) =>
       paddingBottom: Math.max(8, bottomInset),
       position: "absolute",
       elevation: 0,
+    },
+    sideRail: {
+      backgroundColor: colors.card,
+      borderRightColor: colors.cardBorder,
+      borderRightWidth: 1,
+      width: SIDE_RAIL_WIDTH,
+      paddingTop: 20,
+      elevation: 0,
+    },
+    // Either side of the centred column would otherwise show the
+    // navigation library's default light grey.
+    desktopSceneBackdrop: {
+      backgroundColor: colors.bg,
+    },
+    desktopScene: {
+      flex: 1,
+      width: "100%",
+      alignSelf: "center",
     },
     icon: {
       fontSize: 22,

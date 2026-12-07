@@ -73,6 +73,7 @@ export const profileSettings: Localized<typeof en> = {
     offTitle: "Sekretessläge av",
     onMessage: "Skärmbilder och skärminspelning blockeras nu.",
     offMessage: "Skyddet mot skärmbilder och skärminspelning är avstängt.",
+    unavailable: "Inte tillgängligt här: det här systemet kan inte blockera skärmbilder",
   },
   appLock: {
     label: "Applås",

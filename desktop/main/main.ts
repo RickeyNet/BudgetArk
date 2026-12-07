@@ -25,6 +25,7 @@ import {
   dialog,
   ipcMain,
   net,
+  powerMonitor,
   protocol,
   safeStorage,
   session,
@@ -36,6 +37,10 @@ import {
   DESKTOP_IPC,
   type DesktopSyncReply,
 } from "../../src/platform/desktopBridge";
+import {
+  canBlockCapture,
+  parseMessageRequest,
+} from "../../src/platform/desktopWindowPolicy";
 import { DocumentStore } from "./documentStore";
 import { Egress } from "./egress";
 import { FileStore } from "./fileStore";
@@ -203,6 +208,69 @@ const registerBridge = (
   // anything else; the page has no other way to reach the network.
   handle(DESKTOP_IPC.netRequest, (spec) => egress.request(spec));
   handle(DESKTOP_IPC.netTellerExchange, (spec) => egress.tellerExchange(spec));
+
+  const windowFor = (event: IpcMainInvokeEvent): BrowserWindow => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win) throw new Error("No window");
+    return win;
+  };
+
+  // The desktop form of the phone's system alert (confirmations, errors).
+  // The text is shown and forgotten: never logged, never stored.
+  ipcMain.handle(DESKTOP_IPC.windowShowMessage, async (event, request) => {
+    assertTrustedSender(event);
+    const parsed = parseMessageRequest(request);
+    if (!parsed) throw new Error("Invalid message request");
+    // Windows reads "&" in a label as a keyboard-shortcut marker.
+    const buttons = parsed.buttons.map((label) =>
+      process.platform === "win32" ? label.replace(/&/g, "&&") : label
+    );
+    const { response } = await dialog.showMessageBox(windowFor(event), {
+      type: "none",
+      title: "BudgetArk",
+      message: parsed.title || parsed.message,
+      detail: parsed.title ? parsed.message : undefined,
+      buttons,
+      noLink: true,
+      // With no cancel button, closing the box must not count as pressing
+      // one: an index past the end is reported, which the page reads as
+      // "dismissed".
+      cancelId: parsed.cancelIndex >= 0 ? parsed.cancelIndex : buttons.length,
+      // Enter picks the cancel button when there is one, so a destructive
+      // confirmation is never one stray keypress away.
+      defaultId: parsed.cancelIndex >= 0 ? parsed.cancelIndex : 0,
+    });
+    return response;
+  });
+
+  // Privacy mode. Where the OS cannot enforce it the answer is `false`,
+  // never a pretend success.
+  ipcMain.handle(DESKTOP_IPC.windowSetCaptureBlocked, (event, blocked) => {
+    assertTrustedSender(event);
+    if (typeof blocked !== "boolean") throw new Error("Invalid request");
+    if (!canBlockCapture(process.platform)) return false;
+    windowFor(event).setContentProtection(blocked);
+    return blocked;
+  });
+};
+
+/**
+ * Tells the page to show its PIN screen when the computer locks or goes to
+ * sleep, so an unlocked BudgetArk is not what greets whoever wakes it. The
+ * page decides what to do (nothing, when no PIN is set); the signal carries
+ * no data. `lock-screen` exists on Windows only - on Linux the page's own
+ * inactivity timer and the sleep signal cover it.
+ */
+const forwardLockSignals = (): void => {
+  const requestLock = (): void => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) {
+        win.webContents.send(DESKTOP_IPC.windowLockRequested);
+      }
+    }
+  };
+  powerMonitor.on("lock-screen", requestLock);
+  powerMonitor.on("suspend", requestLock);
 };
 
 const createWindow = (): BrowserWindow => {
@@ -287,6 +355,7 @@ const start = async (): Promise<void> => {
     new Egress((url, init) => net.fetch(url, init))
   );
   protocol.handle(APP_SCHEME, serveApp);
+  forwardLockSignals();
   createWindow();
 };
 
