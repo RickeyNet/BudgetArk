@@ -132,6 +132,16 @@ const fixtures = {
       deletedAt: "2026-02-15T00:00:00.000Z",
     },
   ],
+  customCategories: [
+    {
+      id: "cc1",
+      name: "Pottery",
+      icon: "🏺",
+      defaultBucket: "wants",
+      createdAt: "2026-02-01T00:00:00.000Z",
+      updatedAt: "2026-02-03T00:00:00.000Z",
+    },
+  ],
   holdings: [
     {
       id: "h1",
@@ -140,6 +150,17 @@ const fixtures = {
       costBasis: 1500,
       createdAt: "2026-05-01T00:00:00.000Z",
       updatedAt: "2026-05-02T00:00:00.000Z",
+    },
+    // Sold position: the tombstone must be exported, or restoring an older
+    // backup's copy (or a partner's) would bring the deleted holding back.
+    {
+      id: "h2",
+      symbol: "MSFT",
+      shares: 4,
+      costBasis: 1200,
+      createdAt: "2026-04-01T00:00:00.000Z",
+      updatedAt: "2026-05-10T00:00:00.000Z",
+      deletedAt: "2026-05-10T00:00:00.000Z",
     },
   ],
   user: {
@@ -191,7 +212,7 @@ jest.mock("../../storage/netWorthSnapshotStorage", () => ({
   getNetWorthSnapshots: jest.fn(async () => []),
 }));
 jest.mock("../../storage/customCategoriesStorage", () => ({
-  getCustomCategories: jest.fn(async () => []),
+  getCustomCategories: jest.fn(async () => fixturesRef.customCategories),
 }));
 jest.mock("../../storage/businessStorage", () => ({
   getBusinessesIncludingDeleted: jest.fn(async () => fixturesRef.businesses),
@@ -332,7 +353,7 @@ describe("buildExportMessage - plain JSON", () => {
     expect(payload.debts).toHaveLength(1);
     expect(payload.payments).toHaveLength(1);
     expect(payload.budgetEntries).toHaveLength(3);
-    expect(payload.holdings).toHaveLength(1);
+    expect(payload.holdings).toHaveLength(2);
     expect(payload.businesses).toHaveLength(2);
     expect(payload.holdings[0]).toMatchObject({ symbol: "AAPL", shares: 10 });
     expect(typeof payload.exportedAt).toBe("string");
@@ -351,7 +372,7 @@ describe("buildExportMessage - plain JSON", () => {
     expect(result.debts).toBe(1);
     expect(result.payments).toBe(1);
     expect(result.budgetEntries).toBe(3);
-    expect(result.holdings).toBe(1);
+    expect(result.holdings).toBe(2);
     expect(result.businesses).toBe(2);
     expect(result.payoffStrategy).toBe(true);
   });
@@ -376,6 +397,39 @@ describe("buildExportMessage - plain JSON", () => {
       storageMock.__store.get("@budgetark_budget_entries") ?? "[]",
     );
     expect(storedEntries.find((e: any) => e.id === "e3").businessId).toBe("b1");
+  });
+
+  it("carries holdings (incl. tombstones) through the round-trip", async () => {
+    const message = await buildExportMessage();
+    const payload = JSON.parse(message);
+    expect(payload.holdings.find((h: any) => h.id === "h2").deletedAt).toBe(
+      "2026-05-10T00:00:00.000Z"
+    );
+
+    await importFromString(message, "replace");
+    const stored = JSON.parse(
+      storageMock.__store.get("@budgetark_holdings") ?? "[]",
+    );
+    expect(stored).toHaveLength(2);
+    expect(stored.find((h: any) => h.id === "h1").deletedAt).toBeUndefined();
+    expect(stored.find((h: any) => h.id === "h2").deletedAt).toBeTruthy();
+  });
+
+  it("carries custom category definitions (icon, bucket) through the round-trip", async () => {
+    const message = await buildExportMessage();
+    const payload = JSON.parse(message);
+    expect(payload.customCategories).toEqual(fixtures.customCategories);
+
+    await importFromString(message, "replace");
+    const stored = JSON.parse(
+      storageMock.__store.get("@budgetark_custom_categories") ?? "{}",
+    );
+    const cc1 = stored.categories.find((c: any) => c.id === "cc1");
+    expect(cc1).toMatchObject({
+      name: "Pottery",
+      icon: "🏺",
+      defaultBucket: "wants",
+    });
   });
 
   it("carries people (incl. tombstones) and entry personId through the round-trip", async () => {
