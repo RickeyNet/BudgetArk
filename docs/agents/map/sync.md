@@ -44,4 +44,4 @@ Manages encrypted TCP connections between paired devices. Messages are framed wi
 
 ### **types.ts** — Sync Type Definitions
 Types used by the P2P LAN sync system.
-<sub>~250 lines · exports: `PairingState`, `SyncMessageType`, `SyncMessage`, `PairOfferPayload`, `PairAcceptPayload`, `DiffEntry`, `BudgetLimitDiff`, `SyncDiff`, `SyncMetadata`, `SyncStatus`, `SyncResult`, `PairingRole` · used by 12: components/PairingModal.tsx, screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx, screens/profile/SettingsSection.tsx, … · tests: diffEngine.collections.test.ts, diffEngine.test.ts, syncActivity.test.ts, syncPreferences.test.ts</sub>
+<sub>~250 lines · exports: `PairingState`, `SyncMessageType`, `SyncMessage`, `PairOfferPayload`, `PairAcceptPayload`, `DiffEntry`, `BudgetLimitDiff`, `SyncDiff`, `SyncMetadata`, `SyncStatus`, `SyncResult`, `PairingRole` · used by 12: components/PairingModal.tsx, screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx, screens/profile/SettingsSection.tsx, … · tests: diffEngine.collections.test.ts, diffEngine.test.ts, syncActivity.test.ts, syncDiffContract.test.ts, syncPreferences.test.ts</sub>
