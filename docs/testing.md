@@ -135,6 +135,7 @@ Tests live next to the code under `__tests__/` folders: `src/utils/`,
 | `bankCsvImport.test.ts` | `bankCsvImport.ts` | Bank statement CSVs: header-row / preamble / headerless detection, column-mapping guesses for common bank layouts, sign-convention guess, split debit/credit, fail-closed dates and amounts, deterministic row ids + ordinals, inbox-capacity selection, planner integration (dedupe, duplicate flags) |
 | `importPresets.test.ts` | `importPresets.ts` | YNAB / Mint / Monarch presets: signature detection (own schema never matches), per-app row rewrites, transfer + zero drops, keyword category mapping and custom fallback |
 | `savingsInterest.test.ts` | `savingsInterest.ts` | Bridge APY lines: fail-closed input parse, yearly interest, high-yield gap and its display floor; `REFERENCE_HYSA_APY` is a bundled constant to refresh annually |
+| `egressAllowlist.test.ts` (`src/__tests__`) | the whole source tree, `package.json`, `app.json` | Egress allowlist (rule 4): every file that reaches the network and how, every URL host, no telemetry SDK, OTA from EAS only, NetInfo's Google reachability ping off |
 | `sanitize.test.ts` | `sanitize.ts` | Control-character stripping on text input |
 | `paymentUrl.test.ts` | `paymentUrl.ts` | Payment-URL normalization and scheme rejection |
 | `quickAddLink.test.ts` | `quickAddLink.ts` | Widget deep-link builder + fail-closed parser (category names only) |

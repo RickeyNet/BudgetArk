@@ -10,6 +10,7 @@
 import { Platform, PermissionsAndroid } from "react-native";
 import CryptoJS from "crypto-js";
 import NetInfo from "@react-native-community/netinfo";
+import { configureNetInfo } from "./netInfoConfig";
 import { getOrCreateUser } from "../storage/userStorage";
 import { getDesktopBridge } from "../platform/desktopBridge";
 import { savePairingState } from "./pairingStorage";
@@ -19,7 +20,7 @@ import * as Transport from "./transportService";
 import type { PairingState, PairOfferPayload, PairAcceptPayload } from "./types";
 
 // Ensure SSID fetching is enabled before any NetInfo.fetch() call
-NetInfo.configure({ shouldFetchWiFiSSID: true });
+configureNetInfo();
 
 /** Get this device's LAN IP address */
 const getLocalIp = async (): Promise<string | null> => {

@@ -9,6 +9,7 @@
 
 import { AppState, AppStateStatus, Platform, PermissionsAndroid } from "react-native";
 import NetInfo, { NetInfoState } from "@react-native-community/netinfo";
+import { configureNetInfo } from "./netInfoConfig";
 import { getPairingState } from "./pairingStorage";
 import { syncNow } from "./syncOrchestrator";
 import type { SyncResult } from "./types";
@@ -17,7 +18,7 @@ const COOLDOWN_MS = 30_000;
 
 // Configure NetInfo at module load - must happen before any NetInfo.fetch()
 // or addEventListener call anywhere in the app, so SSID is available on iOS.
-NetInfo.configure({ shouldFetchWiFiSSID: true });
+configureNetInfo();
 
 let lastSyncAttempt = 0;
 let unsubscribeNetInfo: (() => void) | null = null;

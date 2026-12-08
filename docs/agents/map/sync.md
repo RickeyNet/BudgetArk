@@ -18,6 +18,10 @@ Computes outgoing diffs and applies incoming diffs for P2P sync. Uses last-write
 Wraps react-native-zeroconf for mDNS publish/browse. Publishes a "_budgetark._tcp" service so paired partners can find each other on the same LAN.
 <sub>~150 lines · exports: `DiscoveredPeer`, `publish`, `discoverPartner`, `stop` · used by 3: components/PairingModal.tsx, pairingService.ts, syncOrchestrator.ts · tests: discoveryService.test.ts, pairingService.test.ts, syncOrchestrator.test.ts</sub>
 
+### **netInfoConfig.ts** — NetInfo Configuration
+The one NetInfo.configure call. NetInfo.configure replaces the whole configuration with its defaults plus what it is given, so every caller has to pass the same options - hence one function instead of a call per module.
+<sub>~30 lines · exports: `NETINFO_CONFIG`, `configureNetInfo` · used by 2: autoSyncManager.ts, pairingService.ts · tests: egressAllowlist.test.ts</sub>
+
 ### **pairingService.ts** — Pairing Service
 Handles the one-time pairing flow between two devices. Uses a 6-digit code for mutual authentication and establishes a shared secret for all future sync communication.
 <sub>~450 lines · exports: `generatePairingCode`, `normalizePairingCode`, `computeFingerprint`, `PendingPairing`, `startPairingAsInitiator`, `joinPairing` · used by 1: components/PairingModal.tsx · tests: pairingService.test.ts</sub>
