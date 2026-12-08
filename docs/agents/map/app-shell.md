@@ -6,8 +6,8 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ## `./`
 
-### **App.tsx**
-—
+### **App.tsx** — App Root
+The app's root component. Owns the provider stack (order is load-bearing: Language above everything visual, Theme depending on SurfaceStyle and BackgroundEffects above it), the onboarding gate, the app-lock gate, the navigation container with its root-mounted …
 <sub>~1000 lines · exports: `App (default)` · used by 1: index.js</sub>
 
 ### **index.js**

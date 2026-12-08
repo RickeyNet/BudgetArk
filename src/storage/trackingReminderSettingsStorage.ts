@@ -1,3 +1,13 @@
+/**
+ * BudgetArk - Tracking Reminder Settings Storage
+ * File: src/storage/trackingReminderSettingsStorage.ts
+ *
+ * Settings for the opt-in local reminders (expense-tracking check-ins and
+ * payment heads-ups): cadence, hour and lead days, each sanitized against its
+ * allowed values on read, plus a flag recording that the one-time reminder
+ * offer was answered so it is never shown again.
+ */
+
 import * as EncryptedStorage from "./encryptedStorage";
 import {
   DEFAULT_TRACKING_REMINDER_SETTINGS,

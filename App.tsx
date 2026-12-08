@@ -1,4 +1,14 @@
-// File: App.tsx
+/**
+ * BudgetArk - App Root
+ * File: App.tsx
+ *
+ * The app's root component. Owns the provider stack (order is load-bearing:
+ * Language above everything visual, Theme depending on SurfaceStyle and
+ * BackgroundEffects above it), the onboarding gate, the app-lock gate, the
+ * navigation container with its root-mounted Hosts (reminders, quick-add deep
+ * link), the OTA update check and its "Update ready" dialog, and the launch
+ * tasks deferred past first paint (auto-backup, receipt-photo sweep).
+ */
 
 import "react-native-get-random-values";
 import { GestureHandlerRootView } from "react-native-gesture-handler";

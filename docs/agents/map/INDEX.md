@@ -7,7 +7,7 @@
 | --- | --- | ---: | ---: | ---: |
 | [screens](screens.md) | Screens (tabs + pushed screens) | 24 | 20,720 | 0 |
 | [components](components.md) | Components (modals, cards, shared UI) | 118 | 48,600 | 0 |
-| [storage](storage.md) | Storage (encrypted persistence, one module per domain) | 55 | 7,220 | 34 |
+| [storage](storage.md) | Storage (encrypted persistence, one module per domain) | 55 | 7,230 | 34 |
 | [sync](sync.md) | P2P LAN partner sync | 10 | 3,350 | 10 |
 | [services](services.md) | Services (bank connections, backups, attachments, quotes) | 31 | 7,180 | 25 |
 | [utils](utils.md) | Utils (pure logic - the tested core) | 114 | 28,760 | 114 |

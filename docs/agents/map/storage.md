@@ -214,9 +214,9 @@ The win counter and "last shown" stamp behind the occasional Tip Jar mention aft
 Shared utilities for soft-delete (tombstone) records used by every collection that participates in P2P sync (debts, payments, budget entries, savings goals, asset accounts).
 <sub>~100 lines · exports: `TOMBSTONE_TTL_MS`, `Tombstoneable`, `isLive`, `filterLive`, `tombstone`, `untombstone`, `mergePreservingTombstones`, `purgeExpiredTombstones` · used by 9: assetAccountStorage.ts, budgetStorage.ts, businessStorage.ts, collectionRepair.ts, … · tests: collectionRepair.test.ts, tombstones.test.ts</sub>
 
-### **trackingReminderSettingsStorage.ts**
-—
-<sub>~90 lines · exports: `getTrackingReminderSettings`, `setTrackingReminderSettings`, `hasStoredTrackingReminderSettings`, `getTrackingReminderOfferDismissed`, `markTrackingReminderOfferDismissed` · used by 6: components/TrackingReminderOfferCard.tsx, components/TrackingRemindersModal.tsx, notifications/paymentReminders.ts, notifications/trackingReminders.ts, …</sub>
+### **trackingReminderSettingsStorage.ts** — Tracking Reminder Settings Storage
+Settings for the opt-in local reminders (expense-tracking check-ins and payment heads-ups): cadence, hour and lead days, each sanitized against its allowed values on read, plus a flag recording that the one-time reminder offer was answered so it is never …
+<sub>~100 lines · exports: `getTrackingReminderSettings`, `setTrackingReminderSettings`, `hasStoredTrackingReminderSettings`, `getTrackingReminderOfferDismissed`, `markTrackingReminderOfferDismissed` · used by 6: components/TrackingReminderOfferCard.tsx, components/TrackingRemindersModal.tsx, notifications/paymentReminders.ts, notifications/trackingReminders.ts, …</sub>
 
 ### **updatePreferencesStorage.ts** — Update Preferences Storage
 OTA update preferences: automatic vs manual update mode and when the app last checked. Reset with user data (see RESET_KEYS in debtStorage.ts).

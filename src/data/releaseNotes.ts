@@ -1,3 +1,14 @@
+/**
+ * BudgetArk - Release Notes (in-app)
+ * File: src/data/releaseNotes.ts
+ *
+ * The release notes the app reads: update dialog, what's-new prompt and the
+ * Release Notes screen. Newest first; CURRENT_APP_VERSION single-sources
+ * from RELEASE_NOTES[0].version. Must be updated together with
+ * RELEASE_NOTES.md and app.json `version` on every user-visible change (see
+ * CLAUDE.md "Release flow").
+ */
+
 export type ReleaseNote = {
   version: string;
   title: string;
