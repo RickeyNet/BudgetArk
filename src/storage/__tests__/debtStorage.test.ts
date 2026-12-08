@@ -9,6 +9,7 @@
  */
 import type { Debt, Payment } from "../../types";
 import {
+  clearAllData,
   recordPayment,
   deletePayment,
   repairDuplicateMinimumDuePayments,
@@ -168,5 +169,60 @@ describe("repairDuplicateMinimumDuePayments", () => {
     );
     expect(await repairDuplicateMinimumDuePayments()).toBe(0);
     expect(storedPayments().every((p) => !p.deletedAt)).toBe(true);
+  });
+});
+
+describe("clearAllData - bank connections", () => {
+  // Per-device and never backed up, so the backup-keys guard in
+  // importData.test.ts can't see these. A reset phone must not keep the
+  // previous user's bank credentials or keep fetching their transactions.
+  const CONNECTION_KEYS = [
+    "@budgetark_connection_secrets",
+    "@budgetark_bank_connections",
+    "@budgetark_external_account_links",
+    "@budgetark_pending_transactions",
+    "@budgetark_connection_ingest_ledger",
+    "@budgetark_skipped_transactions",
+    "@budgetark_connections_settings",
+  ];
+
+  it("wipes credentials and every connection satellite", async () => {
+    for (const key of CONNECTION_KEYS) mockStore.set(key, "{}");
+    await clearAllData();
+    expect(CONNECTION_KEYS.filter((k) => mockStore.has(k))).toEqual([]);
+  });
+});
+
+describe("clearAllData - per-device data", () => {
+  // Not synced and not backed up, so only this list pins them. "Not
+  // synced" must not mean "survives Reset All Data".
+  const PER_DEVICE_KEYS = [
+    "@budgetark_merchant_rules",
+    "@budgetark_net_worth_goal",
+    "@budgetark_paycheck_cycle",
+    "@budgetark_quarterly_tax_paid",
+    "@budgetark_subscription_ignored_merchants",
+    "@budgetark_hidden_builtin_categories",
+    "@budgetark_purchase_plan_settings",
+    "@budgetark_sync_activity",
+    "@budgetark_holdings_settings",
+    "@budgetark_quote_cache",
+  ];
+
+  it("wipes the previous user's per-device data", async () => {
+    for (const key of PER_DEVICE_KEYS) mockStore.set(key, "{}");
+    await clearAllData();
+    expect(PER_DEVICE_KEYS.filter((k) => mockStore.has(k))).toEqual([]);
+  });
+
+  it("keeps cosmetic preferences and device identity", async () => {
+    const KEPT = [
+      "@budgetark_privacy_mode",
+      "@budgetark_haptics_enabled",
+      "@budgetark_device_id",
+    ];
+    for (const key of KEPT) mockStore.set(key, "{}");
+    await clearAllData();
+    expect(KEPT.filter((k) => mockStore.has(k))).toEqual(KEPT);
   });
 });

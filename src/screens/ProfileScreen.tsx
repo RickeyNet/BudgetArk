@@ -49,6 +49,7 @@ import { getOrCreateUser, deleteAccount } from "../storage/userStorage";
 import { clearAllData } from "../storage/debtStorage";
 import { clearAllAttachments } from "../services/attachments/attachmentStore";
 import { clearAllAutoBackups } from "../services/autoBackup/autoBackupStore";
+import { notifyDataChanged } from "../storage/dataChangeNotifier";
 import {
   getBackupReminderState,
   type BackupReminderState,
@@ -573,6 +574,10 @@ const ProfileScreen: React.FC = () => {
     // Same for auto-backup files: a reset means "erase my data", and a
     // fresh account must not be able to restore the previous user's world.
     await clearAllAutoBackups();
+    // App-wide providers (connections, people, categories) sit above the
+    // onboarding gate and survive the restart below - tell them storage was
+    // wiped so they don't keep showing the previous user's data from memory.
+    notifyDataChanged("reset");
     // The reminder settings key was just wiped (disabled by default), so any
     // pending check-in notifications are orphaned - cancel them now. Same
     // for keep-alive nudges: the debts they were planned from are gone.

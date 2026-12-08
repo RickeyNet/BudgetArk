@@ -240,7 +240,7 @@ Pure helpers for the Live Stock Holdings feature: the daily-refresh gate, market
 
 ### **importData.ts** — Data Import Utility
 Two import paths: 1. importData() - opens a document picker to select a JSON file 2. importFromString() - accepts a raw JSON string (e.g. pasted text)
-<sub>~2000 lines · exports: `ImportResult`, `isEncryptedExport`, `PasswordRequiredError`, `isPasswordRequiredError`, `ImportDecryptError`, `isImportDecryptError`, `ImportOptions`, `importFromString`, `openDocumentPicker`, `pickImportFile`, `importData` · used by 5: components/AddConnectionModal.tsx, components/AutoBackupModal.tsx, screens/profile/DataSection.tsx, services/cardStatementFile.ts, … · tests: demoDataGenerator.test.ts, demoDataStartupSmoke.test.ts, exportData.test.ts, importData.merge.test.ts, importData.test.ts</sub>
+<sub>~2000 lines · exports: `BACKUP_STORAGE_KEYS`, `ImportResult`, `isEncryptedExport`, `PasswordRequiredError`, `isPasswordRequiredError`, `ImportDecryptError`, `isImportDecryptError`, `ImportOptions`, `importFromString`, `openDocumentPicker`, `pickImportFile`, `importData` · used by 5: components/AddConnectionModal.tsx, components/AutoBackupModal.tsx, screens/profile/DataSection.tsx, services/cardStatementFile.ts, … · tests: demoDataGenerator.test.ts, demoDataStartupSmoke.test.ts, exportData.test.ts, importData.merge.test.ts, importData.test.ts</sub>
 
 ### **importPresets.ts** — Import Presets (YNAB / Mint / Monarch)
 Pure column mappings for the transaction CSVs the common budgeting apps export, so switching to BudgetArk is a one-tap import instead of a hand-edited sheet.

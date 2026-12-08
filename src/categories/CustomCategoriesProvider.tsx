@@ -32,6 +32,7 @@ import {
   setBuiltInCategoryHidden,
 } from "../storage/hiddenCategoriesStorage";
 import { visibleBuiltInCategories } from "../utils/categoryVisibility";
+import { subscribeDataChanged } from "../storage/dataChangeNotifier";
 
 interface CustomCategoriesContextValue {
   customCategories: CustomCategory[];
@@ -91,6 +92,11 @@ export const CustomCategoriesProvider: React.FC<{
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // This provider sits above the onboarding gate, so it outlives a Reset
+  // All Data and an import; re-read storage when either rewrites it behind
+  // our back (same pattern as ConnectionsProvider).
+  useEffect(() => subscribeDataChanged(() => void refresh()), [refresh]);
 
   const add = useCallback(
     async (

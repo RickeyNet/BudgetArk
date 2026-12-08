@@ -615,8 +615,9 @@ export const restorePayment = async (
 // metadata are wiped separately by `confirmReset` (deleteAccount +
 // clearPairingState) - they live in different modules. Visual preferences
 // (theme, density, haptics, privacy mode) intentionally survive a reset
-// since they're cosmetic, not user data.
-const RESET_KEYS = [
+// since they're cosmetic, not user data - KEPT_ON_RESET below lists every
+// key that survives, with its reason.
+export const RESET_KEYS = [
   STORAGE_KEYS.DEBTS,
   STORAGE_KEYS.PAYMENTS,
   STORAGE_KEYS.PAYOFF_STRATEGY,
@@ -625,6 +626,9 @@ const RESET_KEYS = [
   "@budgetark_savings_goals",
   "@budgetark_net_worth_snapshots",
   "@budgetark_asset_accounts",
+  // Stock/ETF positions (synced, tombstones included - a fresh account must
+  // not inherit the previous user's portfolio or hand it to a new partner).
+  "@budgetark_holdings",
   // Per-account daily values behind the Bridge rise/drop tracker - derived
   // from the accounts wiped above, so it resets with them.
   "@budgetark_account_value_history",
@@ -669,10 +673,17 @@ const RESET_KEYS = [
   // a reset there's no history left to claim as "already backfilled" - and
   // a backup restored later must get a full re-send, not incremental diffs.
   "@budgetark_sync_backfill_done_v1",
+  // Its twin for the dismissed-transactions field: same reasoning - a
+  // backup restored after the reset must re-send its dismissals in full.
+  "@budgetark_sync_backfill_dismissals_v1",
   // Expense-tracking check-in notification settings. The nudge schedule is
   // anchored to the user's entry history, so it resets with the data (the
   // reset flow also cancels any already-scheduled notifications).
   "@budgetark_tracking_reminder_settings",
+  // "Offer answered" marker for the one-time check-in offer: reset with the
+  // settings it guards, so the fresh account is offered it again (as the
+  // coachmarks above re-show the tour).
+  "@budgetark_tracking_reminder_offer",
   // App-lock PIN record. A fresh account must not inherit the previous
   // user's PIN - after a reset there is no data left to protect, and the
   // reset drops back into first-launch onboarding.
@@ -688,7 +699,81 @@ const RESET_KEYS = [
   // Remembered bank-statement CSV column layouts (per device, see
   // statementImportMappingsStorage) - a fresh account starts with none.
   "@budgetark_statement_import_mappings",
+  // Bank connections (BYO SimpleFIN/Teller) and everything hanging off them.
+  // Per-device and never exported, so no backup or partner can restore
+  // them - but a reset must still wipe them: a reset (or handed-down) phone
+  // must not keep the previous user's bank credentials, keep fetching their
+  // transactions into the fresh account, or show their account names.
+  // The ingest ledger is kept on a single deleteConnection (so a reconnect
+  // doesn't re-offer decided transactions); on reset there are no entries
+  // left for it to protect, so it goes too. The disclosure consent resets
+  // with them: a fresh account sees the off-device notice again.
+  "@budgetark_connection_secrets",
+  "@budgetark_bank_connections",
+  "@budgetark_external_account_links",
+  "@budgetark_pending_transactions",
+  "@budgetark_connection_ingest_ledger",
+  "@budgetark_skipped_transactions",
+  "@budgetark_connections_settings",
+  // Per-device data that is deliberately not synced or backed up - but
+  // "not synced" is not "survives reset". Each is the previous user's
+  // financial picture or choices (category rules, goals, paydays, tax
+  // marks, watched symbols), and the reset dialog promises "everything in
+  // BudgetArk on this device". Only cosmetic preferences (theme, density,
+  // haptics, privacy mode) and device identity outlive a reset.
+  "@budgetark_merchant_rules",
+  "@budgetark_net_worth_goal",
+  "@budgetark_paycheck_cycle",
+  "@budgetark_quarterly_tax_paid",
+  "@budgetark_subscription_ignored_merchants",
+  "@budgetark_hidden_builtin_categories",
+  "@budgetark_purchase_plan_settings",
+  "@budgetark_sync_activity",
+  // Live Holdings opt-in + its off-device disclosure consent, and the price
+  // cache (whose symbols reveal what the previous user held).
+  "@budgetark_holdings_settings",
+  "@budgetark_quote_cache",
+  // Which partner-sync groups to send. Pairing itself is cleared by
+  // clearPairingState; the previous user's sharing choices go with it.
+  "@budgetark_sync_preferences",
 ] as const;
+
+/**
+ * Storage keys deliberately NOT in RESET_KEYS, each with its reason.
+ * `resetCoverage.test.ts` scans the source for every `@budgetark_*` key and
+ * fails if one is in none of RESET_KEYS, this map or
+ * CLEARED_ELSEWHERE_ON_RESET - so a new key forces a decision instead of
+ * silently surviving Reset All Data (the holdings and bank-connection bugs).
+ * Only cosmetic preferences, device identity and the app's own bookkeeping
+ * belong here; anything the user entered or chose about their money resets.
+ */
+export const KEPT_ON_RESET: Readonly<Record<string, string>> = {
+  "@budgetark_theme_id": "cosmetic preference",
+  "@budgetark_density_id": "cosmetic preference",
+  "@budgetark_surface_style_id": "cosmetic preference",
+  "@budgetark_text_size_id": "cosmetic preference",
+  "@budgetark_background_effects_enabled": "cosmetic preference",
+  "@budgetark_haptics_enabled": "cosmetic preference",
+  "@budgetark_language_id": "cosmetic preference (app language)",
+  "@budgetark_privacy_mode": "device protection; turning it off by reset would expose the next screen",
+  "@budgetark_device_id": "device identity",
+  "@budgetark_master_key_device_only": "device identity: the encryption master key",
+  "@budgetark_exchange_rates_settings": "device setting for public rate fetching, no user data",
+  "@budgetark_fx_rates": "cache of public exchange rates",
+  "@budgetark_fx_converter_rates": "cache of public exchange rates (converter)",
+  "@budgetark_acked_feature_badges": "app bookkeeping: NEW badges seen on this device",
+  "@budgetark_seen_feature_spotlights": "app bookkeeping: feature spotlights seen on this device",
+  "@budgetark_attachment_sweep_last_run": "app bookkeeping: maintenance timestamp",
+  "@budgetark_tip_nudge": "app bookkeeping: Tip Jar mention cadence, no financial data",
+};
+
+/** Keys the reset flow clears outside clearAllData, and the function that does it. */
+export const CLEARED_ELSEWHERE_ON_RESET: Readonly<Record<string, string>> = {
+  "@budgetark_user": "deleteAccount (storage/userStorage.ts)",
+  "@budgetark_pairing": "clearPairingState (sync/pairingStorage.ts)",
+  "@budgetark_sync_meta": "clearPairingState (sync/pairingStorage.ts)",
+  "@budgetark_sync_peer_groups": "clearPairingState (sync/pairingStorage.ts)",
+};
 
 export class ResetIncompleteError extends Error {
   constructor(public readonly failedKeys: readonly string[]) {

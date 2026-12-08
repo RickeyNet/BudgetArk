@@ -11,7 +11,9 @@
  *   - ./uuid -> deterministic ids
  */
 
+import { clearAllData } from "../../storage/debtStorage";
 import {
+  BACKUP_STORAGE_KEYS,
   importFromString,
   isEncryptedExport,
   isImportDecryptError,
@@ -957,5 +959,20 @@ describe("importFromString - safety copy hook (beforeWrite)", () => {
   it("leaves safetyCopy unset when no hook is passed", async () => {
     const result = await importFromString(JSON.stringify({ debts: [validDebt()] }), "replace");
     expect(result.safetyCopy).toBeUndefined();
+  });
+});
+
+describe("Reset All Data vs. backup keys", () => {
+  it("clears every key a backup restores (the user record goes via deleteAccount)", async () => {
+    const store = (require("../../storage/encryptedStorage") as { __store: Map<string, string> }).__store;
+    store.clear();
+    for (const key of Object.values(BACKUP_STORAGE_KEYS)) store.set(key, "{}");
+
+    await clearAllData();
+
+    // A key left here survives Reset All Data: the fresh account inherits
+    // the previous user's data and can sync it to a new partner. Add it to
+    // RESET_KEYS in storage/debtStorage.ts.
+    expect([...store.keys()]).toEqual([BACKUP_STORAGE_KEYS.USER]);
   });
 });

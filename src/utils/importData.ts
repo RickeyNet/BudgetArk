@@ -107,6 +107,13 @@ const KEYS = {
   CARD_BENEFITS: "@budgetark_card_benefits",
 } as const;
 
+/**
+ * Every key a backup restores. Exported for the reset regression test:
+ * anything a backup can write back is user data, so Reset All Data
+ * (`debtStorage.clearAllData`) must clear it too.
+ */
+export const BACKUP_STORAGE_KEYS: Readonly<Record<keyof typeof KEYS, string>> = KEYS;
+
 const getCurrentMonthKey = (): string => getMonthKey();
 
 /* ── Minimal shape checks ── */

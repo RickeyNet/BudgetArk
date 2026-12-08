@@ -84,7 +84,7 @@ CRUD for user-defined budget categories (v1: additive only - built-in categories
 
 ### **dataChangeNotifier.ts** — Data Change Notifier
 In-process pub/sub for "storage changed behind the screens' backs". The tab screens load on focus and otherwise trust their own state, which is fine for the user's own taps but not for the two writers that land on app foreground while a tab is already …
-<sub>~50 lines · exports: `DataChangeSource`, `subscribeDataChanged`, `notifyDataChanged`, `__resetDataChangeListenersForTests` · used by 8: connections/ConnectionsProvider.tsx, people/PeopleProvider.tsx, screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, … · tests: connectionsSyncService.test.ts, dataChangeNotifier.test.ts</sub>
+<sub>~50 lines · exports: `DataChangeSource`, `subscribeDataChanged`, `notifyDataChanged`, `__resetDataChangeListenersForTests` · used by 10: categories/CustomCategoriesProvider.tsx, connections/ConnectionsProvider.tsx, people/PeopleProvider.tsx, screens/BridgeScreen.tsx, … · tests: connectionsSyncService.test.ts, dataChangeNotifier.test.ts</sub>
 
 ### **debtDueReminderStorage.ts** — Debt Due Reminder Dismissals
 "Don't remind me this month" for the in-app debt due-date banner: a map keyed by debt id + month (value = when it was dismissed), so the banner comes back next month on its own. Device-local.
@@ -96,7 +96,7 @@ The Ark milestone plan on the Debt tab (emergency fund, payoff steps...). A fres
 
 ### **debtStorage.ts** — Debt Storage Utility
 Handles all persistent storage operations for debt data. Uses AsyncStorage (key-value store on-device) for offline-first operation.
-<sub>~800 lines · exports: `PayoffStrategyPreference`, `PayoffStrategyEnvelope`, `inferDebtClassFromName`, `getDebts`, `getDebtsIncludingDeleted`, `mergeDebtsFromSync`, `saveDebts`, `addDebt`, `deleteDebt`, `updateDebt`, `restoreDebt`, `savePayments`, `mergePaymentsFromSync`, `getPayments` +11 more · used by 25: App.tsx, components/AddConnectionModal.tsx, components/AnnualReportView.tsx, components/ConnectionsModal.tsx, … · tests: connectionsService.test.ts, connectionsSyncService.test.ts, debtStorage.crud.test.ts, debtStorage.test.ts, referentialCleanup.test.ts +3 more</sub>
+<sub>~900 lines · exports: `PayoffStrategyPreference`, `PayoffStrategyEnvelope`, `inferDebtClassFromName`, `getDebts`, `getDebtsIncludingDeleted`, `mergeDebtsFromSync`, `saveDebts`, `addDebt`, `deleteDebt`, `updateDebt`, `restoreDebt`, `savePayments`, `mergePaymentsFromSync`, `getPayments` +14 more · used by 25: App.tsx, components/AddConnectionModal.tsx, components/AnnualReportView.tsx, components/ConnectionsModal.tsx, … · tests: connectionsService.test.ts, connectionsSyncService.test.ts, debtStorage.crud.test.ts, debtStorage.test.ts, referentialCleanup.test.ts +5 more</sub>
 
 ### **deviceIdStorage.ts** — Device Id Storage
 A stable, random per-install id sent to the quote-proxy Worker as the `x-device` header so the Worker can enforce its 1-request-per-day throttle.
@@ -224,4 +224,4 @@ OTA update preferences: automatic vs manual update mode and when the app last ch
 
 ### **userStorage.ts** — User Storage Utility
 Manages anonymous user accounts. Users are identified by a UUID generated on first launch - no email, phone number, or any personal information is required.
-<sub>~200 lines · exports: `getOrCreateUser`, `getUser`, `updateDisplayName`, `completeOnboarding`, `resetOnboardingStatus`, `updateCurrencyPreference`, `deleteAccount` · used by 11: App.tsx, currency/CurrencyProvider.tsx, screens/OnboardingScreen.tsx, screens/ProfileScreen.tsx, … · tests: pairingService.test.ts, syncOrchestrator.test.ts, demoDataStartupSmoke.test.ts</sub>
+<sub>~200 lines · exports: `getOrCreateUser`, `getUser`, `updateDisplayName`, `completeOnboarding`, `resetOnboardingStatus`, `updateCurrencyPreference`, `deleteAccount` · used by 11: App.tsx, currency/CurrencyProvider.tsx, screens/OnboardingScreen.tsx, screens/ProfileScreen.tsx, … · tests: resetCoverage.test.ts, pairingService.test.ts, syncOrchestrator.test.ts, demoDataStartupSmoke.test.ts</sub>

@@ -9,7 +9,8 @@
  * (`applyIncomingDiff`) and a bank sync (balance refresh + auto-approved
  * Review Inbox items). Those publish here; mounted screens subscribe and
  * re-run their focus loader so the merged records show up immediately
- * instead of on the next tab switch.
+ * instead of on the next tab switch. A backup import and Reset All Data
+ * publish too, for the app-wide providers that outlive the onboarding gate.
  *
  * Deliberately tiny and dependency-free (no React Native imports) so the
  * sync and services layers can publish from inside Jest's Node
@@ -17,7 +18,7 @@
  * listener never block the others or the publisher.
  */
 
-export type DataChangeSource = "partner-sync" | "bank-sync" | "import";
+export type DataChangeSource = "partner-sync" | "bank-sync" | "import" | "reset";
 
 type Listener = (source: DataChangeSource) => void;
 

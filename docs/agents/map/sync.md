@@ -28,7 +28,7 @@ Handles the one-time pairing flow between two devices. Uses a 6-digit code for m
 
 ### **pairingStorage.ts** — Pairing Storage
 Persists pairing state and sync metadata to encrypted storage.
-<sub>~150 lines · exports: `getPairingState`, `savePairingState`, `clearPairingState`, `updateHomeSSID`, `setAutoSyncEnabled`, `getSyncMetadata`, `updateSyncMetadata`, `resetSyncWatermark`, `getSyncPreferences`, `saveSyncPreferences`, `getPeerSyncGroups`, `savePeerSyncGroups` · used by 8: screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx, autoSyncManager.ts, diffEngine.ts, … · tests: autoSyncManager.test.ts, pairingService.test.ts, pairingStorage.test.ts, syncOrchestrator.test.ts</sub>
+<sub>~150 lines · exports: `getPairingState`, `savePairingState`, `clearPairingState`, `updateHomeSSID`, `setAutoSyncEnabled`, `getSyncMetadata`, `updateSyncMetadata`, `resetSyncWatermark`, `getSyncPreferences`, `saveSyncPreferences`, `getPeerSyncGroups`, `savePeerSyncGroups` · used by 8: screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx, autoSyncManager.ts, diffEngine.ts, … · tests: resetCoverage.test.ts, autoSyncManager.test.ts, pairingService.test.ts, pairingStorage.test.ts, syncOrchestrator.test.ts</sub>
 
 ### **syncActivity.ts** — Sync Activity Summary
 Pure helpers behind the Profile's "Recent activity" list under Partner Sync: what an incoming diff contained, as COUNTS per collection (upserts and removals) - never amounts, names or balances, so the log is safe to show anywhere and safe to keep.
