@@ -140,7 +140,7 @@ Pure conversion math plus the built-in static rate table. The "Convert my amount
 
 ### **currencyMigration.ts** — Currency Migration
 One-time conversion of every stored monetary value from one currency to another, used by the "Convert my amounts" option when the user changes their currency in Profile.
-<sub>~200 lines · exports: `CurrencyMigrationResult`, `convertAllStoredData` · used by 1: screens/profile/SettingsSection.tsx · tests: currencyMigration.test.ts</sub>
+<sub>~250 lines · exports: `CurrencyMigrationResult`, `convertAllStoredData` · used by 1: screens/profile/SettingsSection.tsx · tests: currencyMigration.test.ts</sub>
 
 ### **currencyPreferences.ts** — Currency Preference Lookup
 Validates and resolves currency preference ids against the supported options list. The lookup map has no prototype, so ids like "toString" can never match.

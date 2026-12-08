@@ -206,6 +206,21 @@ describe("budget entries", () => {
     expect(firstArg(saveBudgetEntries)[0]).toMatchObject({ id: "e1", amount: 60 });
     expect(result.budgetEntries).toBe(1);
   });
+
+  it("converts retirementContribution only when present, and leaves the tax rate alone", async () => {
+    m(getBudgetEntriesIncludingDeleted).mockResolvedValue([
+      {
+        id: "e1", type: "income", category: "Salary", amount: 2000, date: "2026-06-01",
+        incomeType: "paycheck", retirementContribution: 150, taxSetAsideRate: 0.2,
+      },
+      { id: "e2", type: "income", category: "Salary", amount: 500, date: "2026-06-15" },
+    ]);
+    await convert();
+    const saved = firstArg(saveBudgetEntries);
+    expect(saved[0]).toMatchObject({ amount: 4000, retirementContribution: 300, taxSetAsideRate: 0.2 });
+    expect(saved[1].amount).toBe(1000);
+    expect("retirementContribution" in saved[1]).toBe(false);
+  });
 });
 
 describe("category limits by month", () => {

@@ -130,11 +130,20 @@ export const convertAllStoredData = async (
     result.payments = payments.length;
   }
 
-  /* Budget entries */
+  /* Budget entries - `retirementContribution` is money on paychecks
+   * (optional; only convert when present). `taxSetAsideRate` is a
+   * fraction, not money, so it stays. */
   const entries = await getBudgetEntriesIncludingDeleted();
   if (entries.length > 0) {
     await saveBudgetEntries(
-      entries.map((e) => ({ ...e, amount: conv(e.amount), updatedAt: now }))
+      entries.map((e) => ({
+        ...e,
+        amount: conv(e.amount),
+        ...(typeof e.retirementContribution === "number"
+          ? { retirementContribution: conv(e.retirementContribution) }
+          : {}),
+        updatedAt: now,
+      }))
     );
     result.budgetEntries = entries.length;
   }
