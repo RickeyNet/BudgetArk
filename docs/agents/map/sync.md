@@ -18,17 +18,13 @@ Computes outgoing diffs and applies incoming diffs for P2P sync. Uses last-write
 Wraps react-native-zeroconf for mDNS publish/browse. Publishes a "_budgetark._tcp" service so paired partners can find each other on the same LAN.
 <sub>~150 lines · exports: `DiscoveredPeer`, `publish`, `discoverPartner`, `stop` · used by 3: components/PairingModal.tsx, pairingService.ts, syncOrchestrator.ts · tests: discoveryService.test.ts, pairingService.test.ts, syncOrchestrator.test.ts</sub>
 
-### **netInfoConfig.ts** — NetInfo Configuration
-The one NetInfo.configure call. NetInfo.configure replaces the whole configuration with its defaults plus what it is given, so every caller has to pass the same options - hence one function instead of a call per module.
-<sub>~30 lines · exports: `NETINFO_CONFIG`, `configureNetInfo` · used by 2: autoSyncManager.ts, pairingService.ts · tests: egressAllowlist.test.ts</sub>
-
 ### **pairingService.ts** — Pairing Service
 Handles the one-time pairing flow between two devices. Uses a 6-digit code for mutual authentication and establishes a shared secret for all future sync communication.
 <sub>~450 lines · exports: `generatePairingCode`, `normalizePairingCode`, `computeFingerprint`, `PendingPairing`, `startPairingAsInitiator`, `joinPairing` · used by 1: components/PairingModal.tsx · tests: pairingService.test.ts</sub>
 
 ### **pairingStorage.ts** — Pairing Storage
 Persists pairing state and sync metadata to encrypted storage.
-<sub>~150 lines · exports: `getPairingState`, `savePairingState`, `clearPairingState`, `updateHomeSSID`, `setAutoSyncEnabled`, `getSyncMetadata`, `updateSyncMetadata`, `resetSyncWatermark`, `getSyncPreferences`, `saveSyncPreferences`, `getPeerSyncGroups`, `savePeerSyncGroups` · used by 8: screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx, autoSyncManager.ts, diffEngine.ts, … · tests: resetCoverage.test.ts, autoSyncManager.test.ts, pairingService.test.ts, pairingStorage.test.ts, syncOrchestrator.test.ts</sub>
+<sub>~150 lines · exports: `getPairingState`, `savePairingState`, `clearPairingState`, `updateHomeSSID`, `setAutoSyncEnabled`, `getSyncMetadata`, `updateSyncMetadata`, `resetSyncWatermark`, `getSyncPreferences`, `saveSyncPreferences`, `getPeerSyncGroups`, `savePeerSyncGroups` · used by 8: screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx, autoSyncManager.ts, diffEngine.ts, … · tests: autoSyncManager.test.ts, pairingService.test.ts, pairingStorage.test.ts, syncOrchestrator.test.ts</sub>
 
 ### **syncActivity.ts** — Sync Activity Summary
 Pure helpers behind the Profile's "Recent activity" list under Partner Sync: what an incoming diff contained, as COUNTS per collection (upserts and removals) - never amounts, names or balances, so the log is safe to show anywhere and safe to keep.
@@ -48,4 +44,4 @@ Manages encrypted TCP connections between paired devices. Messages are framed wi
 
 ### **types.ts** — Sync Type Definitions
 Types used by the P2P LAN sync system.
-<sub>~250 lines · exports: `PairingState`, `SyncMessageType`, `SyncMessage`, `PairOfferPayload`, `PairAcceptPayload`, `DiffEntry`, `BudgetLimitDiff`, `SyncDiff`, `SyncMetadata`, `SyncStatus`, `SyncResult`, `PairingRole` · used by 12: components/PairingModal.tsx, screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx, screens/profile/SettingsSection.tsx, … · tests: diffEngine.collections.test.ts, diffEngine.test.ts, syncActivity.test.ts, syncDiffContract.test.ts, syncPreferences.test.ts</sub>
+<sub>~250 lines · exports: `PairingState`, `SyncMessageType`, `SyncMessage`, `PairOfferPayload`, `PairAcceptPayload`, `DiffEntry`, `BudgetLimitDiff`, `SyncDiff`, `SyncMetadata`, `SyncStatus`, `SyncResult`, `PairingRole` · used by 12: components/PairingModal.tsx, screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx, screens/profile/SettingsSection.tsx, … · tests: diffEngine.collections.test.ts, diffEngine.test.ts, syncActivity.test.ts, syncPreferences.test.ts</sub>

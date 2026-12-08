@@ -106,10 +106,6 @@ A date a card's terms hang on (the day a 0% rate ends, a welcome bonus deadline)
 Shown on the Debts tab when a premium card's annual fee posts within the notice window. Automatic tracking must not mean a fee slips by unnoticed: this is the prompt to weigh the card up while there is still time to downgrade or close it.
 <sub>~100 lines · exports: `CardFeeBanner (default)` · used by 1: screens/DebtTrackerScreen.tsx</sub>
 
-### **CardFeeReminderHost.tsx** — app-root host for annual-fee decision notifications.
-Renders nothing. Keeps the OS schedule of "a card's annual fee is coming up" reminders current and routes a tap to the DebtTracker tab, where CardFeeBanner names the card (the notification itself is deliberately generic - security rule 11).
-<sub>~100 lines · exports: `CardFeeReminderHost (default)` · used by 1: App.tsx</sub>
-
 ### **CardInterestBlock.tsx** — Card Interest Block
 The interest section of one card on the Card insights dashboard: a plain verdict, this month / this year / all recorded, six months of small bars, and a way to type a month's interest from a statement for cards the bank sync does not cover.
 <sub>~350 lines · exports: `CardInterestBlock (default)` · used by 1: CardBenefitsModal.tsx</sub>

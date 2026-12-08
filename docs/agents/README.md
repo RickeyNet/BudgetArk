@@ -19,7 +19,7 @@ locations here.
 | `README.md` (this) | routing table: task → files | by hand |
 | [architecture.md](architecture.md) | layers, data flow, provider order, where state lives | by hand |
 | [recipes.md](recipes.md) | checklists for recurring changes (new synced collection, storage key, screen deep link, string, theme, notification, release) | by hand |
-| `.claude/skills/` | `handback`, `synced-collection`, `storage-migration`, `release-note`, `ui-string`, `notification-type`: workflows with checker scripts | by hand |
+| `.claude/skills/` | `handback`, `synced-collection`, `storage-migration`, `release-note`, `ui-string`, `notification-type`, `commit-staging`: workflows with checker scripts | by hand |
 | [map/INDEX.md](map/INDEX.md) | area list with file/line counts | **generated** |
 | `map/<area>.md` | every source file: summary, exports, ~size, importers ("used by"), tests | **generated** |
 | `map/decisions-<area>.md` | every "deliberately / intentionally / on purpose" comment in one area, by file, with the code line it guards (list: [map/INDEX.md](map/INDEX.md)) | **generated** |

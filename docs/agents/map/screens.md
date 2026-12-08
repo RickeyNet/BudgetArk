@@ -32,7 +32,7 @@ First-launch onboarding flow that guides users through: 1. Language (so every la
 
 ### **ProfileScreen.tsx** — Profile Screen
 Displays the anonymous user's profile and app settings. Features: - Shows the auto-generated anonymous user ID (truncated) - Editable display name - Theme selection in settings - Data management (export, reset) - App info and version
-<sub>~900 lines · exports: `ProfileScreen (default)` · used by 1: navigation/AppNavigator.tsx</sub>
+<sub>~850 lines · exports: `ProfileScreen (default)` · used by 1: navigation/AppNavigator.tsx</sub>
 
 ## `src/screens/profile/`
 

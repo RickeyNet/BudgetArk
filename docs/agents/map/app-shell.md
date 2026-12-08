@@ -6,8 +6,8 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ## `./`
 
-### **App.tsx** — App Root
-The app's root component. Owns the provider stack (order is load-bearing: Language above everything visual, Theme depending on SurfaceStyle and BackgroundEffects above it), the onboarding gate, the app-lock gate, the navigation container with its root-mounted …
+### **App.tsx**
+—
 <sub>~1000 lines · exports: `App (default)` · used by 1: index.js</sub>
 
 ### **index.js**
@@ -92,7 +92,7 @@ Where the floating add button (and the undo bar and tip toast that share its slo
 
 ### **cardFeeReminders.ts** — annual-fee decision reminders (expo-notifications side).
 LOCAL notifications only, planned on-device from Card insights: a nudge some weeks before a premium card's annual fee posts, so the keep / downgrade / close decision is made in time.
-<sub>~100 lines · exports: `CARD_FEE_CHANNEL_ID`, `CARD_FEE_DATA_TYPE`, `rescheduleCardFeeReminders`, `cancelAllCardFeeReminders` · used by 5: components/CardFeeReminderHost.tsx, components/TrackingRemindersModal.tsx, hooks/useCardBenefits.ts, i18n/LanguageProvider.tsx, … · tests: cardFeeReminders.test.ts</sub>
+<sub>~90 lines · exports: `CARD_FEE_CHANNEL_ID`, `CARD_FEE_DATA_TYPE`, `rescheduleCardFeeReminders` · used by 1: hooks/useCardBenefits.ts</sub>
 
 ### **cardKeepAliveReminders.ts** — card keep-alive nudge scheduling (expo-notifications side).
 Everything here is LOCAL notifications: planned on-device from the user's own debt records, scheduled with the OS, no push token, no server.
@@ -144,7 +144,7 @@ One app-root owner for the Tip Jar sheet and the occasional post-win nudge, so a
 
 ### **index.ts** — Type Definitions
 Central type definitions for the entire app. All data structures used across screens, storage, and components are defined here to ensure type safety and consistency.
-<sub>~1750 lines · exports: `Debt`, `NewDebtInput`, `DebtOwner`, `DebtClass`, `DebtClassSource`, `DEBT_CLASS_OPTIONS`, `DEBT_OWNER_OPTIONS`, `Payment`, `BUDGET_CATEGORIES`, `BudgetCategory`, `BudgetBucket`, `CategoryName`, `CustomCategory`, `CUSTOM_CATEGORY_STORAGE_VERSION` +99 more · used by 220: App.tsx, categories/CustomCategoriesProvider.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, … · tests: fixtures.ts, connectionGuides.test.ts, lessonIndex.test.ts, connectionsService.test.ts, connectionsSyncService.test.ts +47 more</sub>
+<sub>~1750 lines · exports: `Debt`, `NewDebtInput`, `DebtOwner`, `DebtClass`, `DebtClassSource`, `DEBT_CLASS_OPTIONS`, `DEBT_OWNER_OPTIONS`, `Payment`, `BUDGET_CATEGORIES`, `BudgetCategory`, `BudgetBucket`, `CategoryName`, `CustomCategory`, `CUSTOM_CATEGORY_STORAGE_VERSION` +99 more · used by 219: App.tsx, categories/CustomCategoriesProvider.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, … · tests: fixtures.ts, connectionGuides.test.ts, lessonIndex.test.ts, connectionsService.test.ts, connectionsSyncService.test.ts +47 more</sub>
 
 ## `src/undo/`
 

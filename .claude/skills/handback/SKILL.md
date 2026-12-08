@@ -34,7 +34,7 @@ shape given at the end.
    `node .claude/skills/notification-type/check-notifications.mjs <module>`:
    zero `MISS` for that module, and quote its lock-screen copy.
 5. **Stage.** `git add <explicit paths>`, never `git add .`. Leave out
-   `.claude/settings.local.json`, `.env*`, `certs/`, `coverage/`, and
+   `.claude/settings.local.json`, `.env*`, the certs and coverage folders, and
    anything that isn't part of this change. Then `git status --short` and
    check that every staged file belongs to the change and nothing of yours is
    left unstaged.

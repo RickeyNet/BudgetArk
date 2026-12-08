@@ -4,6 +4,16 @@
 Columns: **~lines** (rounded; read whole file only if small, otherwise grep / read a slice), **exports**, **used by** (non-test importers - your blast radius), **tests**.
 Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file has none (add one).
 
+## `.claude/skills/commit-staging/`
+
+### **check-batch.mjs** — Commit-staging batch check
+The working tree holds every batch at once, so `npm run verify` there says nothing about whether ONE batch builds on its own.
+<sub>~200 lines · used by: none (entry point, dynamic import, or dead?)</sub>
+
+### **pile.mjs** — Commit-staging inventory
+Lists everything not yet committed, one row per path, with what a batch planner needs and git status doesn't show: lines changed, hunk count, whether the diff only touches comments, and flags for files that need care (never staged, generated, release notes, …
+<sub>~100 lines · used by: none (entry point, dynamic import, or dead?)</sub>
+
 ## `.claude/skills/notification-type/`
 
 ### **check-notifications.mjs** — Notification type checker
@@ -37,12 +47,6 @@ A new field on a record that partner sync already carries rides along through th
 ### **check-strings.mjs** — UI string checker
 Typecheck already fails on a key missing from a language (or a missing ru/uk plural form), and locales.test.ts fails on a dropped {{placeholder}} or a fragment copied over wholesale.
 <sub>~200 lines · used by: none (entry point, dynamic import, or dead?)</sub>
-
-## `eslint-rules/`
-
-### **budgetark.js** — Local ESLint Rules
-CLAUDE.md rules that used to rely on whoever was editing remembering them, checked by the linter instead, so a slip shows up on the next `npm run lint` rather than in review (or never - breaking one of these is usually silent).
-<sub>~150 lines · exports: `module.exports` · used by: none (entry point, dynamic import, or dead?)</sub>
 
 ## `plugins/`
 

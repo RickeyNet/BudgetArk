@@ -86,8 +86,8 @@ at the top of the Profile screen. Single source of truth for both. The copy itse
 The four starting points offered during onboarding. A template is a set of category allocations as a share of monthly take-home pay: applied (utils/quickStart) it becomes category limits for the current month, plus a recurring income line and a recurring …
 <sub>~150 lines · exports: `QuickStartTemplateId`, `QuickStartTemplate`, `QUICK_START_TEMPLATES`, `quickStartTemplateById` · used by 2: screens/OnboardingScreen.tsx, utils/quickStart.ts · tests: quickStart.test.ts</sub>
 
-### **releaseNotes.ts** — Release Notes (in-app)
-The release notes the app reads: update dialog, what's-new prompt and the Release Notes screen. Newest first; CURRENT_APP_VERSION single-sources from RELEASE_NOTES[0].version.
+### **releaseNotes.ts**
+—
 <sub>~950 lines · exports: `ReleaseNote`, `RELEASE_NOTES`, `CURRENT_APP_VERSION` · used by 10: App.tsx, components/FeedbackModal.tsx, featureSpotlights.ts, screens/ProfileScreen.tsx, … · tests: featureSpotlights.test.ts, releaseNotes.test.ts, githubReleaseNotes.test.ts</sub>
 
 ### **spotlightsForPlatform.ts** — Spotlights for this platform
