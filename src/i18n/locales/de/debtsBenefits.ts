@@ -209,7 +209,7 @@ export const debtsBenefits: Localized<typeof en> = {
     },
   },
   inbox: {
-    markCredit: "Das ist ein Kartenguthaben",
+    markCredit: "Als Gutschrift eines Kartenvorteils markieren",
     pickBenefit: "Welcher Vorteil von {{card}} ist es?",
     pickCard: "Von welcher Karte stammt es?",
     otherCard: "Andere Karte wählen",

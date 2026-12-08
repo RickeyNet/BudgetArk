@@ -209,7 +209,7 @@ export const debtsBenefits: Localized<typeof en> = {
     },
   },
   inbox: {
-    markCredit: "Dette er en kortkreditt",
+    markCredit: "Merk som kreditt fra en kortfordel",
     pickBenefit: "Hvilken fordel på {{card}} er det?",
     pickCard: "Hvilket kort er det fra?",
     otherCard: "Velg et annet kort",

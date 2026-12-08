@@ -209,7 +209,7 @@ export const debtsBenefits: LocalizedPlural<typeof en> = {
     },
   },
   inbox: {
-    markCredit: "Це кредит за пільгою картки",
+    markCredit: "Позначити як кредит за пільгою картки",
     pickBenefit: "Яка це пільга картки {{card}}?",
     pickCard: "З якої це картки?",
     otherCard: "Вибрати іншу картку",
