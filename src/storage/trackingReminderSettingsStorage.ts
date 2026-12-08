@@ -50,6 +50,9 @@ const sanitize = (raw: unknown): TrackingReminderSettings => {
     )
       ? (obj.paymentLeadDays as PaymentLeadDays)
       : DEFAULT_TRACKING_REMINDER_SETTINGS.paymentLeadDays,
+    // Also strictly opt-in: absent on every record saved before fee
+    // reminders had a switch.
+    cardFeesEnabled: obj.cardFeesEnabled === true,
   };
 };
 

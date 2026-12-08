@@ -87,6 +87,7 @@ import { cancelAllTrackingReminders } from "../notifications/trackingReminders";
 import { REMINDERS_SUPPORTED } from "../platform/reminderSupport";
 import { cancelAllPaymentReminders } from "../notifications/paymentReminders";
 import { cancelAllCardKeepAliveReminders } from "../notifications/cardKeepAliveReminders";
+import { cancelAllCardFeeReminders } from "../notifications/cardFeeReminders";
 import type { TrackingReminderSettings } from "../utils/trackingReminderPlanner";
 import {
   selectNewBadgeIds,
@@ -584,6 +585,7 @@ const ProfileScreen: React.FC = () => {
     await cancelAllTrackingReminders();
     await cancelAllCardKeepAliveReminders();
     await cancelAllPaymentReminders();
+    await cancelAllCardFeeReminders();
     setReminderSettings(null);
     await deleteAccount();
     // The fresh account starts with onboardingComplete=false, so the gate

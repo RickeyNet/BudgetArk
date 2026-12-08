@@ -47,6 +47,7 @@ import {
   rescheduleTrackingReminders,
 } from "../notifications/trackingReminders";
 import { reschedulePaymentReminders } from "../notifications/paymentReminders";
+import { rescheduleCardFeeReminders } from "../notifications/cardFeeReminders";
 
 interface TrackingRemindersModalProps {
   onClose: () => void;
@@ -58,11 +59,15 @@ const HOUR_OPTIONS: ReminderHour[] = [9, 13, 19];
 /** Labels live at `modals.engage.reminders.paymentLead.<days>`. */
 const PAYMENT_LEAD_OPTIONS: PaymentLeadDays[] = [0, 1, 3];
 
-/** The three payment-reminder switches, in display order. */
+/**
+ * The payment-reminder switches, in display order. Card annual fees sit
+ * here too but ignore the lead-day choice (they fire 45 and 14 days ahead).
+ */
 const PAYMENT_TOGGLES = [
   { key: "billsDueEnabled", copy: "billsDue" },
   { key: "cardPaymentsDueEnabled", copy: "cardPayments" },
   { key: "loanPaymentsDueEnabled", copy: "loanPayments" },
+  { key: "cardFeesEnabled", copy: "cardFees" },
 ] as const;
 
 const TrackingRemindersModal: React.FC<TrackingRemindersModalProps> = ({
@@ -103,6 +108,7 @@ const TrackingRemindersModal: React.FC<TrackingRemindersModalProps> = ({
     }
     void rescheduleTrackingReminders();
     void reschedulePaymentReminders();
+    void rescheduleCardFeeReminders();
   }, []);
 
   const handleToggleEnabled = useCallback(async () => {

@@ -23,6 +23,7 @@ import { LANGUAGE_KEY, getAppearanceBoot } from "../theme/appearanceBoot";
 import { rescheduleTrackingReminders } from "../notifications/trackingReminders";
 import { reschedulePaymentReminders } from "../notifications/paymentReminders";
 import { rescheduleCardKeepAliveReminders } from "../notifications/cardKeepAliveReminders";
+import { rescheduleCardFeeReminders } from "../notifications/cardFeeReminders";
 import {
   DEFAULT_APP_LANGUAGE_ID,
   LANGUAGE_NATIVE_NAMES,
@@ -128,6 +129,7 @@ export const LanguageProvider: React.FC<React.PropsWithChildren> = ({ children }
       void rescheduleTrackingReminders();
       void rescheduleCardKeepAliveReminders();
       void reschedulePaymentReminders();
+      void rescheduleCardFeeReminders();
       refreshAndroidWidget();
     }
   }, []);

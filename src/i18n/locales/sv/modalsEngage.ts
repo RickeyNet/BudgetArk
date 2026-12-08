@@ -108,6 +108,11 @@ export const modalsEngage: Localized<typeof en> = {
       description:
         "Bil- och bolån med vald förfallodag, tills du loggar betalningen",
     },
+    cardFees: {
+      label: "Årsavgift för kort",
+      description:
+        "45 och 14 dagar innan ett kort i Kortinsikter förnyas, så att du hinner bestämma om du vill behålla det",
+    },
     /** Keyed by PaymentLeadDays. */
     paymentLead: {
       "0": "Samma dag",

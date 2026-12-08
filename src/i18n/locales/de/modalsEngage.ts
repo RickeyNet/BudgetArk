@@ -108,6 +108,11 @@ export const modalsEngage: Localized<typeof en> = {
       description:
         "Auto- und Immobilienkredite mit festgelegtem Fälligkeitstag, bis du die Zahlung erfasst",
     },
+    cardFees: {
+      label: "Jahresgebühren von Karten",
+      description:
+        "45 und 14 Tage, bevor eine Karte in den Karteneinblicken verlängert wird - damit du entscheiden kannst, ob du sie behältst",
+    },
     /** Keyed by PaymentLeadDays. */
     paymentLead: {
       "0": "Am Tag selbst",

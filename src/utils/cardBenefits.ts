@@ -2108,16 +2108,28 @@ export const dismissFeeNotice = (
 export const FEE_REMINDER_DAYS = [45, 14] as const;
 
 /**
+ * Ceiling on scheduled fee reminders. iOS keeps only the 64 soonest
+ * pending requests for the whole app, shared with check-ins, payments and
+ * keep-alive (the MAX_SCHEDULED_* caps add up to 64). Four covers the next
+ * two cards; later ones are planned again on every app open.
+ */
+export const MAX_SCHEDULED_FEE_REMINDERS = 4;
+
+/**
  * When to remind about upcoming fees. One reminder per lead time per
- * card, at 10:00 local, future dates only. Carries no card name or
- * amount: what is shown on a lock screen is decided where it is
- * scheduled, and that text is generic.
+ * card (one per day when cards share it), at 10:00 local, future dates
+ * only, soonest first and capped at
+ * MAX_SCHEDULED_FEE_REMINDERS. Carries no card name or amount: what is
+ * shown on a lock screen is decided where it is scheduled, and that text
+ * is generic.
  */
 export const planFeeReminders = (
   summaries: readonly CardBenefitsSummary[],
   now: Date
 ): { identifier: string; fireDate: Date }[] => {
-  const plan: { identifier: string; fireDate: Date }[] = [];
+  // Keyed by fire day, not card: the request carries no card id, and two
+  // cards renewing together would only send the same generic text twice.
+  const byDay = new Map<string, Date>();
   for (const summary of summaries) {
     if (summary.fee <= 0 || summary.renewsInDays === null) continue;
     if (summary.card.feeNoticeDismissedFor === toDateKey(summary.yearEnd)) continue;
@@ -2129,8 +2141,11 @@ export const planFeeReminders = (
         10
       );
       if (fireDate.getTime() <= now.getTime()) continue;
-      plan.push({ identifier: `card-fee:${summary.card.id}:${days}`, fireDate });
+      byDay.set(`budgetark-card-fee-${toDateKey(fireDate)}`, fireDate);
     }
   }
-  return plan;
+  return [...byDay]
+    .map(([identifier, fireDate]) => ({ identifier, fireDate }))
+    .sort((a, b) => a.fireDate.getTime() - b.fireDate.getTime())
+    .slice(0, MAX_SCHEDULED_FEE_REMINDERS);
 };

@@ -53,6 +53,12 @@ export interface TrackingReminderSettings {
   loanPaymentsDueEnabled: boolean;
   /** Days before the due date a payment reminder fires. */
   paymentLeadDays: PaymentLeadDays;
+  /**
+   * Annual-fee decision reminders (notifications/cardFeeReminders), 45 and
+   * 14 days before a tracked card's fee posts. Off by default like the
+   * payment switches.
+   */
+  cardFeesEnabled: boolean;
 }
 
 export const DEFAULT_TRACKING_REMINDER_SETTINGS: TrackingReminderSettings = {
@@ -65,6 +71,7 @@ export const DEFAULT_TRACKING_REMINDER_SETTINGS: TrackingReminderSettings = {
   cardPaymentsDueEnabled: false,
   loanPaymentsDueEnabled: false,
   paymentLeadDays: 1,
+  cardFeesEnabled: false,
 };
 
 /**
@@ -76,10 +83,12 @@ export const REMINDER_WINDOW_DAYS = 30;
 
 /**
  * Ceiling on scheduled notifications. iOS keeps only the 64 soonest pending
- * requests per app; a daily cadence over a 30-day window tops out at ~30,
- * so this is a guard rail, not a working limit.
+ * requests per app, shared by every type (the MAX_SCHEDULED_* caps add up to
+ * 64). A daily cadence over the 30-day window wants ~30, so this trims the
+ * last few days of the window; every app open and background replans, so
+ * the tail is planned again long before it is reached.
  */
-export const MAX_SCHEDULED_REMINDERS = 32;
+export const MAX_SCHEDULED_REMINDERS = 28;
 
 export interface PlannedReminder {
   /** Deterministic per-fire-day identifier, e.g. `budgetark-checkin-2026-07-15`. */

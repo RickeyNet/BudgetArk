@@ -133,9 +133,10 @@ describe("planTrackingReminders", () => {
       entries: [entry({ createdAt: "2026-06-09T12:00:00" })],
       settings: settings({ cadenceDays: 1, monthStartEnabled: false }),
     });
-    expect(reminders.length).toBeLessThanOrEqual(MAX_SCHEDULED_REMINDERS);
-    // Daily fires from tomorrow through the window's last day, inclusive.
-    expect(reminders.length).toBe(REMINDER_WINDOW_DAYS + 1);
+    // Daily fires through the window's last day would be 31;
+    // the cap (this type's share of iOS's 64) keeps the soonest 28.
+    expect(REMINDER_WINDOW_DAYS + 1).toBeGreaterThan(MAX_SCHEDULED_REMINDERS);
+    expect(reminders.length).toBe(MAX_SCHEDULED_REMINDERS);
     const last = reminders[reminders.length - 1].fireDate;
     const windowEnd = new Date(2026, 5, 10 + REMINDER_WINDOW_DAYS, 23, 59, 59);
     expect(last.getTime()).toBeLessThanOrEqual(windowEnd.getTime());

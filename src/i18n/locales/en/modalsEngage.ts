@@ -110,6 +110,11 @@ export const modalsEngage = {
       description:
         "Car and home loans with a due day set, until you log the payment",
     },
+    cardFees: {
+      label: "Card annual fees",
+      description:
+        "45 and 14 days before a card in Card insights renews, to decide whether to keep it",
+    },
     /** Keyed by PaymentLeadDays. */
     paymentLead: {
       "0": "On the day",

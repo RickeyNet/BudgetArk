@@ -76,7 +76,7 @@ Pure math functions for debt payoff and investment projections. All functions ar
 
 ### **cardBenefits.ts** — Card Benefits engine
 Answers "am I getting my money's worth from this card?" without the user keeping a checklist. Three pure jobs:
-<sub>~2250 lines · exports: `TrackedCard`, `PreviousProduct`, `WelcomeBonus`, `CardOffers`, `ClosedCard`, `BenefitUsage`, `CardBenefitsState`, `CUSTOM_PRODUCT_PREFIX`, `isCustomProductId`, `resolveCardProduct`, `EMPTY_CARD_BENEFITS_STATE`, `USAGE_RETENTION_DAYS`, `CREDIT_SPILL_DAYS`, `CREDIT_SETTLE_DAYS` +71 more · used by 22: components/AddDebtModal.tsx, components/AnnualReportView.tsx, components/CardBenefitDetail.tsx, components/CardBenefitsModal.tsx, … · tests: cardBenefits.test.ts, cardInboxLines.test.ts, cardInsightsBackup.test.ts, cardInsightsSync.test.ts, cardOffers.test.ts +1 more</sub>
+<sub>~2250 lines · exports: `TrackedCard`, `PreviousProduct`, `WelcomeBonus`, `CardOffers`, `ClosedCard`, `BenefitUsage`, `CardBenefitsState`, `CUSTOM_PRODUCT_PREFIX`, `isCustomProductId`, `resolveCardProduct`, `EMPTY_CARD_BENEFITS_STATE`, `USAGE_RETENTION_DAYS`, `CREDIT_SPILL_DAYS`, `CREDIT_SETTLE_DAYS` +72 more · used by 22: components/AddDebtModal.tsx, components/AnnualReportView.tsx, components/CardBenefitDetail.tsx, components/CardBenefitsModal.tsx, … · tests: cardFeeReminders.test.ts, cardBenefits.test.ts, cardInboxLines.test.ts, cardInsightsBackup.test.ts, cardInsightsSync.test.ts +2 more</sub>
 
 ### **cardInboxLines.ts** — Card lines in the Review Inbox (pure)
 Card insights reads fees, benefit credits and interest straight from the bank sync, but the same rows also land in the Review Inbox, where they used to look like any other charge or deposit - a benefit credit even offered itself as income.
@@ -432,7 +432,7 @@ Whether the Budget tab should show the one-time "want a nudge to keep tracking?"
 
 ### **trackingReminderPlanner.ts**
 Pure planning logic for expense-tracking check-in notifications.
-<sub>~300 lines · exports: `ReminderCadenceDays`, `ReminderHour`, `PaymentLeadDays`, `TrackingReminderSettings`, `DEFAULT_TRACKING_REMINDER_SETTINGS`, `REMINDER_WINDOW_DAYS`, `MAX_SCHEDULED_REMINDERS`, `PlannedReminder`, `checkInMessages`, `monthStartMessages`, `lastTrackedAt`, `PlanTrackingRemindersInput`, `planTrackingReminders` · used by 8: components/TrackingReminderOfferCard.tsx, components/TrackingRemindersModal.tsx, notifications/trackingReminders.ts, screens/OnboardingScreen.tsx, … · tests: paymentReminders.test.ts, trackingReminders.test.ts, paymentReminderPlanner.test.ts, trackingReminderPlanner.test.ts</sub>
+<sub>~300 lines · exports: `ReminderCadenceDays`, `ReminderHour`, `PaymentLeadDays`, `TrackingReminderSettings`, `DEFAULT_TRACKING_REMINDER_SETTINGS`, `REMINDER_WINDOW_DAYS`, `MAX_SCHEDULED_REMINDERS`, `PlannedReminder`, `checkInMessages`, `monthStartMessages`, `lastTrackedAt`, `PlanTrackingRemindersInput`, `planTrackingReminders` · used by 8: components/TrackingReminderOfferCard.tsx, components/TrackingRemindersModal.tsx, notifications/trackingReminders.ts, screens/OnboardingScreen.tsx, … · tests: cardFeeReminders.test.ts, paymentReminders.test.ts, trackingReminders.test.ts, trackingReminderSettingsStorage.test.ts, paymentReminderPlanner.test.ts +1 more</sub>
 
 ### **trackingStrip.ts** — Tracking Strip
 The numbers behind the Bridge tab's tracking strip: month-to-date spend against the month's limits, how long since anything was logged, and the last few entries the user actually recorded.

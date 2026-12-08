@@ -19,6 +19,7 @@ import {
   dismissFeeNotice,
   feeNotices,
   planFeeReminders,
+  MAX_SCHEDULED_FEE_REMINDERS,
   chargeSignByAccount,
   type CardBenefitsSummary,
   cardSettingForDebt,
@@ -945,9 +946,39 @@ describe("the annual fee is coming", () => {
   it("plans only reminders that are still in the future", () => {
     const plan = planFeeReminders(summarizeCardBenefits(state(), [], NOW), NOW);
     // 45 days before 1 Jan is already past on 5 Dec; 14 days before is not.
-    expect(plan.map((r) => r.identifier)).toEqual(["card-fee:gold:14"]);
+    expect(plan.map((r) => r.identifier)).toEqual(["budgetark-card-fee-2026-12-18"]);
     expect(plan[0].fireDate.getTime()).toBeGreaterThan(NOW.getTime());
     expect(plan[0].fireDate.getHours()).toBe(10);
+  });
+
+  it("names requests by day, without the card, and merges cards renewing together", () => {
+    const twin = state();
+    twin.cards.push({ ...twin.cards[0], id: "green" });
+    const plan = planFeeReminders(summarizeCardBenefits(twin, [], NOW), NOW);
+    expect(plan.map((r) => r.identifier)).toEqual(["budgetark-card-fee-2026-12-18"]);
+  });
+
+  it("keeps only the soonest MAX_SCHEDULED_FEE_REMINDERS, in date order", () => {
+    // Five cards renewing Feb..Jun: ten future reminders before the cap.
+    const many: CardBenefitsState = {
+      cards: [2, 3, 4, 5, 6].map((month) => ({
+        ...state().cards[0],
+        id: `card-${month}`,
+        anniversaryMonth: month,
+      })),
+      usage: [],
+    };
+    const summaries = summarizeCardBenefits(many, [], NOW);
+    const uncapped = summaries
+      .flatMap((summary) => planFeeReminders([summary], NOW))
+      .sort((a, b) => a.fireDate.getTime() - b.fireDate.getTime());
+    expect(uncapped.length).toBeGreaterThan(MAX_SCHEDULED_FEE_REMINDERS);
+
+    const plan = planFeeReminders(summaries, NOW);
+    expect(plan).toHaveLength(MAX_SCHEDULED_FEE_REMINDERS);
+    expect(plan.map((r) => r.identifier)).toEqual(
+      uncapped.slice(0, MAX_SCHEDULED_FEE_REMINDERS).map((r) => r.identifier)
+    );
   });
 });
 

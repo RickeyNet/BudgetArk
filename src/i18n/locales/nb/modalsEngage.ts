@@ -108,6 +108,11 @@ export const modalsEngage: Localized<typeof en> = {
       description:
         "Bil- og boliglån med valgt forfallsdag, til du logger betalingen",
     },
+    cardFees: {
+      label: "Årsavgift på kort",
+      description:
+        "45 og 14 dager før et kort i Kortinnsikt fornyes, så du kan bestemme om du vil beholde det",
+    },
     /** Keyed by PaymentLeadDays. */
     paymentLead: {
       "0": "Samme dag",

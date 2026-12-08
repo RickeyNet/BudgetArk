@@ -106,6 +106,11 @@ export const modalsEngage: LocalizedPlural<typeof en> = {
       description:
         "Автокредиты и ипотека с указанным днём платежа - пока ты не запишешь платёж",
     },
+    cardFees: {
+      label: "Годовая плата по картам",
+      description:
+        "За 45 и 14 дней до продления карты из раздела «Аналитика карт» - чтобы решить, оставлять ли её",
+    },
     /** Keyed by PaymentLeadDays. */
     paymentLead: {
       "0": "В день платежа",

@@ -48,7 +48,7 @@ CRUD for user-defined businesses (companies expense entries can be tagged with).
 
 ### **cardBenefitsStorage.ts** — Card Benefits Storage
 Card insights state: which cards are tracked, the credits seen (or hand-marked) on each, hand-described cards, perk values and interest. One blob per device: a tracked card points at a bank connection's account id, which means nothing on another phone.
-<sub>~80 lines · exports: `getCardBenefitsState`, `saveCardBenefitsState`, `updateCardBenefitsState`, `applyCardInsightsFromSync`, `clearCardBenefitsState` · used by 8: components/AddDebtModal.tsx, components/AnnualReportView.tsx, components/ReviewInboxModal.tsx, hooks/useCardBenefits.ts, …</sub>
+<sub>~80 lines · exports: `getCardBenefitsState`, `saveCardBenefitsState`, `updateCardBenefitsState`, `applyCardInsightsFromSync`, `clearCardBenefitsState` · used by 9: components/AddDebtModal.tsx, components/AnnualReportView.tsx, components/ReviewInboxModal.tsx, hooks/useCardBenefits.ts, …</sub>
 
 ### **cardKeepAliveDismissalStorage.ts** — card keep-alive banner dismissals.
 "Later" on the keep-alive banner silences that card's warning for the current calendar month only (an unused card's deadline never moves, so a permanent dismissal would silence it forever - actually using the card is what clears the warning).
@@ -216,7 +216,7 @@ Shared utilities for soft-delete (tombstone) records used by every collection th
 
 ### **trackingReminderSettingsStorage.ts** — Tracking Reminder Settings Storage
 Settings for the opt-in local reminders (expense-tracking check-ins and payment heads-ups): cadence, hour and lead days, each sanitized against its allowed values on read, plus a flag recording that the one-time reminder offer was answered so it is never …
-<sub>~100 lines · exports: `getTrackingReminderSettings`, `setTrackingReminderSettings`, `hasStoredTrackingReminderSettings`, `getTrackingReminderOfferDismissed`, `markTrackingReminderOfferDismissed` · used by 6: components/TrackingReminderOfferCard.tsx, components/TrackingRemindersModal.tsx, notifications/paymentReminders.ts, notifications/trackingReminders.ts, …</sub>
+<sub>~100 lines · exports: `getTrackingReminderSettings`, `setTrackingReminderSettings`, `hasStoredTrackingReminderSettings`, `getTrackingReminderOfferDismissed`, `markTrackingReminderOfferDismissed` · used by 7: components/TrackingReminderOfferCard.tsx, components/TrackingRemindersModal.tsx, notifications/cardFeeReminders.ts, notifications/paymentReminders.ts, … · tests: trackingReminderSettingsStorage.test.ts</sub>
 
 ### **updatePreferencesStorage.ts** — Update Preferences Storage
 OTA update preferences: automatic vs manual update mode and when the app last checked. Reset with user data (see RESET_KEYS in debtStorage.ts).

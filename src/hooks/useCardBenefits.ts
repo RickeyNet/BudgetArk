@@ -95,10 +95,12 @@ export const useCardBenefits = (
     };
   }, [loaded, spend, apply]);
 
-  // Keep the OS's fee reminders in step with what is tracked.
+  // Keep the OS's fee reminders in step with what is tracked: an edit here
+  // (card type, renewal month, a dismissed fee notice) changes the plan
+  // before the next launch/background pass would see it.
   useEffect(() => {
-    void rescheduleCardFeeReminders(view.summaries);
-  }, [view.summaries]);
+    void rescheduleCardFeeReminders();
+  }, [loaded.state]);
 
   return view;
 };
