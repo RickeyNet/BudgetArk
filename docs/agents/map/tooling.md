@@ -48,6 +48,12 @@ A new field on a record that partner sync already carries rides along through th
 Typecheck already fails on a key missing from a language (or a missing ru/uk plural form), and locales.test.ts fails on a dropped {{placeholder}} or a fragment copied over wholesale.
 <sub>~200 lines · used by: none (entry point, dynamic import, or dead?)</sub>
 
+## `eslint-rules/`
+
+### **budgetark.js** — Local ESLint Rules
+CLAUDE.md rules that used to rely on whoever was editing remembering them, checked by the linter instead, so a slip shows up on the next `npm run lint` rather than in review (or never - breaking one of these is usually silent).
+<sub>~150 lines · exports: `module.exports` · used by: none (entry point, dynamic import, or dead?)</sub>
+
 ## `plugins/`
 
 ### **withScreenGuard.js**

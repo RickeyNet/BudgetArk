@@ -624,12 +624,12 @@ const DebtCard: React.FC<DebtCardProps> = ({ debt, onPayment, onDelete, onEdit, 
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.deleteButton, { backgroundColor: colors.dangerDim || '#ff525220' }]}
+            style={[styles.deleteButton, { backgroundColor: colors.dangerDim || '#ff525220' /* eslint-disable-line budgetark/no-hex-color -- legacy fallback */ }]}
             onPress={() => onDelete(debt.id)}
             accessibilityRole="button"
             accessibilityLabel={t("debts.card.card.deleteA11y", { name: debt.name })}
           >
-            <Text style={[styles.deleteButtonText, { color: colors.danger || '#ff5252' }]}>
+            <Text style={[styles.deleteButtonText, { color: colors.danger || '#ff5252' /* eslint-disable-line budgetark/no-hex-color -- legacy fallback */ }]}>
               ✕
             </Text>
           </TouchableOpacity>
