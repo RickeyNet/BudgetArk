@@ -11,7 +11,9 @@
  * bridge, not the bank's data being current.
  *
  * Pure so the day math is tested; the manager passes a `nowMs` captured
- * once per open.
+ * once per open. It also orders the manager's account list so a stale
+ * account - the one the user opened the screen to deal with - sits at the
+ * top instead of somewhere down a long list of collapsed rows.
  */
 
 /** Whole days without a new balance-date before a row is flagged stale. */
@@ -34,4 +36,25 @@ export const bankDataAge = (
   if (!Number.isFinite(asOfMs) || !Number.isFinite(nowMs)) return null;
   const days = Math.max(0, Math.floor((nowMs - asOfMs) / DAY_MS));
   return { days, stale: days >= STALE_BANK_DATA_DAYS };
+};
+
+/**
+ * The Connections manager's account rows: stale accounts first, then the
+ * rest, each group in stored order (stable, so a row never jumps while the
+ * user edits it - only a sync can change which group it is in). Each row
+ * carries its age so the renderer doesn't recompute it. Never mutates
+ * `links`.
+ */
+export const orderLinksByBankDataAge = <T extends { lastExternalBalanceAt?: string }>(
+  links: readonly T[],
+  nowMs: number,
+): { link: T; age: ReturnType<typeof bankDataAge> }[] => {
+  const rows = links.map((link) => ({
+    link,
+    age: bankDataAge(link.lastExternalBalanceAt, nowMs),
+  }));
+  return [
+    ...rows.filter((row) => row.age?.stale === true),
+    ...rows.filter((row) => row.age?.stale !== true),
+  ];
 };

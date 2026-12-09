@@ -33,6 +33,7 @@ import {
   syncConnections,
   type ConnectionSyncResult,
 } from "../services/connections/connectionsSyncService";
+import { connectionNeedsAttention } from "../services/connections/connectionAttention";
 
 interface ConnectionsContextValue {
   connections: BankConnection[];
@@ -139,14 +140,10 @@ export const ConnectionsProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   // Re-auth / errors, or a bank behind a healthy bridge asking for a fresh
-  // login (providerWarnings) - both need the user, not another sync.
+  // login (providerWarnings) - both need the user, not another sync. Same
+  // rule that puts those connections first in the manager's list.
   const needsAttention = useMemo(
-    () =>
-      connections.some(
-        (c) =>
-          c.enabled &&
-          (c.authStatus !== "ok" || (c.providerWarnings?.length ?? 0) > 0),
-      ),
+    () => connections.some(connectionNeedsAttention),
     [connections],
   );
 

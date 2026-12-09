@@ -8,7 +8,7 @@ if a change really must undo one, say so explicitly to the user. Other areas: [I
 Each entry: the comment, then `→` the code line right after it (grep it to jump there).
 
 ### `src/components/AddConnectionModal.tsx`
-- … Accounts -> done Layout follows AddBudgetEntryModal's sheet (scrollable body, pinned button row); errors render inline under the active field, never as Alerts. Deliberately NOT a React Native Modal. The wizard only ever opens on top of the (still visible) Connections manager, which is itself a Modal, and presenting a second native dialog/view controller over it is the one configuration in this app that repeatedly …  
+- … ine under the active field, never as Alerts. On the mapping step each account card starts collapsed to a one-line summary (tap to edit), except a lone account. Deliberately NOT a React Native Modal. The wizard only ever opens on top of the (still visible) Connections manager, which is itself a Modal, and presenting a second native dialog/view controller over it is the one configuration in this app that repeatedly …  
   → `import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";`
 
 ### `src/components/AnnualCategoryDetail.tsx`

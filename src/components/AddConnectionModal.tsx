@@ -7,7 +7,9 @@
  *   provider -> tellerSetup -> tellerEnroll -> mapAccounts -> done
  *
  * Layout follows AddBudgetEntryModal's sheet (scrollable body, pinned button
- * row); errors render inline under the active field, never as Alerts.
+ * row); errors render inline under the active field, never as Alerts. On the
+ * mapping step each account card starts collapsed to a one-line summary
+ * (tap to edit), except a lone account.
  *
  * Deliberately NOT a React Native Modal. The wizard only ever opens on top
  * of the (still visible) Connections manager, which is itself a Modal, and
@@ -244,6 +246,16 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
   /** Live people, for the per-account "whose card is this" picker. */
   const { people } = usePeople();
 
+  /**
+   * Map-step account cards the user opened (by externalAccountId). Cards
+   * start collapsed to name, balance and a one-line summary of their
+   * choices - all open, a many-account bridge was a wall of pills where a
+   * scroll could land a tap on the wrong account. A lone account starts
+   * open (nothing to scroll past).
+   */
+  const [expandedAccountIds, setExpandedAccountIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   // Inline "+ New account" mini-form state (one at a time, per provider account).
   const [newAccountFor, setNewAccountFor] = useState<string | null>(null);
   const [newAccountName, setNewAccountName] = useState("");
@@ -265,6 +277,7 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
     setTellerKeyPem("");
     setShowTellerConnect(false);
     setSelections([]);
+    setExpandedAccountIds(new Set());
     setNewAccountFor(null);
     setLocalAccounts(assetAccounts);
     if (addBank) {
@@ -313,6 +326,9 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
         debtId: null,
         personId: null,
       })),
+    );
+    setExpandedAccountIds(
+      new Set(accounts.length === 1 ? [accounts[0].externalAccountId] : []),
     );
     // A card or loan can only be picked once it exists on the Debts tab;
     // read them fresh each time (one added since the last open must show).
@@ -449,6 +465,17 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
   );
 
   /* ── Account mapping ── */
+
+  const toggleAccountExpanded = useCallback((externalAccountId: string) => {
+    setExpandedAccountIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(externalAccountId)) next.delete(externalAccountId);
+      else next.add(externalAccountId);
+      return next;
+    });
+    // Collapsing a card also drops its half-filled "+ New account" form.
+    setNewAccountFor((current) => (current === externalAccountId ? null : current));
+  }, []);
 
   const toggleImport = useCallback((externalAccountId: string) => {
     setSelections((prev) =>
@@ -776,15 +803,51 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
       <Text style={styles.subtitle}>{t("modals.connections.wizard.map.subtitle")}</Text>
       {selections.map((selection) => {
         const ext = selection.account;
+        const expanded = expandedAccountIds.has(ext.externalAccountId);
+        const target = selection.assetAccountId
+          ? mappableAccounts.find((a) => a.id === selection.assetAccountId)
+          : undefined;
+        const linkedDebt = selection.debtId
+          ? linkDebts.find((d) => d.id === selection.debtId)
+          : undefined;
+        // Same wording as the manager's account rows, so a collapsed card
+        // still says what Save will do with it.
+        const summary =
+          (selection.importTransactions
+            ? t("modals.connections.detail.importsOn")
+            : t("modals.connections.detail.importsOff")) +
+          (selection.assetAccountId
+            ? t("modals.connections.detail.updatesAccount", {
+                name: target?.name ?? t("modals.connections.detail.balanceFallback"),
+              })
+            : selection.debtId
+              ? linkedDebt
+                ? t("modals.connections.detail.balanceToCard", { card: linkedDebt.name })
+                : t("modals.connections.detail.updatesDebtCard")
+              : t("modals.connections.detail.balanceNotTracked"));
         return (
           <View key={ext.externalAccountId} style={styles.accountCard}>
-            <View style={styles.accountHeader}>
-              <Text style={styles.accountName}>{ext.name}</Text>
+            <TouchableOpacity
+              style={styles.accountHeader}
+              onPress={() => toggleAccountExpanded(ext.externalAccountId)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded }}
+              activeOpacity={0.7}
+            >
+              <View style={styles.accountHeaderText}>
+                <Text style={styles.accountName}>{ext.name}</Text>
+                <Text style={styles.hint}>{summary}</Text>
+              </View>
               <Text style={styles.accountBalance}>
                 {ext.balance < 0 ? "-" : ""}${Math.abs(ext.balance).toFixed(2)}
               </Text>
-            </View>
+              <Text style={[styles.chevron, expanded && styles.chevronExpanded]}>›</Text>
+            </TouchableOpacity>
 
+            {/* Collapsed by default: the pickers below render only for a
+                card the user opened (see expandedAccountIds). */}
+            {expanded ? (
+            <>
             <TouchableOpacity
               style={styles.checkboxRow}
               onPress={() => toggleImport(ext.externalAccountId)}
@@ -989,6 +1052,10 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
             ) : (
               <Text style={styles.hint}>{t("modals.connections.mapping.noCardsHint")}</Text>
             )}
+            </>
+            ) : null}
+            {/* Outside the collapsible part on purpose: the "this looks like
+                a card" nudge must show on a closed card too. */}
             {selection.debtId === null &&
             looksLikeCreditCard(ext.name, ext.balance) ? (
               <Text style={styles.hint}>
@@ -1305,13 +1372,25 @@ const makeStyles = (colors: ThemeColors) =>
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
+      gap: 8,
+    },
+    /** Name over the choices summary; takes the row's free width. */
+    accountHeaderText: {
+      flex: 1,
+      gap: 2,
     },
     accountName: {
       color: colors.text,
       fontSize: 15,
       fontWeight: "600",
-      flex: 1,
-      marginRight: 8,
+    },
+    chevron: {
+      color: colors.textMuted,
+      fontSize: 22,
+    },
+    /** An open account card: the same chevron, pointing down. */
+    chevronExpanded: {
+      transform: [{ rotate: "90deg" }],
     },
     accountBalance: {
       color: colors.textDim,

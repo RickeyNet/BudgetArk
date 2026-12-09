@@ -70,11 +70,15 @@ Guesses which Bridge category a provider account belongs in from its name, so th
 
 ### **bankDataAge.ts** — Bank Data Age
 How old a linked account's data really is, measured from the provider's own balance-date (`ExternalAccountLink.lastExternalBalanceAt`), not from the app's last fetch.
-<sub>~40 lines · exports: `STALE_BANK_DATA_DAYS`, `bankDataAge` · used by 1: components/ConnectionsModal.tsx · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/bankDataAge.test.ts`</sub>
+<sub>~60 lines · exports: `STALE_BANK_DATA_DAYS`, `bankDataAge`, `orderLinksByBankDataAge` · used by 1: components/ConnectionsModal.tsx · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/bankDataAge.test.ts`</sub>
 
 ### **base64.ts** — Bank Connections: Base64 Helpers
 CryptoJS-backed UTF-8 <-> base64 conversion. Hermes does not provide btoa/atob, and crypto-js is already a dependency (encryptedStorage, transportService), so these helpers keep the provider clients free of new polyfills. Pure - safe for node-run unit tests.
 <sub>~30 lines · exports: `utf8ToBase64`, `base64ToUtf8`, `basicAuthHeader` · used by 1: simplefinParser.ts · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/simplefinParser.test.ts`</sub>
+
+### **connectionAttention.ts** — Connection Attention
+The one rule for "this bank connection needs the user, not another sync": enabled, and either its auth is not ok (re-auth needed, last sync failed) or the SimpleFIN Bridge reports a bank behind it that wants a fresh login (`providerWarnings`).
+<sub>~30 lines · exports: `connectionNeedsAttention`, `orderConnectionsByAttention` · used by 2: components/ConnectionsModal.tsx, connections/ConnectionsProvider.tsx · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionAttention.test.ts`</sub>
 
 ### **connectionsService.ts** — Bank Connections: Setup Service
 The Add Connection wizard's API: create/claim credentials, discover the provider's accounts BEFORE the user maps them, finalize account links, and remove connections. Never throws - every step returns a typed result with a user-ready message on failure.

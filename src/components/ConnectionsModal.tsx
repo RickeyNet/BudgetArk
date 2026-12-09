@@ -11,7 +11,10 @@
  * and where its balance lands (including creating a new Bridge account).
  * The wizard asks these once at setup; without this editor a "None" chosen
  * on day one was permanent, which blocked e.g. designating that savings
- * account as the emergency fund later.
+ * account as the emergency fund later. Account rows start collapsed (tap a
+ * row to edit it) with stale-data accounts sorted to the top: fully expanded,
+ * a long bridge was a wall of pills that scrolling taps landed on. The
+ * connection list likewise puts connections needing attention first.
  *
  * Manual syncs report back inline (cooldown, rate limit, reconnect needed)
  * instead of spinning and showing nothing, each account row says how old
@@ -64,12 +67,13 @@ import {
 import type { ConnectionSyncResult } from "../services/connections/connectionsSyncService";
 import {
   STALE_BANK_DATA_DAYS,
-  bankDataAge,
+  orderLinksByBankDataAge,
 } from "../services/connections/bankDataAge";
 import { MAX_GAP_BACKFILL_DAYS } from "../services/connections/syncGate";
 import type { LinkPreferenceChange } from "../services/connections/linkPreferences";
 import { suggestAssetCategory } from "../services/connections/assetCategoryHint";
 import { linkableDebts } from "../services/connections/debtBalances";
+import { orderConnectionsByAttention } from "../services/connections/connectionAttention";
 import { generateUUID } from "../utils/uuid";
 import { useValueChanged } from "../hooks/useValueChanged";
 import type { TFunction } from "i18next";
@@ -291,6 +295,14 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
   const linkDebts = useMemo(() => linkableDebts(debts), [debts]);
   /** Link whose preference write is in flight (guards double taps). */
   const [savingLinkId, setSavingLinkId] = useState<string | null>(null);
+  /**
+   * Account rows the user opened. Every row starts collapsed to its name and
+   * status lines: expanded, a 10-account bridge was a wall of pills where a
+   * scroll could land a tap on the wrong account's picker.
+   */
+  const [expandedLinkIds, setExpandedLinkIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   // Inline "+ New account" mini-form state (one at a time, per link).
   const [newAccountFor, setNewAccountFor] = useState<string | null>(null);
   const [newAccountName, setNewAccountName] = useState("");
@@ -316,6 +328,7 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
     setLinks([]);
     setLinksLoaded(false);
     setLinkError(null);
+    setExpandedLinkIds(new Set());
     // Switching list <-> detail (or between connections) drops the last
     // sync's notice and any half-typed reconnect token.
     setSyncNotice(null);
@@ -417,6 +430,17 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
     // Default the category from the bank's name ("401(k)", "High Yield
     // Savings") rather than always Checking.
     setNewAccountCategory(suggestAssetCategory(link.externalName));
+  }, []);
+
+  const toggleLinkExpanded = useCallback((linkId: string) => {
+    setExpandedLinkIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(linkId)) next.delete(linkId);
+      else next.add(linkId);
+      return next;
+    });
+    // Collapsing a row also drops its half-filled "+ New account" form.
+    setNewAccountFor((current) => (current === linkId ? null : current));
   }, []);
 
   const createAndMap = useCallback(
@@ -568,7 +592,9 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
         </View>
       ) : (
         <View style={styles.groupedCard}>
-          {connections.map((connection, index) => {
+          {/* Connections needing the user first - the same rule as the
+              attention banner that deep-links here. */}
+          {orderConnectionsByAttention(connections).map((connection, index) => {
             const status = statusLine(connection);
             return (
               <React.Fragment key={connection.id}>
@@ -622,8 +648,9 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
       connection.provider === "simplefin" &&
       (connection.authStatus === "needs-reauth" ||
         connection.lastErrorCode === "auth-expired");
-    const ages = links.map((link) => bankDataAge(link.lastExternalBalanceAt, nowMs));
-    const anyStale = ages.some((age) => age?.stale === true);
+    // Stale accounts first, so the one needing attention isn't buried.
+    const linkRows = orderLinksByBankDataAge(links, nowMs);
+    const anyStale = linkRows.some((row) => row.age?.stale === true);
     return (
       <>
         <TouchableOpacity onPress={handleBack} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -711,7 +738,7 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
           {links.length === 0 ? (
             <Text style={styles.emptyText}>{t("modals.connections.detail.noAccounts")}</Text>
           ) : (
-            links.map((link, index) => {
+            linkRows.map(({ link, age }, index) => {
               const target = link.assetAccountId
                 ? assetAccounts.find((a) => a.id === link.assetAccountId)
                 : undefined;
@@ -721,12 +748,18 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
               const mirrorsCard = link.updateDebtBalance !== false;
               const noTarget = !link.assetAccountId && !link.debtId;
               const saving = savingLinkId === link.id;
-              const age = ages[index];
+              const expanded = expandedLinkIds.has(link.id);
               const bankDate = formatBankDate(link.lastExternalBalanceAt, i18n.language);
               return (
               <React.Fragment key={link.id}>
                 {index > 0 ? <View style={styles.divider} /> : null}
-                <View style={styles.row}>
+                <TouchableOpacity
+                  style={styles.row}
+                  onPress={() => toggleLinkExpanded(link.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded }}
+                  activeOpacity={0.7}
+                >
                   <View style={styles.rowTextWrap}>
                     <Text style={styles.rowTitle}>{link.externalName}</Text>
                     <Text style={styles.rowSubtext}>
@@ -767,9 +800,17 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
                   </View>
                   {saving ? (
                     <ActivityIndicator size="small" color={colors.textDim} />
-                  ) : null}
-                </View>
+                  ) : (
+                    <Text style={[styles.rowArrow, expanded && styles.rowArrowExpanded]}>
+                      ›
+                    </Text>
+                  )}
+                </TouchableOpacity>
 
+                {/* Collapsed by default: the editors below render only for a
+                    row the user opened (see expandedLinkIds). */}
+                {expanded ? (
+                <>
                 <TouchableOpacity
                   style={styles.checkboxRow}
                   onPress={() =>
@@ -942,6 +983,8 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
                     <Text style={styles.hint}>{t("modals.connections.mapping.noCardsHint")}</Text>
                   )}
                 </View>
+                </>
+                ) : null}
               </React.Fragment>
               );
             })
@@ -1131,6 +1174,10 @@ const makeStyles = (colors: ThemeColors) =>
     rowArrow: {
       color: colors.textMuted,
       fontSize: 22,
+    },
+    /** An open account row: the same chevron, pointing down. */
+    rowArrowExpanded: {
+      transform: [{ rotate: "90deg" }],
     },
     divider: {
       height: 1,
