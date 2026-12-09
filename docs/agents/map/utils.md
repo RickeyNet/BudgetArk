@@ -382,7 +382,7 @@ Pure recurrence math for recurring budget entries: interval (in months; entries 
 
 ### **recurringBillDetection.ts** — Recurring Bill Detection
 The front half of bill fulfilment (utils/billFulfillment): a merchant that has charged once a month for RECURRING_BILL_MIN_MONTHS consecutive months, with no recurring bill on file for it, is almost certainly a bill the user never set up.
-<sub>~100 lines · exports: `RECURRING_BILL_MIN_MONTHS`, `RecurringBillSuggestion`, `DetectableTransaction`, `shiftMonthKey`, `detectRecurringBill` · used by 3: components/ReviewInboxModal.tsx, limitsSheet.ts, subscriptionDetective.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/recurringBillDetection.test.ts`</sub>
+<sub>~150 lines · exports: `RECURRING_BILL_MIN_MONTHS`, `RecurringBillSuggestion`, `DetectableTransaction`, `shiftMonthKey`, `detectRecurringBill` · used by 3: components/ReviewInboxModal.tsx, limitsSheet.ts, subscriptionDetective.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/recurringBillDetection.test.ts`</sub>
 
 ### **refunds.ts** — Refunds (money back on a purchase)
 A return lands in the bank feed as a deposit, but it is not income: it is spending coming back.

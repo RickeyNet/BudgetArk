@@ -202,7 +202,7 @@ Remembers, per bank CSV layout, which columns the user confirmed as the date / d
 
 ### **subscriptionIgnoreStorage.ts** — Subscription Ignore List Storage
 Device-local list of merchant keys the user marked "not a subscription" in the Subscription Detective card.
-<sub>~60 lines · exports: `MAX_IGNORED_SUBSCRIPTION_MERCHANTS`, `parseIgnoredMerchants`, `getIgnoredSubscriptionMerchants`, `ignoreSubscriptionMerchant`, `unignoreSubscriptionMerchant` · used by 1: components/SubscriptionDetectiveCard.tsx · tests: `npm test -- --runTestsByPath src/storage/__tests__/subscriptionIgnoreStorage.test.ts`</sub>
+<sub>~70 lines · exports: `MAX_IGNORED_SUBSCRIPTION_MERCHANTS`, `parseIgnoredMerchants`, `getIgnoredSubscriptionMerchants`, `ignoreSubscriptionMerchant`, `unignoreSubscriptionMerchant` · used by 1: components/SubscriptionDetectiveCard.tsx · tests: `npm test -- --runTestsByPath src/storage/__tests__/subscriptionIgnoreStorage.test.ts`</sub>
 
 ### **syncActivityStorage.ts** — Sync Activity Storage
 Device-local log of what recent partner syncs delivered - counts per collection only (sync/syncActivity), newest first, capped. Deliberately NOT synced or exported: it describes this phone's view of the exchange, and it holds nothing a backup needs.

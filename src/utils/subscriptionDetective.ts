@@ -17,6 +17,7 @@
 import type { BudgetEntry, CategoryName, RecurrenceInterval } from "../types";
 import { entryMonthKey } from "./billFulfillment";
 import { shiftMonthKey } from "./recurringBillDetection";
+import { currentMerchantKey } from "../services/connections/merchant";
 
 /** A monthly subscription needs a charge in each of this many recent months. */
 export const SUBSCRIPTION_MIN_MONTHS = 3;
@@ -185,25 +186,28 @@ export const detectSubscriptions = (
   options: { nowKey: string; ignoredMerchants?: readonly string[] },
 ): SubscriptionScan => {
   const { nowKey } = options;
-  const ignored = new Set(options.ignoredMerchants ?? []);
+  // Stored keys (entries, the ignore list) may come from an older build;
+  // group and compare them in their current form.
+  const ignored = new Set((options.ignoredMerchants ?? []).map(currentMerchantKey));
   const windowStart = shiftMonthKey(nowKey, -(SUBSCRIPTION_LOOKBACK_MONTHS - 1));
 
   const byMerchant = new Map<string, BudgetEntry[]>();
   const hasBill = new Set<string>();
   for (const entry of entries) {
     if (entry.deletedAt || !entry.merchant || entry.type !== "expense") continue;
+    const merchant = currentMerchantKey(entry.merchant);
     if (entry.recurring) {
-      hasBill.add(entry.merchant);
+      hasBill.add(merchant);
       continue;
     }
     if (entry.fulfillsRecurringId) {
       // An actual filed against a bill: that bill already covers it.
-      hasBill.add(entry.merchant);
+      hasBill.add(merchant);
       continue;
     }
     const key = entryMonthKey(entry.date);
     if (key < windowStart || key > nowKey) continue;
-    byMerchant.set(entry.merchant, [...(byMerchant.get(entry.merchant) ?? []), entry]);
+    byMerchant.set(merchant, [...(byMerchant.get(merchant) ?? []), entry]);
   }
 
   const subscriptions: DetectedSubscription[] = [];

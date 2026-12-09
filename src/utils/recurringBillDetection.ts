@@ -16,6 +16,7 @@
 
 import type { BudgetEntry, PendingTransaction } from "../types";
 import { entryMonthKey } from "./billFulfillment";
+import { currentMerchantKey } from "../services/connections/merchant";
 
 /** This charge plus this many prior consecutive monthly charges. */
 export const RECURRING_BILL_MIN_MONTHS = 3;
@@ -73,7 +74,11 @@ export const detectRecurringBill = (
   if (!(item.amount < 0) || !item.merchant || item.suggestedRecurringId) return null;
   const merchant = item.merchant;
 
-  const live = entries.filter((e) => !e.deletedAt && e.merchant === merchant);
+  // Entries approved by an older build carry that build's key.
+  const current = currentMerchantKey(merchant);
+  const live = entries.filter(
+    (e) => !e.deletedAt && !!e.merchant && currentMerchantKey(e.merchant) === current
+  );
   if (live.some((e) => e.recurring && e.type === "expense")) return null;
 
   const priors = live.filter(

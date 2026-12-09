@@ -12,6 +12,7 @@
 
 import type { BudgetEntry, PendingTransaction } from "../types";
 import { t } from "../i18n/translate";
+import { currentMerchantKey } from "../services/connections/merchant";
 
 /** Approved charges from the merchant before "usual" means anything. */
 export const UNUSUAL_MIN_HISTORY = 3;
@@ -45,7 +46,9 @@ export const buildMerchantHistory = (
   for (const entry of entries) {
     if (entry.deletedAt || !entry.merchant || entry.type !== "expense") continue;
     if (entry.recurring) continue;
-    history.set(entry.merchant, [...(history.get(entry.merchant) ?? []), entry.amount]);
+    // Entries approved by an older build carry that build's key.
+    const merchant = currentMerchantKey(entry.merchant);
+    history.set(merchant, [...(history.get(merchant) ?? []), entry.amount]);
   }
   return history;
 };
@@ -61,7 +64,7 @@ export const flagUnusualCharge = (
   if (!(item.amount < 0) || item.transferLikely || item.duplicateLikely) return null;
   if (!item.merchant) return null;
   const amount = Math.abs(item.amount);
-  const past = history.get(item.merchant) ?? [];
+  const past = history.get(currentMerchantKey(item.merchant)) ?? [];
   if (past.length === 0) {
     return amount >= FIRST_TIME_LARGE_AMOUNT ? { kind: "first-time", amount } : null;
   }

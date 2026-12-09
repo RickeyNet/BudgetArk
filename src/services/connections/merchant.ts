@@ -138,6 +138,73 @@ const withoutTrailingLocation = (tokens: readonly string[]): readonly string[] =
   return tokens;
 };
 
+/**
+ * Words some banks (credit unions mostly) put in front of every line to
+ * say which way the money went: "Withdrawal SIG DEBIT CARD COSTCO",
+ * "Deposit ACH ACME PAYROLL". The amount's sign already says that.
+ */
+const DIRECTION_WORDS: ReadonlySet<string> = new Set([
+  "WITHDRAWAL",
+  "WITHDRAWL",
+  "DEPOSIT",
+]);
+
+/**
+ * How the card was used, which banks print before the vendor. Whole
+ * phrases only, longest first - a lone "CARD", "PIN" or "CHECK" can be the
+ * start of a real name ("PIN HIGH GOLF"), so single words are listed only
+ * where no vendor starts with them.
+ */
+const CARD_CHANNEL_PHRASES: readonly (readonly string[])[] = [
+  ["RECURRING", "PAYMENT", "AUTHORIZED", "ON"],
+  ["PURCHASE", "AUTHORIZED", "ON"],
+  ["SIGNATURE", "DEBIT", "CARD"],
+  ["SIG", "DEBIT", "CARD"],
+  ["PIN", "DEBIT", "CARD"],
+  ["VISA", "DEBIT", "CARD"],
+  ["DEBIT", "CARD", "PURCHASE"],
+  ["CHECK", "CARD", "PURCHASE"],
+  ["POINT", "OF", "SALE"],
+  ["DEBIT", "CARD"],
+  ["CHECK", "CARD"],
+  ["CARD", "PURCHASE"],
+  ["POS", "PURCHASE"],
+  ["POS", "DEBIT"],
+  ["POS", "WITHDRAWAL"],
+  ["SIG", "PURCHASE"],
+  ["PIN", "PURCHASE"],
+  ["ACH", "WITHDRAWAL"],
+  ["ACH", "DEPOSIT"],
+  ["ACH", "DEBIT"],
+  ["ACH", "CREDIT"],
+  ["CHECKCARD"],
+  ["POS"],
+  ["ACH"],
+];
+
+/**
+ * Drop a leading direction word and card-channel phrases from a name's
+ * words (display name and merchant key alike, compared in upper case).
+ * Deliberately never empties the name: "Deposit" on its own,
+ * or "Withdrawal Debit Card" with no vendor after it, is shown as the bank
+ * wrote it, because that is all there is to tell the line by.
+ */
+const withoutBankPrefix = (tokens: readonly string[]): readonly string[] => {
+  const upper = tokens.map((token) => token.toUpperCase());
+  let start = 0;
+  if (DIRECTION_WORDS.has(upper[0]) && tokens.length > 1) start = 1;
+  for (;;) {
+    const phrase = CARD_CHANNEL_PHRASES.find(
+      (words) =>
+        start + words.length < tokens.length &&
+        words.every((word, i) => upper[start + i] === word),
+    );
+    if (!phrase) break;
+    start += phrase.length;
+  }
+  return start === 0 ? tokens : tokens.slice(start);
+};
+
 /** normalizeMerchant runs once per rule per match; remember recent keys. */
 const KEY_CACHE_LIMIT = 2000;
 const keyCache = new Map<string, string>();
@@ -147,7 +214,9 @@ const keyCache = new Map<string, string>();
  * uppercase, control chars stripped, percent-escapes decoded,
  * punctuation-collapsed, noise tokens (store numbers, dates, reference
  * ids) dropped, a store number glued to a word cut off ("WM1234" -> "WM"),
- * a trailing city and state dropped (withoutTrailingLocation), capped at
+ * a leading "WITHDRAWAL SIG DEBIT CARD" and the like dropped
+ * (withoutBankPrefix - it used 26 of the 40 characters, so two stores
+ * alike in their first 14 shared a key and a rule), a trailing city and state dropped (withoutTrailingLocation), capped at
  * 40 chars. Returns "" for descriptions with no usable identity.
  *
  * Keys are persisted (rules, inbox items, entries), and ones saved before
@@ -165,6 +234,14 @@ export const normalizeMerchant = (description: string): string => {
   return key;
 };
 
+/**
+ * The current form of a stored merchant key. Keys on entries, inbox items
+ * and ignore lists were saved by whichever build made them; anything that
+ * groups or compares stored keys goes through this on both sides.
+ */
+export const currentMerchantKey = (key: string | undefined): string =>
+  key ? normalizeMerchant(key) || key : "";
+
 const computeMerchantKey = (description: string): string => {
   const cleaned = decodePercentEscapes(sanitizeTextInput(description))
     .toUpperCase()
@@ -177,7 +254,7 @@ const computeMerchantKey = (description: string): string => {
     .split(" ")
     .filter((token) => !NOISE_TOKEN.test(token))
     .map((token) => token.replace(/([A-Z])\d{3,}$/, "$1"));
-  return withoutTrailingLocation(tokens)
+  return withoutTrailingLocation(withoutBankPrefix(tokens))
     .join(" ")
     .slice(0, MERCHANT_KEY_MAX_LENGTH)
     .trim();
@@ -238,65 +315,24 @@ const isCalendarPair = (month: string, day: string): boolean => {
   return m >= 1 && m <= 12 && d >= 1 && d <= 31;
 };
 
-/**
- * Words some banks (credit unions mostly) put in front of every line to
- * say which way the money went: "Withdrawal SIG DEBIT CARD COSTCO",
- * "Deposit ACH ACME PAYROLL". The amount's sign already says that.
- */
-const DIRECTION_WORDS: ReadonlySet<string> = new Set([
-  "WITHDRAWAL",
-  "WITHDRAWL",
-  "DEPOSIT",
-]);
+const ACH_FIELD = /\s+(?:TYPE|ID|CO|NAME|DATA):\s/i;
+const ACH_COMPANY = /\bCO:\s*(.+?)(?=\s+(?:TYPE|ID|NAME|DATA):|$)/i;
+const ONLY_BANK_WORDS = /^(?:\s*(?:WITHDRAWA?L|DEPOSIT|ACH|DEBIT|CREDIT))*\s*$/i;
 
 /**
- * How the card was used, which banks print before the vendor. Whole
- * phrases only, longest first - a lone "CARD", "PIN" or "CHECK" can be the
- * start of a real name ("PIN HIGH GOLF"), so single words are listed only
- * where no vendor starts with them.
+ * Cut the labelled fields some banks append to an ACH line: "GUSTO TYPE:
+ * PAYROLL ID: 9138864001 CO: GUSTO" is shown as "GUSTO". When nothing but
+ * "Deposit ACH" comes before the fields, the CO: company is the name.
+ * Display only - colons are gone from stored keys, so a key cannot be cut
+ * the same way and old rules would stop matching.
  */
-const CARD_CHANNEL_PHRASES: readonly (readonly string[])[] = [
-  ["RECURRING", "PAYMENT", "AUTHORIZED", "ON"],
-  ["PURCHASE", "AUTHORIZED", "ON"],
-  ["SIGNATURE", "DEBIT", "CARD"],
-  ["SIG", "DEBIT", "CARD"],
-  ["PIN", "DEBIT", "CARD"],
-  ["VISA", "DEBIT", "CARD"],
-  ["DEBIT", "CARD", "PURCHASE"],
-  ["CHECK", "CARD", "PURCHASE"],
-  ["POINT", "OF", "SALE"],
-  ["DEBIT", "CARD"],
-  ["CHECK", "CARD"],
-  ["CARD", "PURCHASE"],
-  ["POS", "PURCHASE"],
-  ["POS", "DEBIT"],
-  ["POS", "WITHDRAWAL"],
-  ["SIG", "PURCHASE"],
-  ["PIN", "PURCHASE"],
-  ["CHECKCARD"],
-  ["POS"],
-];
-
-/**
- * Drop a leading direction word and card-channel phrases from a display
- * name's words. Deliberately never empties the name: "Deposit" on its own,
- * or "Withdrawal Debit Card" with no vendor after it, is shown as the bank
- * wrote it, because that is all there is to tell the line by.
- */
-const withoutBankPrefix = (tokens: readonly string[]): readonly string[] => {
-  const upper = tokens.map((token) => token.toUpperCase());
-  let start = 0;
-  if (DIRECTION_WORDS.has(upper[0]) && tokens.length > 1) start = 1;
-  for (;;) {
-    const phrase = CARD_CHANNEL_PHRASES.find(
-      (words) =>
-        start + words.length < tokens.length &&
-        words.every((word, i) => upper[start + i] === word),
-    );
-    if (!phrase) break;
-    start += phrase.length;
-  }
-  return start === 0 ? tokens : tokens.slice(start);
+const withoutAchFields = (text: string): string => {
+  const field = ACH_FIELD.exec(text);
+  if (!field) return text;
+  const lead = text.slice(0, field.index);
+  if (!ONLY_BANK_WORDS.test(lead)) return lead;
+  const company = ACH_COMPANY.exec(text)?.[1]?.trim();
+  return company ? `${lead} ${company}` : text;
 };
 
 /**
@@ -312,7 +348,8 @@ const withoutBankPrefix = (tokens: readonly string[]): readonly string[] => {
  *    ("STORE036780"); one- and two-digit numbers stay ("Super 1");
  *  - names in PROTECTED_VENDOR_NAMES are kept whole.
  *  - a leading "Withdrawal" / "Deposit" and how the card was used ("SIG
- *    DEBIT CARD", "POS") go (withoutBankPrefix); the amount's sign says it.
+ *    DEBIT CARD", "POS", "ACH") go (withoutBankPrefix); the amount's sign
+ *    says it. Labelled ACH fields after the name go too (withoutAchFields).
  * Falls back to the bank's own text when nothing readable is left. The raw
  * description stays stored untouched - matching and detection read that.
  */
@@ -324,7 +361,7 @@ export const displayMerchantName = (description: string): string => {
   if (!raw) return "";
 
   // Only printable ASCII escapes; a "%" before anything else is a symbol.
-  let text = decodePercentEscapes(raw);
+  let text = withoutAchFields(decodePercentEscapes(raw));
 
   // Store numbers and symbols go first, so "MICROSOFT*365" is protected
   // as "MICROSOFT 365".
@@ -410,10 +447,10 @@ export const matchMerchantRule = (
   // Either side may be a key saved by an older build (see
   // normalizeMerchant), so compare the current form of both. Several old
   // per-store rules can land on one key; the most recently edited wins.
-  const current = normalizeMerchant(merchant) || merchant;
+  const current = currentMerchantKey(merchant);
   const keyed = rules.map((rule) => ({
     rule,
-    key: normalizeMerchant(rule.merchantKey) || rule.merchantKey,
+    key: currentMerchantKey(rule.merchantKey),
   }));
   let same: MerchantRule | undefined;
   for (const { rule, key } of keyed) {

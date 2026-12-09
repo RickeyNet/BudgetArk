@@ -16,7 +16,7 @@ import type {
   MerchantRule,
   PendingTransaction,
 } from "../../types";
-import { matchMerchantRule } from "./merchant";
+import { currentMerchantKey, matchMerchantRule } from "./merchant";
 
 /** Hand approvals of one merchant into one category before we nudge. */
 export const RULE_NUDGE_MIN_APPROVALS = 3;
@@ -45,10 +45,12 @@ export const suggestRuleFromHistory = (
   if (!item.merchant) return null;
   if (matchMerchantRule(item.merchant, [...rules])) return null;
 
+  // Entries approved by an older build carry that build's key.
+  const merchant = currentMerchantKey(item.merchant);
   const counts = new Map<CategoryName, number>();
   for (const entry of entries) {
     if (entry.deletedAt) continue;
-    if (entry.source !== "bank" || entry.merchant !== item.merchant) continue;
+    if (entry.source !== "bank" || currentMerchantKey(entry.merchant) !== merchant) continue;
     if (entry.type !== item.suggestedType) continue;
     counts.set(entry.category, (counts.get(entry.category) ?? 0) + 1);
   }

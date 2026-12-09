@@ -4,6 +4,7 @@ import {
   replanInboxForRules,
   selectAutoApprovable,
   renameForRule,
+  currentMerchantKey,
   displayMerchantName,
 } from "../merchant";
 import { sanitizeTextInput } from "../../../utils/sanitize";
@@ -252,7 +253,7 @@ describe("displayMerchantName, bank direction and card prefixes", () => {
     );
     expect(displayMerchantName("WITHDRAWAL POS #004417 WAL-MART")).toBe("WAL-MART");
     expect(displayMerchantName("Deposit ACME CORP PAYROLL")).toBe("ACME CORP PAYROLL");
-    expect(displayMerchantName("Deposit ACH GUSTO 6612345")).toBe("ACH GUSTO");
+    expect(displayMerchantName("Deposit ACH GUSTO 6612345")).toBe("GUSTO");
     expect(displayMerchantName("Withdrawal ATM 1200 MAIN ST")).toBe("ATM MAIN ST");
   });
 
@@ -281,6 +282,60 @@ describe("displayMerchantName, bank direction and card prefixes", () => {
   it("still counts the tidied name as untouched for a rename rule", () => {
     const bank = "Withdrawal SIG DEBIT CARD COSTCO WHSE #1234";
     expect(renameForRule(displayMerchantName(bank), bank)).toBeUndefined();
+  });
+});
+
+describe("displayMerchantName, ACH fields", () => {
+  it("cuts the labelled fields after the name", () => {
+    expect(
+      displayMerchantName("Deposit ACH GUSTO TYPE: PAYROLL ID: 9138864001 CO: GUSTO"),
+    ).toBe("GUSTO");
+    expect(
+      displayMerchantName("Withdrawal ACH VENMO TYPE: PAYMENT ID: 3264681992 CO: VENMO NAME: A B"),
+    ).toBe("VENMO");
+  });
+
+  it("uses the CO: company when no name comes first", () => {
+    expect(displayMerchantName("Deposit ACH TYPE: PAYROLL ID: 9138864001 CO: ACME CORP")).toBe(
+      "ACME CORP",
+    );
+  });
+
+  it("leaves text without those fields alone", () => {
+    expect(displayMerchantName("SMITH & CO PLUMBING")).toBe("SMITH & CO PLUMBING");
+    expect(displayMerchantName("Deposit ACH")).toBe("ACH");
+  });
+});
+
+describe("normalizeMerchant, bank direction and card prefixes", () => {
+  it("keys the vendor, not the prefix", () => {
+    expect(normalizeMerchant("Withdrawal SIG DEBIT CARD COSTCO WHSE #1234")).toBe("COSTCO WHSE");
+    expect(normalizeMerchant("Deposit ACH GUSTO 6612345")).toBe("GUSTO");
+    expect(normalizeMerchant("Deposit")).toBe("DEPOSIT");
+  });
+
+  it("gives two long vendor names different keys", () => {
+    const a = normalizeMerchant("Withdrawal SIG DEBIT CARD NORTHWEST FAMILY DENTAL");
+    const b = normalizeMerchant("Withdrawal SIG DEBIT CARD NORTHWEST FAMILY PHARMACY");
+    expect(a).not.toBe(b);
+  });
+
+  it("brings a key saved by an older build to the same form", () => {
+    expect(currentMerchantKey("WITHDRAWAL SIG DEBIT CARD NETFLIX.COM")).toBe(
+      normalizeMerchant("Withdrawal SIG DEBIT CARD NETFLIX.COM 8885551234"),
+    );
+    expect(currentMerchantKey(undefined)).toBe("");
+  });
+
+  it("still matches a rule saved under the old prefixed key", () => {
+    const rule = {
+      id: "r1",
+      merchantKey: "WITHDRAWAL SIG DEBIT CARD COSTCO WHSE",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    } as MerchantRule;
+    expect(
+      matchMerchantRule(normalizeMerchant("Withdrawal SIG DEBIT CARD COSTCO WHSE #99"), [rule]),
+    ).toBe(rule);
   });
 });
 

@@ -34,6 +34,18 @@ describe("buildMerchantHistory", () => {
   });
 });
 
+describe("merchant keys saved by an older build", () => {
+  it("counts history under the old prefixed key for the same vendor", () => {
+    const history = buildMerchantHistory(
+      past("WITHDRAWAL SIG DEBIT CARD NETFLIX.COM", [15, 15, 15]),
+    );
+    expect(history.get("NETFLIX.COM")).toEqual([15, 15, 15]);
+    expect(
+      flagUnusualCharge({ merchant: "NETFLIX.COM", amount: -90 }, history),
+    ).toEqual({ kind: "above-usual", usual: 15, ratio: 6 });
+  });
+});
+
 describe("flagUnusualCharge", () => {
   const history = new Map<string, number[]>([
     ["COFFEE", [4, 4.5, 5, 4]],

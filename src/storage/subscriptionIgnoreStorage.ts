@@ -10,7 +10,10 @@
  */
 
 import * as EncryptedStorage from "./encryptedStorage";
-import { MERCHANT_KEY_MAX_LENGTH } from "../services/connections/merchant";
+import {
+  MERCHANT_KEY_MAX_LENGTH,
+  currentMerchantKey,
+} from "../services/connections/merchant";
 
 const IGNORE_KEY = "@budgetark_subscription_ignored_merchants" as const;
 export const MAX_IGNORED_SUBSCRIPTION_MERCHANTS = 500;
@@ -52,7 +55,11 @@ export const ignoreSubscriptionMerchant = async (merchant: string): Promise<stri
 export const unignoreSubscriptionMerchant = async (merchant: string): Promise<string[]> => {
   let next: string[] = [];
   await EncryptedStorage.updateItem(IGNORE_KEY, (current) => {
-    next = parseIgnoredMerchants(current).filter((key) => key !== merchant);
+    // A key ignored on an older build is stored in that build's form.
+    const target = currentMerchantKey(merchant);
+    next = parseIgnoredMerchants(current).filter(
+      (key) => currentMerchantKey(key) !== target,
+    );
     return JSON.stringify(next);
   });
   return next;
