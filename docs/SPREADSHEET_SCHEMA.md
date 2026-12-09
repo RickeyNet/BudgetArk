@@ -112,6 +112,7 @@ Imported limits land in the current month's limit set.
 | `DebtID`        | Yes      | Must match a debt's `ID`.        |
 | `Amount`        | Yes      | Positive number, ≥ 0.01.         |
 | `AppliedAmount` | No       | The part of `Amount` that actually reduced the balance (an overpayment is clamped at zero). 0 - `Amount`. Blank means the whole amount. Round-trips so deleting the payment later adds back the right delta. |
+| `InterestAmount` | No      | The part of `Amount` that paid the month's loan interest instead of the balance. 0 - `Amount`. Blank means none. Round-trips so the month's interest is not charged twice. |
 | `Date`          | Yes      | ISO date or US `M/D/YYYY` style. |
 | `UpdatedAt`     | No       | ISO timestamp of last edit. Round-tripped to preserve sync correctness. |
 

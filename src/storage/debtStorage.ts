@@ -28,6 +28,11 @@ import {
   parseKeepAliveDate,
 } from "../utils/cardKeepAlive";
 import { CREDIT_KIND_MAX_LENGTH } from "../utils/debtType";
+import {
+  planPaymentApplication,
+  shouldSplitLoanInterest,
+} from "../utils/loanInterest";
+import { getLinks } from "./externalAccountLinksStorage";
 export type PayoffStrategyPreference = "custom" | "avalanche" | "snowball";
 
 /**
@@ -449,8 +454,45 @@ export const repairDuplicateMinimumDuePayments = async (): Promise<number> => {
 };
 
 /**
+ * This phone's bank links, for the "is this loan's balance bank-fed" half
+ * of the interest split. A failed read must not fail the payment: no links
+ * means the hand-tracked rule, which the next bank sync corrects if the
+ * balance was bank-fed after all.
+ */
+const readLinksForSplit = async () => {
+  try {
+    return await getLinks();
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * A payment stamped with what it did to its debt: `appliedAmount` always
+ * (0 when the debt is gone, as before), `interestAmount` only when a loan's
+ * interest was taken - a stale share from an earlier application of the
+ * same record is dropped.
+ */
+const withApplication = (
+  payment: Payment,
+  plan: { applied: number; interest: number } | null
+): Payment => {
+  const { interestAmount: _previous, ...rest } = payment;
+  return {
+    ...rest,
+    appliedAmount: plan ? plan.applied : 0,
+    ...(plan && plan.interest > 0 ? { interestAmount: plan.interest } : {}),
+  };
+};
+
+/**
  * Records a new payment and updates the associated debt's balance.
  * This is a compound operation - it modifies both payments and debts.
+ *
+ * On a loan whose balance this phone tracks by hand, the month's interest
+ * comes out of the payment first and only the rest reduces the balance
+ * (utils/loanInterest: `interestAmount` + `appliedAmount` on the record).
+ * Cards and bank-fed balances keep the whole-amount rule.
  *
  * Both keys are written through a single `multiSet` so a write timeout
  * can't leave the debt's balance reduced without a matching payment row
@@ -464,10 +506,13 @@ export const repairDuplicateMinimumDuePayments = async (): Promise<number> => {
 export const recordPayment = async (
   payment: Payment
 ): Promise<{ debts: Debt[]; payments: Payment[] }> => {
-  /* Load full state including tombstones so we don't overwrite them. */
-  const [debts, payments] = await Promise.all([
+  /* Load full state including tombstones so we don't overwrite them. The
+   * links are read alongside, not between read and write, so the window a
+   * concurrent writer could fall into doesn't grow. */
+  const [debts, payments, links] = await Promise.all([
     getDebtsIncludingDeleted(),
     getPaymentsIncludingDeleted(),
+    readLinksForSplit(),
   ]);
 
   /* Prompt-logged minimums carry a deterministic id (see
@@ -487,12 +532,17 @@ export const recordPayment = async (
    * tombstone (UI couldn't have surfaced a deleted debt to pay). */
   const now = new Date().toISOString();
   const targetDebt = debts.find((d) => d.id === payment.debtId && !d.deletedAt);
-  const applied = targetDebt
-    ? Math.min(payment.amount, Math.max(0, targetDebt.balance))
-    : 0;
+  const plan = targetDebt
+    ? planPaymentApplication({
+        debt: targetDebt,
+        payment,
+        payments,
+        splitInterest: shouldSplitLoanInterest(targetDebt, links),
+      })
+    : null;
   const updatedDebts = debts.map((d) => {
-    if (d.id === payment.debtId && !d.deletedAt) {
-      return { ...d, balance: Math.max(0, d.balance - payment.amount), updatedAt: now };
+    if (plan && d.id === payment.debtId && !d.deletedAt) {
+      return { ...d, balance: plan.balance, updatedAt: now };
     }
     return d;
   });
@@ -502,7 +552,7 @@ export const recordPayment = async (
    * tombstoned record with the same id is replaced in place - the fresh
    * record has no deletedAt and a newer updatedAt, so the revival also wins
    * LWW against the delete on the next sync. */
-  const stamped = { ...payment, appliedAmount: applied };
+  const stamped = withApplication(payment, plan);
   const updatedPayments = existing
     ? payments.map((p) => (p.id === payment.id ? stamped : p))
     : [...payments, stamped];
@@ -574,39 +624,42 @@ export const deletePayment = async (
 export const restorePayment = async (
   paymentId: string
 ): Promise<{ debts: Debt[]; payments: Payment[] }> => {
-  const [debts, payments] = await Promise.all([
+  const [debts, payments, links] = await Promise.all([
     getDebtsIncludingDeleted(),
     getPaymentsIncludingDeleted(),
+    readLinksForSplit(),
   ]);
   const now = new Date().toISOString();
   const target = payments.find((p) => p.id === paymentId && p.deletedAt);
 
-  /* Re-applying clamps at zero just like recordPayment, so restamp
-   * `appliedAmount` with the delta this restore actually applied - the
-   * balance may differ from when the payment was first recorded. */
+  /* Re-applied exactly like recordPayment (clamp at zero, a loan's
+   * interest first), so restamp `appliedAmount` / `interestAmount` with what
+   * this restore actually applied - the balance may differ from when the
+   * payment was first recorded. */
   const debtForRestore = target
     ? debts.find((d) => d.id === target.debtId && !d.deletedAt)
     : undefined;
-  const reapplied =
+  const plan =
     target && debtForRestore
-      ? Math.min(target.amount, Math.max(0, debtForRestore.balance))
-      : 0;
+      ? planPaymentApplication({
+          debt: debtForRestore,
+          payment: target,
+          payments,
+          splitInterest: shouldSplitLoanInterest(debtForRestore, links),
+        })
+      : null;
 
   const updatedPayments = payments.map((p) =>
     p.id === paymentId && p.deletedAt
-      ? { ...untombstone(p, now), appliedAmount: reapplied }
+      ? withApplication(untombstone(p, now), plan)
       : p
   );
   const updatedDebts =
-    target == null
+    target == null || plan == null
       ? debts
       : debts.map((d) =>
           d.id === target.debtId && !d.deletedAt
-            ? {
-                ...d,
-                balance: Math.max(0, d.balance - target.amount),
-                updatedAt: now,
-              }
+            ? { ...d, balance: plan.balance, updatedAt: now }
             : d
         );
 

@@ -68,6 +68,7 @@ export const debtsCard: Localized<typeof en> = {
     title: "Zahlungsverlauf",
     totalPaid: "Gesamt gezahlt: {{amount}}",
     deletedDebt: "Gelöschte Schuld",
+    interestSplit: "{{interest}} Zinsen · {{principal}} vom Saldo",
     empty: {
       title: "Noch keine Zahlungen",
       subtitle: "Deine Zahlungen erscheinen hier.",

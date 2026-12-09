@@ -27,6 +27,7 @@ import { useTheme } from "../theme/ThemeProvider";
 import { useCurrency } from "../currency/CurrencyProvider";
 import type { ThemeColors } from "../theme/themes";
 import { getEffectivePaymentDueDay } from "../utils/debtDueCalendar";
+import { amountToClearDebt } from "../utils/loanInterest";
 
 interface DebtDuePaymentPromptModalProps {
   visible: boolean;
@@ -57,9 +58,10 @@ const DebtDuePaymentPromptModal: React.FC<DebtDuePaymentPromptModalProps> = ({
 
   const dueDay = getEffectivePaymentDueDay(debt);
   // Never log more than is owed - recordPayment clamps the balance at zero,
-  // which would strand the overage in the payment row (and corrupt the
-  // balance upward if that payment is later deleted).
-  const logAmount = Math.min(debt.minPayment, debt.balance);
+  // which would strand the overage in the payment row. A loan's last
+  // payment also covers that month's interest (utils/loanInterest), or it
+  // would leave the interest behind as a balance of a few cents.
+  const logAmount = Math.min(debt.minPayment, amountToClearDebt(debt));
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>

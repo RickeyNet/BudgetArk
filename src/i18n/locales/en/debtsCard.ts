@@ -66,6 +66,8 @@ export const debtsCard = {
     title: "Payment History",
     totalPaid: "Total paid: {{amount}}",
     deletedDebt: "Deleted Debt",
+    /** Under a loan payment: how it split between interest and the balance. */
+    interestSplit: "{{interest}} interest · {{principal}} off the balance",
     empty: {
       title: "No Payments Yet",
       subtitle: "Payments you make will show up here.",

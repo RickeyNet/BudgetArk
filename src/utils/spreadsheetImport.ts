@@ -801,12 +801,26 @@ const rowToPayment = (row: Record<string, unknown>): RowResult<Record<string, un
     appliedParsed <= amount
       ? appliedParsed
       : undefined;
+  // Loan interest share: same bounds and same drop-don't-skip rule.
+  const interestRaw = get(row, "InterestAmount", "Interest Amount");
+  const interestParsed =
+    interestRaw === undefined || interestRaw === null || String(interestRaw).trim() === ""
+      ? undefined
+      : parseAmount(interestRaw);
+  const interestAmount =
+    interestParsed !== undefined &&
+    Number.isFinite(interestParsed) &&
+    interestParsed >= 0 &&
+    interestParsed <= amount
+      ? interestParsed
+      : undefined;
   // Preserve `updatedAt` to avoid clobbering partner data on next sync.
   return okRow({
     id,
     debtId,
     amount,
     ...(appliedAmount !== undefined ? { appliedAmount } : {}),
+    ...(interestAmount !== undefined ? { interestAmount } : {}),
     date: dateIso,
     updatedAt: updatedAtIso || dateIso || new Date().toISOString(),
   });

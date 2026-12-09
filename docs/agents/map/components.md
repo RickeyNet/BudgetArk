@@ -338,7 +338,7 @@ Budget-tab "Until payday" card: the month sliced into pay periods. Once the user
 
 ### **PaymentHistoryModal.tsx** — Payment History Modal
 Displays a scrollable list of all recorded payments, grouped by month. Each entry shows the debt name, amount, and date. Monthly totals are displayed at the bottom of each section.
-<sub>~600 lines · exports: `PaymentHistoryModal (default)` · used by 1: screens/DebtTrackerScreen.tsx</sub>
+<sub>~650 lines · exports: `PaymentHistoryModal (default)` · used by 1: screens/DebtTrackerScreen.tsx</sub>
 
 ### **PaymentReminderHost.tsx** — app-root host for payment reminder notifications.
 Renders nothing. Keeps the OS schedule of "a bill / card payment is due" reminders current and routes a tapped one to the tab that shows the details: Budget (Bill Calendar) for bills, Debts for card and loan payments.

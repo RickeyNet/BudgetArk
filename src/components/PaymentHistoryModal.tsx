@@ -301,6 +301,19 @@ const PaymentHistoryModal: React.FC<PaymentHistoryModalProps> = ({
           <View style={styles.paymentLeft}>
             <Text style={styles.paymentDebtName}>{debtName}</Text>
             <Text style={styles.paymentDate}>{formatDate(payment.date, locale)}</Text>
+            {/* A loan payment that paid the month's interest first says how
+                it split, so a balance that dropped by less than the payment
+                doesn't read as a mistake (utils/loanInterest). */}
+            {typeof payment.interestAmount === "number" && payment.interestAmount > 0 ? (
+              <Text style={styles.paymentDate}>
+                {t("debts.card.history.interestSplit", {
+                  interest: formatCurrency(payment.interestAmount),
+                  principal: formatCurrency(
+                    payment.appliedAmount ?? payment.amount - payment.interestAmount
+                  ),
+                })}
+              </Text>
+            ) : null}
           </View>
           <Text style={styles.paymentAmount}>
             -{formatCurrency(payment.amount)}

@@ -195,6 +195,18 @@ describe("payments", () => {
     expect(saved[1].appliedAmount).toBeUndefined();
     expect(result.payments).toBe(2);
   });
+
+  it("converts a loan payment's interest share with the amount", async () => {
+    m(getPaymentsIncludingDeleted).mockResolvedValue([
+      { id: "p1", debtId: "d1", amount: 75, appliedAmount: 60, interestAmount: 15, date: "2026-02-01" },
+      { id: "p2", debtId: "d1", amount: 40, date: "2026-03-01" },
+    ]);
+    await convert();
+
+    const saved = firstArg(savePayments);
+    expect(saved[0]).toMatchObject({ amount: 150, appliedAmount: 120, interestAmount: 30 });
+    expect(saved[1].interestAmount).toBeUndefined();
+  });
 });
 
 describe("budget entries", () => {

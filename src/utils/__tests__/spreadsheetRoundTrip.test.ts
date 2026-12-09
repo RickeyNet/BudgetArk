@@ -90,6 +90,9 @@ const paymentFixtures = [
   // round-trip or a later delete restores the full Amount.
   { id: "p1", debtId: "d1", amount: 300, appliedAmount: 250, date: "2026-06-10T12:00:00.000Z", updatedAt: "2026-06-10T12:00:00.000Z" },
   { id: "p2", debtId: "d1", amount: 200, date: "2026-05-10T12:00:00.000Z", updatedAt: "2026-05-10T12:00:00.000Z" },
+  // Loan payment that paid the month's interest first: InterestAmount must
+  // round-trip, or the next payment that month charges the interest again.
+  { id: "p3", debtId: "d2", amount: 180, appliedAmount: 148.33, interestAmount: 31.67, date: "2026-06-12T12:00:00.000Z", updatedAt: "2026-06-12T12:00:00.000Z" },
 ];
 const entryFixtures = [
   { id: "e1", type: "income", category: "Salary", amount: 4000, date: "2026-06-01", createdAt: "2026-06-01T00:00:00.000Z" },
@@ -334,10 +337,16 @@ describe("xlsx round-trip", () => {
     const paymentsById = Object.fromEntries(
       payload.payments.map((p: any) => [p.id, p])
     );
-    expect(Object.keys(paymentsById).sort()).toEqual(["p1", "p2"]);
+    expect(Object.keys(paymentsById).sort()).toEqual(["p1", "p2", "p3"]);
     expect(paymentsById.p1).toMatchObject({ debtId: "d1", amount: 300, appliedAmount: 250 });
     expect(paymentsById.p2.amount).toBe(200);
     expect(paymentsById.p2.appliedAmount).toBeUndefined();
+    expect(paymentsById.p2.interestAmount).toBeUndefined();
+    expect(paymentsById.p3).toMatchObject({
+      amount: 180,
+      appliedAmount: 148.33,
+      interestAmount: 31.67,
+    });
 
     // Holdings survive in all three shapes. Prices are never in the sheet to
     // begin with.

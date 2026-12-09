@@ -74,6 +74,7 @@ export const debtsCard: LocalizedPlural<typeof en> = {
     title: "История платежей",
     totalPaid: "Всего выплачено: {{amount}}",
     deletedDebt: "Удалённый долг",
+    interestSplit: "Проценты: {{interest}} · в погашение долга: {{principal}}",
     empty: {
       title: "Платежей пока нет",
       subtitle: "Здесь появятся твои платежи.",

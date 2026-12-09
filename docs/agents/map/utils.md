@@ -154,7 +154,7 @@ Shared, display-only date formatting. MONTH_LABELS + formatYearMonthLabel used t
 
 ### **debtDueCalendar.ts** — Debt Due Calendar
 Pure due-date math for debts: the effective due day (default 15, clamped to short months), whether a payment was already made in a month, the early-payment window, upcoming dues, and the dismissal key used by storage/debtDueReminderStorage.ts.
-<sub>~300 lines · exports: `DEFAULT_DEBT_PAYMENT_DUE_DAY`, `UpcomingDebtDue`, `getEffectivePaymentDueDay`, `clampDueDayToMonth`, `dismissalKey`, `paymentMonthKey`, `hasPaymentInMonth`, `EARLY_PAYMENT_WINDOW_DAYS`, `hasEarlyPaymentForDueDate`, `overdueDebtDuesThisMonth`, `upcomingDebtDuesWithin`, `debtsDueOrOverdueNeedingPrompt`, `debtsDueTodayNeedingPrompt` · used by 14: components/AddDebtModal.tsx, components/CardBenefitsModal.tsx, components/DebtDuePaymentPromptModal.tsx, components/DebtDueReminderBanner.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/debtDueCalendar.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/debtPaymentPlan.test.ts`</sub>
+<sub>~300 lines · exports: `DEFAULT_DEBT_PAYMENT_DUE_DAY`, `UpcomingDebtDue`, `getEffectivePaymentDueDay`, `clampDueDayToMonth`, `dismissalKey`, `paymentMonthKey`, `hasPaymentInMonth`, `EARLY_PAYMENT_WINDOW_DAYS`, `hasEarlyPaymentForDueDate`, `overdueDebtDuesThisMonth`, `upcomingDebtDuesWithin`, `debtsDueOrOverdueNeedingPrompt`, `debtsDueTodayNeedingPrompt` · used by 15: components/AddDebtModal.tsx, components/CardBenefitsModal.tsx, components/DebtDuePaymentPromptModal.tsx, components/DebtDueReminderBanner.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/debtDueCalendar.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/debtPaymentPlan.test.ts`</sub>
 
 ### **debtFreeCountdown.ts** — Debt-Free Countdown
 Pure math behind the Debt-Free Countdown card on the Debt Tracker: how fast the user is actually paying (payment velocity from their real payment history), the projected debt-free date at that pace (reusing simulatePayoffPlan), and the calendar-aware …
@@ -174,7 +174,7 @@ The pure derivations behind the Debts tab: the headline payoff totals, the "Buil
 
 ### **debtType.ts** — Debt Type
 The debt "type" the user picks (Credit card, Personal loan, Car, House / Mortgage) and the stored fields behind it.
-<sub>~70 lines · exports: `CREDIT_KIND_MAX_LENGTH`, `isPersonalLoanDebt`, `isCreditCardDebt`, `isLoanDebt`, `debtTypeOf`, `debtFieldsForType` · used by 13: components/AddDebtModal.tsx, components/CardBenefitsModal.tsx, components/DebtCard.tsx, components/GlobalSearchModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/debtType.test.ts`</sub>
+<sub>~70 lines · exports: `CREDIT_KIND_MAX_LENGTH`, `isPersonalLoanDebt`, `isCreditCardDebt`, `isLoanDebt`, `debtTypeOf`, `debtFieldsForType` · used by 14: components/AddDebtModal.tsx, components/CardBenefitsModal.tsx, components/DebtCard.tsx, components/GlobalSearchModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/debtType.test.ts`</sub>
 
 ### **emergencyFund.ts** — Emergency Fund Resolution
 Where the emergency-fund value comes from. When the user designates one or more savings accounts as their emergency fund (AssetAccount.isEmergencyFund, set in the Bridge account editor), the fund is "linked": its value is the sum of those accounts' balances - …
@@ -284,6 +284,10 @@ Catches up recurring budget entries linked to an asset account (e.g. a monthly t
 The one place the apply-then-save sequence for missed recurring contributions lives.
 <sub>~50 lines · exports: `AppliedContributions`, `applyAndPersistMissedContributions` · used by 2: screens/BridgeScreen.tsx, screens/BudgetScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/linkedAccountRecurringApply.test.ts`</sub>
 
+### **loanInterest.ts** — Loan Interest Split
+Why this exists: a loan's monthly payment is partly (early on, mostly) interest, yet logging one used to take the whole amount off the balance, so a personal loan, car loan or mortgage tracked by hand looked paid off years early.
+<sub>~150 lines · exports: `monthlyInterest`, `shouldSplitLoanInterest`, `PaymentApplication`, `planPaymentApplication`, `amountToClearDebt` · used by 2: components/DebtDuePaymentPromptModal.tsx, storage/debtStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/loanInterest.test.ts`</sub>
+
 ### **loans.ts** — Loans (money lent out)
 Pure rules for "Owed to You": an expense marked with `lentTo` is money the user expects back, and `loanRepayments` on the same entry record what has come back so far.
 <sub>~300 lines · exports: `LENT_TO_MAX_LENGTH`, `MAX_LOAN_REPAYMENTS`, `LOAN_REPAYMENT_NOTE_MAX_LENGTH`, `normalizeLentTo`, `normalizeRepaymentNote`, `borrowerKey`, `isLoanEntry`, `loanRepaidTotal`, `loanOutstanding`, `LoanLine`, `BorrowerBalance`, `LoanLedger`, `buildLoanLedger`, `lentToSuggestions` +6 more · used by 10: components/BudgetEntryModal.tsx, components/LoansModal.tsx, components/ReviewInboxModal.tsx, services/connections/reviewInboxService.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/loans.test.ts`</sub>
@@ -294,7 +298,7 @@ Turns the Merchant Rules editor's draft fields into the change payload `reviewIn
 
 ### **money.ts** — Money Math
 The one shared cent-rounding helper. Three independent copies used to exist (connections/types, paycheckMath, an inline in currencyConversion), which is exactly how rounding rules drift; new money math should import from here.
-<sub>~30 lines · exports: `roundToCents`, `formatBankBalance` · used by 20: components/AddConnectionModal.tsx, components/ConnectionsModal.tsx, components/TipJarModal.tsx, services/connections/debtBalances.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/money.test.ts`</sub>
+<sub>~30 lines · exports: `roundToCents`, `formatBankBalance` · used by 21: components/AddConnectionModal.tsx, components/ConnectionsModal.tsx, components/TipJarModal.tsx, services/connections/debtBalances.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/money.test.ts`</sub>
 
 ### **netWorth.ts** — Net Worth Totals
 Pure net-worth calculation: total assets (asset accounts, savings goals, savings-category budget entries not already credited to an account, and holdings at live quotes) minus total debt.
@@ -366,7 +370,7 @@ Turns a BusinessReport + the underlying entries into the list of photos a "recei
 
 ### **recordValidators.ts** — Shared Record Validators
 Per-record shape/range validators reused by the JSON import path (src/utils/importData.ts) and the LAN-sync receive path (src/sync/diffEngine.ts). Both paths cross a trust boundary into persistent storage, so they share the same gate.
-<sub>~800 lines · exports: `VALIDATOR_LIMITS`, `isObject`, `isValidDateValue`, `isSafeText`, `isSafeOptionalDescription`, `isSafeNumber`, `MAX_IMPORTED_CATEGORY_NAME_LENGTH`, `isValidImportCategory`, `normalizeImportCategory`, `NEGATIVE_AMOUNT_CATEGORIES`, `isDebtItem`, `isPaymentItem`, `isEntryAttachmentsValue`, `isLoanRepaymentsValue` +19 more · used by 5: storage/monthlyBalanceStorage.ts, sync/diffEngine.ts, cashFlow.ts, importData.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/cashFlow.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/recordValidators.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/refunds.test.ts`</sub>
+<sub>~850 lines · exports: `VALIDATOR_LIMITS`, `isObject`, `isValidDateValue`, `isSafeText`, `isSafeOptionalDescription`, `isSafeNumber`, `MAX_IMPORTED_CATEGORY_NAME_LENGTH`, `isValidImportCategory`, `normalizeImportCategory`, `NEGATIVE_AMOUNT_CATEGORIES`, `isDebtItem`, `isPaymentItem`, `isEntryAttachmentsValue`, `isLoanRepaymentsValue` +19 more · used by 5: storage/monthlyBalanceStorage.ts, sync/diffEngine.ts, cashFlow.ts, importData.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/cashFlow.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/recordValidators.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/refunds.test.ts`</sub>
 
 ### **recurrence.ts** — Recurrence
 Pure recurrence math for recurring budget entries: interval (in months; entries saved before intervals existed count as monthly), whether an entry is active in a month, occurrence counts and occurrence months in a range.

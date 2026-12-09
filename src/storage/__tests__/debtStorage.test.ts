@@ -12,6 +12,7 @@ import {
   clearAllData,
   recordPayment,
   deletePayment,
+  restorePayment,
   repairDuplicateMinimumDuePayments,
 } from "../debtStorage";
 import { minimumDuePaymentId } from "../../utils/debtPaymentDedupe";
@@ -33,6 +34,7 @@ jest.mock("../encryptedStorage", () => ({
 
 const DEBTS_KEY = "@budgetark_debts";
 const PAYMENTS_KEY = "@budgetark_payments";
+const LINKS_KEY = "@budgetark_external_account_links";
 
 const T0 = "2026-06-01T00:00:00.000Z";
 const T1 = "2026-07-05T00:00:00.000Z";
@@ -111,6 +113,111 @@ describe("recordPayment with deterministic ids", () => {
     expect(all).toHaveLength(1);
     expect(all[0].deletedAt).toBeUndefined();
     expect(all[0].updatedAt).toBe(T2); // revival wins LWW over the delete
+  });
+});
+
+describe("recordPayment on a loan (interest before principal)", () => {
+  // $12,000 at 6% APR: $60 of interest a month.
+  const carLoan = (over: Partial<Debt> = {}) =>
+    debt({
+      id: "car",
+      name: "Car loan",
+      balance: 12000,
+      originalBalance: 15000,
+      rate: 6,
+      minPayment: 300,
+      debtClass: "car",
+      ...over,
+    });
+  const loanPayment = (id: string, amount: number, date = T1) =>
+    ({ id, debtId: "car", amount, date, updatedAt: date }) as Payment;
+
+  it("takes the month's interest first and stores both shares", async () => {
+    seed([carLoan()]);
+    const result = await recordPayment(loanPayment("p1", 300));
+    expect(result.debts[0].balance).toBe(11760);
+    expect(storedPayments()[0]).toMatchObject({
+      amount: 300,
+      appliedAmount: 240,
+      interestAmount: 60,
+    });
+  });
+
+  it("splits a personal loan the same way", async () => {
+    seed([carLoan({ debtClass: "personal_credit", creditKind: "loan" })]);
+    const result = await recordPayment(loanPayment("p1", 300));
+    expect(result.debts[0].balance).toBe(11760);
+  });
+
+  it("charges interest once a month: an extra payment is all principal", async () => {
+    seed([carLoan()]);
+    await recordPayment(loanPayment("p1", 300));
+    const result = await recordPayment(loanPayment("p2", 200, T2));
+    expect(result.debts[0].balance).toBe(11560);
+    const extra = storedPayments().find((p) => p.id === "p2")!;
+    expect(extra.appliedAmount).toBe(200);
+    expect(extra.interestAmount).toBeUndefined();
+  });
+
+  it("keeps the whole-amount rule when a bank link feeds the balance", async () => {
+    seed([carLoan()]);
+    mockStore.set(LINKS_KEY, JSON.stringify([{ id: "l1", debtId: "car" }]));
+    const result = await recordPayment(loanPayment("p1", 300));
+    expect(result.debts[0].balance).toBe(11700);
+    expect(storedPayments()[0].interestAmount).toBeUndefined();
+  });
+
+  it("splits when the link's balance half is switched off", async () => {
+    seed([carLoan()]);
+    mockStore.set(
+      LINKS_KEY,
+      JSON.stringify([{ id: "l1", debtId: "car", updateDebtBalance: false }])
+    );
+    const result = await recordPayment(loanPayment("p1", 300));
+    expect(result.debts[0].balance).toBe(11760);
+  });
+
+  it("splits when the links can't be read, instead of failing the payment", async () => {
+    seed([carLoan()]);
+    mockStore.set(LINKS_KEY, "not json");
+    const result = await recordPayment(loanPayment("p1", 300));
+    expect(result.debts[0].balance).toBe(11760);
+  });
+
+  it("delete adds back only the principal; restore takes the same split again", async () => {
+    seed([carLoan()]);
+    await recordPayment(loanPayment("p1", 300));
+    await deletePayment("p1");
+    expect(storedDebts()[0].balance).toBe(12000);
+
+    const restored = await restorePayment("p1");
+    expect(restored.debts[0].balance).toBe(11760);
+    expect(restored.payments[0]).toMatchObject({
+      appliedAmount: 240,
+      interestAmount: 60,
+    });
+  });
+
+  it("restoring a payment after its month's interest was paid by another drops its share", async () => {
+    seed([carLoan()]);
+    await recordPayment(loanPayment("p1", 300));
+    await deletePayment("p1");
+    // A replacement payment pays July's interest while p1 sits deleted.
+    await recordPayment(loanPayment("p2", 300, T2));
+    expect(storedDebts()[0].balance).toBe(11760);
+
+    const restored = await restorePayment("p1");
+    expect(restored.debts[0].balance).toBe(11460); // all principal now
+    const p1 = storedPayments().find((p) => p.id === "p1")!;
+    expect(p1.appliedAmount).toBe(300);
+    expect(p1.interestAmount).toBeUndefined();
+  });
+
+  it("leaves a credit card on the whole-amount rule", async () => {
+    seed([debt({ rate: 24 })]);
+    const result = await recordPayment(paymentInput({ amount: 300 }));
+    expect(result.debts[0].balance).toBe(700);
+    expect(storedPayments()[0].interestAmount).toBeUndefined();
   });
 });
 

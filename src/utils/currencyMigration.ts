@@ -113,7 +113,8 @@ export const convertAllStoredData = async (
     result.debts = debts.length;
   }
 
-  /* Payments - `appliedAmount` is optional; only convert when present. */
+  /* Payments - `appliedAmount` and `interestAmount` are optional; only
+   * convert when present. */
   const payments = await getPaymentsIncludingDeleted();
   if (payments.length > 0) {
     await savePayments(
@@ -124,6 +125,10 @@ export const convertAllStoredData = async (
           typeof p.appliedAmount === "number"
             ? conv(p.appliedAmount)
             : p.appliedAmount,
+        interestAmount:
+          typeof p.interestAmount === "number"
+            ? conv(p.interestAmount)
+            : p.interestAmount,
         updatedAt: now,
       }))
     );

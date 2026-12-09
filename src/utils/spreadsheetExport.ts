@@ -240,6 +240,10 @@ const PAYMENT_COLUMNS = [
   "DebtID",
   "Amount",
   "AppliedAmount",
+  // Loan interest share. Must round-trip: on an updatedAt tie the import
+  // takes the row, and a missing interest lets the month's interest be
+  // charged again by the next payment (utils/loanInterest).
+  "InterestAmount",
   "Date",
   "UpdatedAt",
 ] as const;
@@ -444,6 +448,7 @@ const paymentToRow = (payment: Payment) => ({
   DebtID: payment.debtId,
   Amount: payment.amount,
   AppliedAmount: payment.appliedAmount ?? "",
+  InterestAmount: payment.interestAmount ?? "",
   Date: formatDateOnly(payment.date),
   UpdatedAt: payment.updatedAt ?? "",
 });

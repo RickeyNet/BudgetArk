@@ -190,6 +190,11 @@ export const isPaymentItem = (
     (item.appliedAmount === undefined ||
       (isSafeNumber(item.appliedAmount, { min: 0 }) &&
         (item.appliedAmount as number) <= (item.amount as number))) &&
+    // Optional loan-interest share (Payment.interestAmount); like
+    // appliedAmount, never more than the payment itself.
+    (item.interestAmount === undefined ||
+      (isSafeNumber(item.interestAmount, { min: 0 }) &&
+        (item.interestAmount as number) <= (item.amount as number))) &&
     isValidDateValue(item.date) &&
     isOptionalIso(item.updatedAt) &&
     isOptionalIso(item.deletedAt)

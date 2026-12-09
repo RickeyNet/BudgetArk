@@ -69,6 +69,7 @@ export const debtsCard: Localized<typeof en> = {
     title: "Betalingshistorikk",
     totalPaid: "Totalt betalt: {{amount}}",
     deletedDebt: "Slettet gjeldspost",
+    interestSplit: "{{interest}} renter · {{principal}} av saldoen",
     empty: {
       title: "Ingen betalinger enda",
       subtitle: "Betalinger du gjør vises her.",

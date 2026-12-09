@@ -94,7 +94,7 @@ The side-effecting shell around utils/bankCsvImport: takes the transactions pars
 
 ### **debtBalances.ts** — Bank Connections: Debt Balance Planner
 Pure logic for mirroring a connected account's balance onto its Debt-tab record (ExternalAccountLink.debtId) - a credit card, or a loan of any kind.
-<sub>~100 lines · exports: `debtBalanceFromProvider`, `linkableDebts`, `linkUpdatesDebtBalance`, `DebtBalanceFields`, `debtFieldsForProviderBalance`, `DebtBalanceUpdate`, `planDebtBalanceUpdates` · used by 7: components/AddConnectionModal.tsx, components/AddDebtModal.tsx, components/ConnectionsModal.tsx, screens/DebtTrackerScreen.tsx, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/debtBalances.test.ts`</sub>
+<sub>~100 lines · exports: `debtBalanceFromProvider`, `linkableDebts`, `linkUpdatesDebtBalance`, `DebtBalanceFields`, `debtFieldsForProviderBalance`, `DebtBalanceUpdate`, `planDebtBalanceUpdates` · used by 8: components/AddConnectionModal.tsx, components/AddDebtModal.tsx, components/ConnectionsModal.tsx, screens/DebtTrackerScreen.tsx, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/debtBalances.test.ts`</sub>
 
 ### **http1.ts** — Bank Connections: Minimal HTTP/1.1 Codec
 Teller's API requires mutual-TLS client certificates, which React Native's fetch cannot present.

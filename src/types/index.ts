@@ -170,6 +170,15 @@ export interface Payment {
    */
   appliedAmount?: number;
 
+  /**
+   * Portion of `amount` that paid the month's interest instead of the
+   * balance, on a loan whose balance this phone tracks by hand (see
+   * utils/loanInterest). `amount - interestAmount` is the principal that
+   * reached `appliedAmount`. Absent on card payments, bank-fed debts and
+   * legacy records - read as 0.
+   */
+  interestAmount?: number;
+
   /** ISO timestamp of when payment was recorded */
   date: string;
 
