@@ -73,6 +73,11 @@ const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   /** The form's "Rental property" setting - turns on the tenant features. */
   const [rental, setRental] = useState(false);
+  /**
+   * The add form stays folded behind an "Add Business" button so the list
+   * - what the sheet is opened for - is on top (user report: clunky).
+   */
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -113,6 +118,7 @@ const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
     setName("");
     setRental(false);
     setEditingId(null);
+    setAdding(false);
     setError(null);
   }, []);
 
@@ -145,6 +151,7 @@ const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
 
   const handleStartRename = useCallback((business: Business) => {
     setEditingId(business.id);
+    setAdding(false);
     setName(business.name);
     setRental(isRentalBusiness(business));
     setError(null);
@@ -193,6 +200,73 @@ const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
       )
     : undefined;
 
+  /** The add / edit form - under the Add button, or inside the row being edited. */
+  const renderForm = () => (
+    <View style={styles.formCard}>
+            <View style={styles.field}>
+              <Text style={styles.label}>
+                {editingId ? t("modals.people.businesses.renameLabel") : t("modals.people.manage.name")}
+              </Text>
+              <TextInput
+                style={styles.input}
+                placeholder={t("modals.people.businesses.placeholder")}
+                placeholderTextColor={colors.textMuted}
+                value={name}
+                onChangeText={(text) => {
+                  setName(text);
+                  if (error) setError(null);
+                }}
+                maxLength={MAX_BUSINESS_NAME_LENGTH}
+              />
+            </View>
+
+            <TouchableOpacity
+              style={styles.rentalRow}
+              onPress={() => setRental((on) => !on)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: rental }}
+              accessibilityLabel={t("modals.people.businesses.rentalToggle")}
+            >
+              <View style={[styles.checkbox, rental && styles.checkboxOn]}>
+                {rental ? <Text style={styles.checkboxMark}>✓</Text> : null}
+              </View>
+              <View style={styles.rowTextWrap}>
+                <Text style={styles.rowName}>
+                  🏠 {t("modals.people.businesses.rentalToggle")}
+                </Text>
+                <Text style={styles.rowCount}>
+                  {t("modals.people.businesses.rentalHint")}
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            {error && <Text style={styles.errorText}>{error}</Text>}
+
+            <View style={styles.formButtons}>
+              <TouchableOpacity
+                style={styles.cancelEditButton}
+                onPress={resetForm}
+                accessibilityRole="button"
+              >
+                <Text style={styles.cancelEditText}>{t("common.cancel")}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.addButton, !canSubmit && styles.addButtonDisabled]}
+                onPress={handleSubmit}
+                disabled={!canSubmit}
+              >
+                <Text style={styles.addButtonText}>
+                  {saving
+                    ? t("modals.people.manage.saving")
+                    : editingId
+                      ? t("modals.people.manage.saveName")
+                      : t("modals.people.businesses.add")}
+                </Text>
+              </TouchableOpacity>
+            </View>
+    </View>
+  );
+
   return (
     <SheetModal
       visible={visible}
@@ -240,69 +314,23 @@ const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
               </TouchableOpacity>
             ) : null}
 
-            {/* ── Add / rename form ── */}
-            <View style={styles.field}>
-              <Text style={styles.label}>
-                {editingId ? t("modals.people.businesses.renameLabel") : t("modals.people.manage.name")}
-              </Text>
-              <TextInput
-                style={styles.input}
-                placeholder={t("modals.people.businesses.placeholder")}
-                placeholderTextColor={colors.textMuted}
-                value={name}
-                onChangeText={(text) => {
-                  setName(text);
-                  if (error) setError(null);
-                }}
-                maxLength={MAX_BUSINESS_NAME_LENGTH}
-              />
-            </View>
-
-            <TouchableOpacity
-              style={styles.rentalRow}
-              onPress={() => setRental((on) => !on)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: rental }}
-              accessibilityLabel={t("modals.people.businesses.rentalToggle")}
-            >
-              <View style={[styles.checkbox, rental && styles.checkboxOn]}>
-                {rental ? <Text style={styles.checkboxMark}>✓</Text> : null}
-              </View>
-              <View style={styles.rowTextWrap}>
-                <Text style={styles.rowName}>
-                  🏠 {t("modals.people.businesses.rentalToggle")}
-                </Text>
-                <Text style={styles.rowCount}>
-                  {t("modals.people.businesses.rentalHint")}
-                </Text>
-              </View>
-            </TouchableOpacity>
-
-            {error && <Text style={styles.errorText}>{error}</Text>}
-
-            <View style={styles.formButtons}>
-              {editingId && (
-                <TouchableOpacity
-                  style={styles.cancelEditButton}
-                  onPress={resetForm}
-                >
-                  <Text style={styles.cancelEditText}>{t("common.cancel")}</Text>
-                </TouchableOpacity>
-              )}
+            {/* ── Add (folded until asked for; open when there is nothing yet) ── */}
+            {editingId ? null : adding || businesses.length === 0 ? (
+              renderForm()
+            ) : (
               <TouchableOpacity
-                style={[styles.addButton, !canSubmit && styles.addButtonDisabled]}
-                onPress={handleSubmit}
-                disabled={!canSubmit}
+                style={styles.addButton}
+                onPress={() => {
+                  resetForm();
+                  setAdding(true);
+                }}
+                accessibilityRole="button"
               >
                 <Text style={styles.addButtonText}>
-                  {saving
-                    ? t("modals.people.manage.saving")
-                    : editingId
-                      ? t("modals.people.manage.saveName")
-                      : t("modals.people.businesses.add")}
+                  + {t("modals.people.businesses.add")}
                 </Text>
               </TouchableOpacity>
-            </View>
+            )}
 
             {/* ── Existing list ── */}
             <Text style={[styles.label, styles.listHeader]}>
@@ -315,55 +343,83 @@ const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
                 const count = entryCounts[business.id] ?? 0;
                 const isRental = isRentalBusiness(business);
                 const rentOwed = buildRentRoll(business, entries).totalOutstanding;
-                return (
-                  <View key={business.id} style={styles.row}>
-                    <Text style={styles.rowIcon}>{isRental ? "🏠" : "💼"}</Text>
-                    <View style={styles.rowTextWrap}>
-                      <Text style={styles.rowName} numberOfLines={1}>
-                        {business.name}
-                      </Text>
-                      <Text style={styles.rowCount}>
-                        {count === 0
-                          ? t("modals.people.businesses.noEntries")
-                          : t("modals.people.businesses.entries", { count })}
-                      </Text>
-                      {rentOwed > 0 ? (
-                        <Text style={styles.rowOwed}>
-                          {t("modals.people.businesses.tenantsOwed", {
-                            amount: formatCurrency(rentOwed),
-                          })}
-                        </Text>
-                      ) : null}
+                const openTenants = () => {
+                  resetForm();
+                  setTenantsFor(business.id);
+                };
+                if (editingId === business.id) {
+                  return (
+                    <View key={business.id} style={styles.card}>
+                      {renderForm()}
                     </View>
-                    {isRental ? (
+                  );
+                }
+                return (
+                  <View key={business.id} style={styles.card}>
+                    {/* The card opens what the business is for: its tenants, else its settings. */}
+                    <TouchableOpacity
+                      style={styles.cardHeader}
+                      onPress={isRental ? openTenants : () => handleStartRename(business)}
+                      activeOpacity={0.7}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        isRental
+                          ? t("modals.people.businesses.tenantsA11y", { name: business.name })
+                          : t("modals.people.manage.renameA11y", { name: business.name })
+                      }
+                    >
+                      <Text style={styles.rowIcon}>{isRental ? "🏠" : "💼"}</Text>
+                      <View style={styles.rowTextWrap}>
+                        <Text style={styles.rowName} numberOfLines={1}>
+                          {business.name}
+                        </Text>
+                        <Text style={styles.rowCount}>
+                          {count === 0
+                            ? t("modals.people.businesses.noEntries")
+                            : t("modals.people.businesses.entries", { count })}
+                        </Text>
+                        {rentOwed > 0 ? (
+                          <Text style={styles.rowOwed}>
+                            {t("modals.people.businesses.tenantsOwed", {
+                              amount: formatCurrency(rentOwed),
+                            })}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Text style={styles.shortcutArrow}>›</Text>
+                    </TouchableOpacity>
+                    <View style={styles.cardActions}>
+                      {isRental ? (
+                        <TouchableOpacity
+                          style={[styles.chip, styles.chipPrimary]}
+                          onPress={openTenants}
+                          accessibilityRole="button"
+                          accessibilityLabel={t("modals.people.businesses.tenantsA11y", { name: business.name })}
+                        >
+                          <Text style={[styles.chipText, styles.chipPrimaryText]}>
+                            🔑 {t("modals.people.businesses.tenantsLink")}
+                          </Text>
+                        </TouchableOpacity>
+                      ) : null}
                       <TouchableOpacity
-                        onPress={() => {
-                          resetForm();
-                          setTenantsFor(business.id);
-                        }}
+                        style={styles.chip}
+                        onPress={() => handleStartRename(business)}
                         accessibilityRole="button"
-                        accessibilityLabel={t("modals.people.businesses.tenantsA11y", { name: business.name })}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        accessibilityLabel={t("modals.people.manage.renameA11y", { name: business.name })}
                       >
-                        <Text style={styles.rowRename}>{t("modals.people.businesses.tenantsLink")}</Text>
+                        <Text style={styles.chipText}>{t("common.edit")}</Text>
                       </TouchableOpacity>
-                    ) : null}
-                    <TouchableOpacity
-                      onPress={() => handleStartRename(business)}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("modals.people.manage.renameA11y", { name: business.name })}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    >
-                      <Text style={styles.rowRename}>{t("common.edit")}</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => handleDelete(business.id, business.name)}
-                      accessibilityRole="button"
-                      accessibilityLabel={t("modals.people.manage.deleteA11y", { name: business.name })}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    >
-                      <Text style={styles.rowDelete}>{t("common.delete")}</Text>
-                    </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.chip}
+                        onPress={() => handleDelete(business.id, business.name)}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("modals.people.manage.deleteA11y", { name: business.name })}
+                      >
+                        <Text style={[styles.chipText, styles.chipDangerText]}>
+                          {t("common.delete")}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 );
               })
@@ -463,14 +519,41 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
       fontSize: scale(13),
       fontStyle: "italic",
     },
-    row: {
+    formCard: { gap: tokens.gap },
+    card: {
+      gap: tokens.gapSm,
+      padding: tokens.pad,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      borderRadius: tokens.radius,
+      backgroundColor: colors.bg,
+    },
+    cardHeader: {
       flexDirection: "row",
       alignItems: "center",
       gap: tokens.gap,
-      paddingVertical: tokens.padSm,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.cardBorder,
     },
+    cardActions: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: tokens.gapSm,
+    },
+    chip: {
+      minHeight: 40,
+      paddingHorizontal: tokens.pad,
+      justifyContent: "center",
+      borderRadius: tokens.radius,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+    },
+    chipPrimary: { borderColor: colors.accent },
+    chipText: {
+      color: colors.textDim,
+      fontSize: scale(14),
+      fontWeight: "600",
+    },
+    chipPrimaryText: { color: colors.accent },
+    chipDangerText: { color: colors.danger },
     rentalRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -509,17 +592,6 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
       fontSize: scale(12),
       fontWeight: "600",
       marginTop: 2,
-    },
-    rowRename: {
-      color: colors.accent,
-      fontSize: scale(14),
-      fontWeight: "600",
-      marginRight: 4,
-    },
-    rowDelete: {
-      color: colors.danger,
-      fontSize: scale(14),
-      fontWeight: "600",
     },
   });
 };

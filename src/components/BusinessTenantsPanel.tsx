@@ -828,53 +828,72 @@ const BusinessTenantsPanel: React.FC<BusinessTenantsPanelProps> = ({
           </View>
         </View>
 
-        <View style={styles.actionRow}>
+        {/* The one thing done most gets the button; the rest are chips. */}
+        <View style={styles.mainActions}>
           <TouchableOpacity
+            style={styles.primaryButton}
             onPress={() => (paying ? setPaymentFor(null) : openPayment(ledger))}
             accessibilityRole="button"
+            accessibilityState={{ expanded: paying }}
             accessibilityLabel={t("modals.people.tenants.logPaymentA11y", {
               name: tenant.name,
             })}
           >
-            <Text style={styles.link}>{t("modals.people.tenants.logPayment")}</Text>
+            <Text style={styles.primaryText}>{t("modals.people.tenants.logPayment")}</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            onPress={() => (charging ? setChargeFor(null) : openCharge(ledger))}
-            accessibilityRole="button"
-            accessibilityLabel={t("modals.people.tenants.addChargeA11y", {
-              name: tenant.name,
-            })}
-          >
-            <Text style={styles.link}>{t("modals.people.tenants.addCharge")}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => (catchingUp ? setPastFor(null) : openPast(ledger))}
-            accessibilityRole="button"
-            accessibilityLabel={t("modals.people.tenants.pastPaymentsA11y", {
-              name: tenant.name,
-            })}
-          >
-            <Text style={styles.link}>{t("modals.people.tenants.pastPayments")}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
+            style={[styles.secondaryButton, showHistory && styles.chipOn]}
             onPress={() => setHistoryFor(showHistory ? null : tenant.id)}
             accessibilityRole="button"
             accessibilityState={{ expanded: showHistory }}
           >
-            <Text style={styles.link}>
+            <Text style={[styles.secondaryText, showHistory && styles.chipOnText]}>
               {showHistory
                 ? t("modals.people.tenants.hideHistory")
                 : t("modals.people.tenants.history")}
             </Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => openEdit(ledger)} accessibilityRole="button">
-            <Text style={styles.link}>{t("common.edit")}</Text>
+        </View>
+        <View style={styles.actionRow}>
+          <TouchableOpacity
+            style={[styles.chip, charging && styles.chipOn]}
+            onPress={() => (charging ? setChargeFor(null) : openCharge(ledger))}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: charging }}
+            accessibilityLabel={t("modals.people.tenants.addChargeA11y", {
+              name: tenant.name,
+            })}
+          >
+            <Text style={[styles.chipText, charging && styles.chipOnText]}>
+              {t("modals.people.tenants.addCharge")}
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity
+            style={[styles.chip, catchingUp && styles.chipOn]}
+            onPress={() => (catchingUp ? setPastFor(null) : openPast(ledger))}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: catchingUp }}
+            accessibilityLabel={t("modals.people.tenants.pastPaymentsA11y", {
+              name: tenant.name,
+            })}
+          >
+            <Text style={[styles.chipText, catchingUp && styles.chipOnText]}>
+              {t("modals.people.tenants.pastPayments")}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.chip}
+            onPress={() => openEdit(ledger)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.chipText}>{t("common.edit")}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.chip}
             onPress={() => handleRemoveTenant(ledger)}
             accessibilityRole="button"
           >
-            <Text style={styles.linkDanger}>{t("common.remove")}</Text>
+            <Text style={[styles.chipText, styles.chipDangerText]}>{t("common.remove")}</Text>
           </TouchableOpacity>
         </View>
 
@@ -1021,8 +1040,8 @@ const BusinessTenantsPanel: React.FC<BusinessTenantsPanelProps> = ({
 
   return (
     <View style={styles.wrap}>
-      <TouchableOpacity onPress={onBack} accessibilityRole="button">
-        <Text style={styles.link}>{t("modals.people.tenants.back")}</Text>
+      <TouchableOpacity style={styles.backChip} onPress={onBack} accessibilityRole="button">
+        <Text style={styles.chipText}>{t("modals.people.tenants.back")}</Text>
       </TouchableOpacity>
       <Text style={styles.title}>
         {t("modals.people.tenants.title", { name: business.name })}
@@ -1134,7 +1153,7 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
     tenantTextWrap: { flex: 1 },
     tenantName: {
       color: colors.text,
-      fontSize: scale(15),
+      fontSize: scale(16),
       fontWeight: "700",
     },
     tenantMeta: {
@@ -1144,21 +1163,45 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
     },
     balanceWrap: { alignItems: "flex-end", flexShrink: 1 },
     balance: {
-      fontSize: scale(14),
-      fontWeight: "700",
+      fontSize: scale(17),
+      fontWeight: "800",
       textAlign: "right",
+    },
+    mainActions: {
+      flexDirection: "row",
+      gap: tokens.gapSm,
+      marginTop: tokens.gapSm,
     },
     actionRow: {
       flexDirection: "row",
       flexWrap: "wrap",
-      columnGap: tokens.pad,
-      rowGap: tokens.gapSm,
+      gap: tokens.gapSm,
     },
-    link: {
-      color: colors.accent,
-      fontSize: scale(14),
+    chip: {
+      minHeight: 40,
+      paddingHorizontal: tokens.padSm,
+      justifyContent: "center",
+      borderRadius: tokens.radius,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+    },
+    backChip: {
+      alignSelf: "flex-start",
+      minHeight: 40,
+      paddingHorizontal: tokens.padSm,
+      justifyContent: "center",
+      borderRadius: tokens.radius,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+    },
+    chipOn: { borderColor: colors.accent },
+    chipText: {
+      color: colors.textDim,
+      fontSize: scale(13),
       fontWeight: "600",
     },
+    chipOnText: { color: colors.accent },
+    chipDangerText: { color: colors.danger },
     linkDanger: {
       color: colors.danger,
       fontSize: scale(14),

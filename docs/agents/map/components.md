@@ -290,7 +290,7 @@ The money-lent-out tracker under Profile → People: every expense marked "lent 
 
 ### **ManageBusinessesModal.tsx** — Manage Businesses
 Modal-as-sub-screen (visible/onClose) for adding, renaming, and deleting the businesses expense entries can be tagged with.
-<sub>~550 lines · exports: `ManageBusinessesModal (default)` · used by 1: screens/profile/BusinessSection.tsx</sub>
+<sub>~600 lines · exports: `ManageBusinessesModal (default)` · used by 1: screens/profile/BusinessSection.tsx</sub>
 
 ### **ManageCategoriesModal.tsx** — Manage Custom Categories
 Modal-as-sub-screen (visible/onClose) for adding and deleting user-defined budget categories, and for hiding built-in ones.
