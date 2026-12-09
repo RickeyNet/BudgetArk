@@ -23,7 +23,8 @@ change. Project skills in `.claude/skills/`: `handback` (finishing any task),
 record), `storage-migration` (changing what is already stored), `release-note`,
 `ui-string` (adding or rewording UI text), `notification-type` (a new local
 reminder or a change to one), `commit-staging` ("commit staging" / "next":
-split uncommitted work into one checked commit at a time); their checker
+split uncommitted work into one checked commit at a time),
+`proactive-next-steps` (end of every task: lettered next steps); their checker
 scripts report the gaps.
 Grep the map before opening large files; for one over ~300 lines run
 `npm run outline -- <file>` and read only the line range you need. After adding, removing or renaming

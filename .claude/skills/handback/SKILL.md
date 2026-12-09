@@ -56,6 +56,8 @@ Write it in this order:
    belongs - a lint rule in `eslint-rules/budgetark.js`, a test, a folder's
    `CLAUDE.md`, a recipe or a skill - so the source improves, not just this
    change.
-5. **Suggested commit message** in a code block: Conventional Commits
+5. **Next**: lettered next steps per the `proactive-next-steps` skill,
+   item A always `commit staging`.
+6. **Suggested commit message** in a code block: Conventional Commits
    (`feat(scope):`, `fix(scope):`, `chore:`), a subject under 72
    characters, and a body that says *why*, as recent `git log` entries do.
