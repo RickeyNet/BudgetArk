@@ -45,6 +45,7 @@ export const modalsData: Localized<typeof en> = {
       deletedBusiness: "(gelöschtes Unternehmen)",
       deletedPerson: "(gelöschte Person)",
       deletedBill: "(gelöschte Rechnung)",
+      deletedTenant: "(entfernter Mieter)",
     },
     editor: {
       whenImports: "WENN DIESER HÄNDLER IMPORTIERT WIRD",
@@ -61,6 +62,10 @@ export const modalsData: Localized<typeof en> = {
       notABillPill: "Keine Rechnung",
       incomeLabel: "WESSEN GEHALT?",
       notAPaycheckPill: "Kein Gehalt",
+      tenantLabel: "MIETE VON MIETER",
+      notRentPill: "Keine Miete",
+      tenantHelp:
+        "Ohne Mieter warten Einzahlungen von diesem Händler im Posteingang, bis du angibst, wer gezahlt hat.",
       debtHelp:
         "Zahlungen an diesen Händler werden auf der Schuld gebucht (Saldo und Verlauf im Schulden-Tab), statt als Ausgabe abgelegt zu werden. Die Kategorie oben wird nicht verwendet.",
       deleteRule: "Regel löschen",

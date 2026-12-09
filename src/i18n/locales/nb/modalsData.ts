@@ -45,6 +45,7 @@ export const modalsData: Localized<typeof en> = {
       deletedBusiness: "(slettet bedrift)",
       deletedPerson: "(slettet person)",
       deletedBill: "(slettet regning)",
+      deletedTenant: "(fjernet leietaker)",
     },
     editor: {
       whenImports: "NÅR DENNE FORHANDLEREN IMPORTERES",
@@ -61,6 +62,10 @@ export const modalsData: Localized<typeof en> = {
       notABillPill: "Ikke en regning",
       incomeLabel: "HVEM SIN LØNN?",
       notAPaycheckPill: "Ikke lønn",
+      tenantLabel: "LEIE FRA LEIETAKER",
+      notRentPill: "Ikke leie",
+      tenantHelp:
+        "Uten leietaker venter innskudd fra denne forhandleren i innboksen til du sier hvem som betalte.",
       debtHelp:
         "Betalinger til denne forhandleren logges på gjeldsposten (saldo og historikk i Gjeld-fanen) i stedet for å bokføres som utgift. Kategorien over brukes ikke.",
       deleteRule: "Slett regel",

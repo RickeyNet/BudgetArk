@@ -37,6 +37,12 @@ export interface MerchantRuleEditForm {
    * form (utils/inboxDebtPayments.debtIdFromOption) - never both set.
    */
   debtId?: string;
+  /**
+   * Undefined = "Not rent". The tenant of `businessId` whose rent this
+   * merchant's deposits are (MerchantRule.tenantId); the modal clears it
+   * when the business pick changes.
+   */
+  tenantId?: string;
 }
 
 /**
@@ -52,6 +58,7 @@ export interface MerchantRuleUpdate {
   personIds?: readonly string[] | null;
   recurringEntryId?: string | null;
   debtId?: string | null;
+  tenantId?: string | null;
 }
 
 export const buildMerchantRuleUpdate = (
@@ -72,4 +79,5 @@ export const buildMerchantRuleUpdate = (
       : null,
   recurringEntryId: form.ignore ? undefined : form.recurringEntryId ?? null,
   debtId: form.ignore ? undefined : form.debtId ?? null,
+  tenantId: form.ignore ? undefined : form.tenantId ?? null,
 });

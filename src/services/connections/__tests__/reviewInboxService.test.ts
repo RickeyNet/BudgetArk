@@ -452,6 +452,34 @@ describe("approvePendingTransaction", () => {
       expect(rulesNow()[0].tenantId).toBeUndefined();
     });
 
+    it("the Rules screen can set, reject and clear a rule's tenant", async () => {
+      seed(BUSINESSES_KEY, { businesses: [rental], version: 1 });
+      seed(INBOX_KEY, [rentDeposit()]);
+      await approvePendingTransaction({
+        pendingId: "p-rent",
+        category: "Other",
+        businessId: "biz-rental",
+        rememberRule: true,
+      });
+      const ruleId = rulesNow()[0].id;
+      expect(rulesNow()[0].tenantId).toBeUndefined();
+
+      // A held deposit is filed as soon as the rule learns the tenant.
+      seed(INBOX_KEY, [rentDeposit({ id: "p-rent-2", suggestedBusinessId: "biz-rental" })]);
+      const result = await changeMerchantRule({ ruleId, action: "approve", tenantId: "ten-1" });
+      expect(rulesNow()[0].tenantId).toBe("ten-1");
+      expect(result.autoApprovedCount).toBe(1);
+      expect(entriesNow().find((e: any) => e.externalTxId === "p-rent-2")?.tenantId).toBe("ten-1");
+
+      // Not a tenant of the rule's business: never remembered.
+      await changeMerchantRule({ ruleId, action: "approve", tenantId: "ten-nope" });
+      expect(rulesNow()[0].tenantId).toBeUndefined();
+
+      await changeMerchantRule({ ruleId, action: "approve", tenantId: "ten-1" });
+      await changeMerchantRule({ ruleId, action: "approve", tenantId: null });
+      expect(rulesNow()[0].tenantId).toBeUndefined();
+    });
+
     it("vendor-group approval leaves rent in the inbox for a tenant pick", async () => {
       seed(BUSINESSES_KEY, { businesses: [rental], version: 1 });
       seed(INBOX_KEY, [

@@ -6,7 +6,7 @@
 | area | covers | files | ~lines | files with tests |
 | --- | --- | ---: | ---: | ---: |
 | [screens](screens.md) | Screens (tabs + pushed screens) | 24 | 20,620 | 0 |
-| [components](components.md) | Components (modals, cards, shared UI) | 122 | 49,180 | 0 |
+| [components](components.md) | Components (modals, cards, shared UI) | 122 | 49,230 | 0 |
 | [storage](storage.md) | Storage (encrypted persistence, one module per domain) | 55 | 7,380 | 35 |
 | [sync](sync.md) | P2P LAN partner sync | 11 | 3,380 | 11 |
 | [services](services.md) | Services (bank connections, backups, attachments, quotes) | 32 | 7,280 | 26 |

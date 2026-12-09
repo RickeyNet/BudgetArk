@@ -306,7 +306,7 @@ Renders a single achievement badge: a tier-colored ring drawn with react-native-
 
 ### **MerchantRulesModal.tsx** — Merchant Rules Manager
 Where "Always do this" decisions from the Review Inbox can be changed later. Lists every remembered merchant rule; each row expands so the user can flip it between "always skip", auto-approve, and suggest-only ("always categorize as X"), pick a different …
-<sub>~850 lines · exports: `MerchantRulesModal (default)` · used by 1: ReviewInboxModal.tsx</sub>
+<sub>~900 lines · exports: `MerchantRulesModal (default)` · used by 1: ReviewInboxModal.tsx</sub>
 
 ### **MonthBalancePromptModal.tsx** — Month Balance Prompt Modal
 Asks for the month's starting checking balance - fired once per calendar month from the Budget tab (skippable, never re-nags until next month) and reachable any time from the Cash Flow card's Set/Update button.

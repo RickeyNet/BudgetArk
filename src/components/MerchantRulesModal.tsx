@@ -6,8 +6,9 @@
  * later. Lists every remembered merchant rule; each row expands so the user
  * can flip it between "always skip", auto-approve, and suggest-only
  * ("always categorize as X"), pick a different category, edit the
- * remembered rename/business/person, or delete it. Changes are re-applied
- * to items still in
+ * remembered rename/business/person - and, on a deposit rule into a rental
+ * business, the tenant whose rent it is - or delete it. Changes are
+ * re-applied to items still in
  * the inbox via reviewInboxService; already-skipped transactions stay
  * skipped (the ingest ledger remembers them), which the header explains.
  *
@@ -66,6 +67,7 @@ import {
 import { getCategoryIcon } from "../data/categoryIcons";
 import { triggerHaptic } from "../utils/haptics";
 import { buildMerchantRuleUpdate } from "../utils/merchantRuleUpdate";
+import { businessTenants } from "../utils/tenants";
 
 interface MerchantRulesModalProps {
   visible: boolean;
@@ -145,6 +147,11 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
   const [draftCategory, setDraftCategory] = useState<CategoryName>("Other");
   const [draftRename, setDraftRename] = useState("");
   const [draftBusinessId, setDraftBusinessId] = useState<string | undefined>(
+    undefined,
+  );
+  // Deposit rules only: the tenant of the picked business whose rent this
+  // merchant's deposits are (MerchantRule.tenantId).
+  const [draftTenantId, setDraftTenantId] = useState<string | undefined>(
     undefined,
   );
   // Multi-select, like the entry form and the inbox: one rule can assign
@@ -254,6 +261,7 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
       setDraftCategory(rule.category);
       setDraftRename(rule.renameTo ?? "");
       setDraftBusinessId(rule.businessId);
+      setDraftTenantId(rule.type === "income" ? rule.tenantId : undefined);
       setDraftPersonIds(entryPersonIds(rule));
       setDraftRecurringId(
         rule.debtId ? debtOptionId(rule.debtId) : rule.recurringEntryId,
@@ -281,6 +289,7 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
               category: draftCategory,
               renameTo: draftRename,
               businessId: draftBusinessId,
+              tenantId: draftBusinessId ? draftTenantId : undefined,
               personIds: draftPersonIds,
               recurringEntryId: draftDebtId ? undefined : draftRecurringId,
               debtId: draftDebtId,
@@ -308,6 +317,7 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
       draftPersonIds,
       draftRecurringId,
       draftRename,
+      draftTenantId,
       loadRules,
       refresh,
     ],
@@ -366,6 +376,15 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
         `💼 ${businesses.find((b) => b.id === rule.businessId)?.name ?? t("modals.data.rules.behavior.deletedBusiness")}`,
       );
     }
+    if (rule.businessId && rule.tenantId && rule.type === "income") {
+      // A tenant who was removed no longer files anything: say so.
+      const tenant = businessTenants(
+        businesses.find((b) => b.id === rule.businessId),
+      ).find((candidate) => candidate.id === rule.tenantId);
+      parts.push(
+        `🔑 ${tenant?.name ?? t("modals.data.rules.behavior.deletedTenant")}`,
+      );
+    }
     const rulePeople = entryPersonIds(rule);
     if (rulePeople.length > 0) {
       parts.push(
@@ -402,6 +421,16 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
   const renderRule = ({ item: rule }: { item: MerchantRule }) => {
     const expanded = expandedId === rule.id;
     const busy = busyId === rule.id;
+    // Rent from a tenant: a deposit rule into a business that has tenants.
+    const tenantOptions =
+      expanded && rule.type === "income" && draftBusinessId
+        ? businessTenants(businesses.find((b) => b.id === draftBusinessId))
+        : [];
+    const showTenantPicker =
+      expanded &&
+      !draftIgnore &&
+      rule.type === "income" &&
+      (tenantOptions.length > 0 || (!!draftBusinessId && !!draftTenantId));
     return (
       <MerchantRuleRow
         rule={rule}
@@ -468,11 +497,33 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
                 <TagPillPicker
                     options={businesses}
                     value={draftBusinessId}
-                    onChange={setDraftBusinessId}
+                    onChange={(businessId) => {
+                      // A tenant belongs to one business.
+                      if (businessId !== draftBusinessId) setDraftTenantId(undefined);
+                      setDraftBusinessId(businessId);
+                    }}
                     noneLabel={t("modals.data.rules.editor.personalPill")}
                     glyph="💼"
                     deletedLabel={t("modals.data.rules.behavior.deletedBusiness")}
                   />
+              </>
+            ) : null}
+            {showTenantPicker ? (
+              <>
+                <Text style={styles.label}>{t("modals.data.rules.editor.tenantLabel")}</Text>
+                <TagPillPicker
+                    options={tenantOptions}
+                    value={draftTenantId}
+                    onChange={setDraftTenantId}
+                    noneLabel={t("modals.data.rules.editor.notRentPill")}
+                    glyph="🔑"
+                    deletedLabel={t("modals.data.rules.behavior.deletedTenant")}
+                  />
+                {!tenantOptions.some((option) => option.id === draftTenantId) ? (
+                  <Text style={styles.autoApproveLabel}>
+                    {t("modals.data.rules.editor.tenantHelp")}
+                  </Text>
+                ) : null}
               </>
             ) : null}
             {!draftIgnore &&
@@ -592,6 +643,7 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
               draftCategory,
               draftRename,
               draftBusinessId,
+              draftTenantId,
               draftPersonIds,
               busyId,
             ]}

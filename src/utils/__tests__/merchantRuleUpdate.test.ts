@@ -85,6 +85,7 @@ describe("buildMerchantRuleUpdate", () => {
       renameTo: undefined,
       businessId: undefined,
       personIds: undefined,
+      tenantId: undefined,
     });
   });
 
@@ -118,6 +119,18 @@ describe("buildMerchantRuleUpdate", () => {
     ).toBeUndefined();
   });
 
+  it("sends the tenant with the same clear/keep contract", () => {
+    expect(
+      buildMerchantRuleUpdate(buildForm({ tenantId: "ten-1" }), rule).tenantId
+    ).toBe("ten-1");
+    // "Not rent" clears a remembered tenant.
+    expect(buildMerchantRuleUpdate(buildForm(), rule).tenantId).toBeNull();
+    expect(
+      buildMerchantRuleUpdate(buildForm({ ignore: true, tenantId: "ten-1" }), rule)
+        .tenantId
+    ).toBeUndefined();
+  });
+
   it("passes the rename field through verbatim, empty string included", () => {
     // Empty clears the rename downstream; trimming/sanitizing is the
     // service's job, so the raw text goes out unchanged.
@@ -142,6 +155,7 @@ describe("buildMerchantRuleUpdate", () => {
       "recurringEntryId",
       "renameTo",
       "ruleId",
+      "tenantId",
     ]);
     expect(rule.updatedAt).toBe(makeMerchantRule().updatedAt);
   });

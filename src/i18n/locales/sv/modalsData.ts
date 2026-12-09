@@ -45,6 +45,7 @@ export const modalsData: Localized<typeof en> = {
       deletedBusiness: "(borttaget företag)",
       deletedPerson: "(borttagen person)",
       deletedBill: "(borttagen räkning)",
+      deletedTenant: "(borttagen hyresgäst)",
     },
     editor: {
       whenImports: "NÄR DEN HÄR HANDLAREN IMPORTERAS",
@@ -61,6 +62,10 @@ export const modalsData: Localized<typeof en> = {
       notABillPill: "Ingen räkning",
       incomeLabel: "VEMS LÖN?",
       notAPaycheckPill: "Ingen lön",
+      tenantLabel: "HYRA FRÅN HYRESGÄST",
+      notRentPill: "Inte hyra",
+      tenantHelp:
+        "Utan hyresgäst väntar insättningar från den här handlaren i inkorgen tills du anger vem som betalade.",
       debtHelp:
         "Betalningar till den här handlaren loggas på skulden (saldo och historik på fliken Skulder) i stället för att bokföras som utgift. Kategorin ovan används inte.",
       deleteRule: "Ta bort regel",

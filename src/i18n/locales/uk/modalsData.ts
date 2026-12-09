@@ -47,6 +47,7 @@ export const modalsData: LocalizedPlural<typeof en> = {
       deletedBusiness: "(видалений бізнес)",
       deletedPerson: "(видалена людина)",
       deletedBill: "(видалений рахунок)",
+      deletedTenant: "(видалений орендар)",
     },
     editor: {
       whenImports: "ПІД ЧАС ІМПОРТУ ВІД ЦЬОГО ПРОДАВЦЯ",
@@ -63,6 +64,10 @@ export const modalsData: LocalizedPlural<typeof en> = {
       notABillPill: "Не рахунок",
       incomeLabel: "ЧИЯ ЗАРПЛАТА?",
       notAPaycheckPill: "Не зарплата",
+      tenantLabel: "ОРЕНДА ВІД ОРЕНДАРЯ",
+      notRentPill: "Не оренда",
+      tenantHelp:
+        "Без орендаря надходження від цього продавця чекають у вхідних, доки ви не вкажете, хто заплатив.",
       debtHelp:
         "Платежі цьому продавцю записуються за боргом (баланс та історія на вкладці «Борги»), а не як витрата. Категорія вище не використовується.",
       deleteRule: "Видалити правило",

@@ -45,6 +45,7 @@ export const modalsData = {
       deletedBusiness: "(deleted business)",
       deletedPerson: "(deleted person)",
       deletedBill: "(deleted bill)",
+      deletedTenant: "(removed tenant)",
     },
     editor: {
       whenImports: "WHEN THIS MERCHANT IMPORTS",
@@ -61,6 +62,10 @@ export const modalsData = {
       notABillPill: "Not a bill",
       incomeLabel: "WHOSE PAYCHECK?",
       notAPaycheckPill: "Not a paycheck",
+      tenantLabel: "RENT FROM TENANT",
+      notRentPill: "Not rent",
+      tenantHelp:
+        "Without a tenant, deposits from this merchant wait in the inbox for you to say who paid.",
       debtHelp:
         "Payments to this merchant are logged on the debt (Debts tab balance and history) instead of being filed as an expense. The category above is not used.",
       deleteRule: "Delete Rule",

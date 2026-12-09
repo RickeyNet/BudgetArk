@@ -919,6 +919,13 @@ export interface ChangeRuleOptions {
    * MerchantRule.debtId). Same null/omit contract as businessId.
    */
   debtId?: string | null;
+  /**
+   * Tenant whose rent future deposits are (see MerchantRule.tenantId).
+   * `null` clears it; omit to keep the rule's current tenant (dropped
+   * anyway when the business changes). An id is kept only on an income
+   * rule and only when it is a tenant of the rule's business.
+   */
+  tenantId?: string | null;
 }
 
 /**
@@ -958,9 +965,18 @@ export const changeMerchantRule = async (
       : opts.recurringEntryId ?? undefined;
   const debtId =
     opts.debtId === undefined ? rule.debtId : opts.debtId ?? undefined;
+  // A tenant belongs to one business: moving the rule drops it. A newly
+  // picked one is checked against that business (fail closed: an id that
+  // is not its tenant is not remembered).
+  let tenantId: string | undefined;
+  if (opts.tenantId === undefined) {
+    tenantId = businessId === rule.businessId ? rule.tenantId : undefined;
+  } else if (opts.tenantId && businessId) {
+    const business = (await getBusinesses()).find((b) => b.id === businessId);
+    tenantId = resolveTenantId(opts.tenantId, business, { type: rule.type });
+  }
   await updateMerchantRule(opts.ruleId, {
-    // A tenant belongs to one business: moving the rule drops it.
-    tenantId: businessId === rule.businessId ? rule.tenantId : undefined,
+    tenantId,
     action: opts.action,
     category:
       opts.action !== "ignore" && opts.category
