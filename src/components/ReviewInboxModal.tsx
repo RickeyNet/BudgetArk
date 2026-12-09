@@ -34,7 +34,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Modal,
   Platform,
@@ -45,6 +44,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost, { showConfirm } from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import type {
@@ -1030,7 +1030,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
    */
   const confirmBulkApprove = useCallback(() => {
     if (suggestedReadyCount === 0) return;
-    Alert.alert(
+    showConfirm(
       t("budget.inbox.bulk.confirmApproveTitle", { count: suggestedReadyCount }),
       t("budget.inbox.bulk.confirmApproveMessage"),
       [
@@ -1043,7 +1043,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
   const confirmSkipSection = useCallback(
     (items: PendingTransaction[]) => {
       if (items.length === 0) return;
-      Alert.alert(
+      showConfirm(
         t("budget.inbox.bulk.confirmSkipTitle", { count: items.length }),
         t("budget.inbox.bulk.confirmSkipMessage"),
         [
@@ -2304,6 +2304,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
         people={people}
         entries={entries}
       />
+      <ConfirmHost />
     </Modal>
   );
 };

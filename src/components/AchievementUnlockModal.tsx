@@ -18,6 +18,7 @@ import {
   View,
   useAnimatedValue,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import Medal from "./Medal";
 import ConfettiBurst from "./ConfettiBurst";
@@ -144,6 +145,7 @@ const AchievementUnlockModal: React.FC<AchievementUnlockModalProps> = ({
           </TouchableOpacity>
         </View>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

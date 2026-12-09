@@ -34,6 +34,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmDialog from "./ConfirmDialog";
+import ConfirmHost from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import {
   type AssetAccount,
@@ -1073,37 +1075,29 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
         {overlay}
       </View>
 
-      <Modal
+      <ConfirmDialog
         visible={confirmingRemove}
-        transparent
-        animationType="fade"
+        title={t("modals.connections.removeDialog.title")}
+        message={t("modals.connections.removeDialog.body")}
         onRequestClose={() => setConfirmingRemove(false)}
-      >
-        <View style={styles.dialogOverlay}>
-          <View style={styles.dialogBox}>
-            <Text style={styles.dialogTitle}>{t("modals.connections.removeDialog.title")}</Text>
-            <Text style={styles.dialogBody}>{t("modals.connections.removeDialog.body")}</Text>
-            <View style={styles.dialogActions}>
-              <TouchableOpacity
-                style={styles.dialogCancel}
-                onPress={() => setConfirmingRemove(false)}
-                disabled={removing}
-              >
-                <Text style={styles.dialogCancelText}>{t("modals.connections.removeDialog.keep")}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.dialogRemove, removing && styles.buttonDisabled]}
-                onPress={() => void handleRemove()}
-                disabled={removing}
-              >
-                <Text style={styles.dialogRemoveText}>
-                  {removing ? t("modals.connections.removeDialog.removing") : t("modals.connections.removeDialog.remove")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        buttons={[
+          {
+            text: t("modals.connections.removeDialog.keep"),
+            style: "cancel",
+            onPress: () => setConfirmingRemove(false),
+            disabled: removing,
+          },
+          {
+            text: removing
+              ? t("modals.connections.removeDialog.removing")
+              : t("modals.connections.removeDialog.remove"),
+            style: "destructive",
+            onPress: () => void handleRemove(),
+            disabled: removing,
+          },
+        ]}
+      />
+      <ConfirmHost />
     </Modal>
   );
 };
@@ -1374,62 +1368,6 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.textDim,
       fontSize: 15,
       fontWeight: "600",
-    },
-    dialogOverlay: {
-      flex: 1,
-      backgroundColor: colors.overlayStrong,
-      justifyContent: "center",
-      alignItems: "center",
-      paddingHorizontal: 28,
-    },
-    dialogBox: {
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
-      borderRadius: 16,
-      padding: 20,
-      gap: 12,
-      alignSelf: "stretch",
-    },
-    dialogTitle: {
-      color: colors.text,
-      fontSize: 17,
-      fontWeight: "700",
-    },
-    dialogBody: {
-      color: colors.textDim,
-      fontSize: 14,
-      lineHeight: 20,
-    },
-    dialogActions: {
-      flexDirection: "row",
-      gap: 12,
-      marginTop: 4,
-    },
-    dialogCancel: {
-      flex: 1,
-      paddingVertical: 12,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
-      alignItems: "center",
-    },
-    dialogCancelText: {
-      color: colors.textDim,
-      fontSize: 14,
-      fontWeight: "600",
-    },
-    dialogRemove: {
-      flex: 1,
-      paddingVertical: 12,
-      borderRadius: 10,
-      backgroundColor: colors.danger,
-      alignItems: "center",
-    },
-    dialogRemoveText: {
-      color: colors.dangerButtonText,
-      fontSize: 14,
-      fontWeight: "700",
     },
   });
 

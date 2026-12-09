@@ -20,6 +20,7 @@ import {
   Linking,
   ScrollView,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { openComposer } from "react-native-email-link";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
@@ -256,6 +257,7 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ visible, onClose, onResul
           </TouchableOpacity>
         </TouchableOpacity>
       </SheetKeyboardAvoider>
+      <ConfirmHost />
     </Modal>
   );
 };

@@ -16,6 +16,7 @@ import {
   Modal,
   StyleSheet,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import { Payment, Debt } from "../types";
 import {
@@ -437,6 +438,7 @@ const PaymentHistoryModal: React.FC<PaymentHistoryModalProps> = ({
           )}
         </View>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

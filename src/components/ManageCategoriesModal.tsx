@@ -12,7 +12,6 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import {
-  Alert,
   Modal,
   Platform,
   ScrollView,
@@ -22,6 +21,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost, { showConfirm } from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "../i18n/categoryLabel";
@@ -95,7 +95,7 @@ const ManageCategoriesModal: React.FC<ManageCategoriesModalProps> = ({
 
   const handleDelete = useCallback(
     (id: string, label: string) => {
-      Alert.alert(
+      showConfirm(
         t("modals.data.categories.confirmDelete.title"),
         t("modals.data.categories.confirmDelete.body", { name: label }),
         [
@@ -115,7 +115,7 @@ const ManageCategoriesModal: React.FC<ManageCategoriesModalProps> = ({
 
   const handleHideBuiltIn = useCallback(
     (label: string) => {
-      Alert.alert(
+      showConfirm(
         t("modals.data.categories.confirmHide.title"),
         t("modals.data.categories.confirmHide.body", {
           name: categoryLabel(t, label),
@@ -341,6 +341,7 @@ const ManageCategoriesModal: React.FC<ManageCategoriesModalProps> = ({
           </View>
         </View>
       </SheetKeyboardAvoider>
+      <ConfirmHost />
     </Modal>
   );
 };

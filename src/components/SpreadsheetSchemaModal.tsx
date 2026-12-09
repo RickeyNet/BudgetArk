@@ -18,6 +18,7 @@ import {
   ScrollView,
   TouchableOpacity,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/ThemeProvider";
 import type { ThemeColors } from "../theme/themes";
@@ -280,6 +281,7 @@ const SpreadsheetSchemaModal: React.FC<SpreadsheetSchemaModalProps> = ({
           </ScrollView>
         </View>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

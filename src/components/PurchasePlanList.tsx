@@ -27,6 +27,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { confirmDialogFrame } from "./ConfirmDialogCard";
+import ConfirmDialog from "./ConfirmDialog";
+import ConfirmHost from "./ConfirmHost";
 import { useFocusEffect } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 import { KeyboardAwareModalOverlay } from "./KeyboardAwareModalOverlay";
@@ -880,10 +883,10 @@ const PurchasePlanList: React.FC<PurchasePlanListProps> = ({
             })()}
             <View style={styles.dialogActions}>
               <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.bg }]}
+                style={[styles.dialogBtn, styles.dialogBtnCancel]}
                 onPress={closeContribute}
               >
-                <Text style={[styles.dialogBtnText, { color: colors.text }]}>
+                <Text style={[styles.dialogBtnText, styles.dialogBtnCancelText]}>
                   {t("common.cancel")}
                 </Text>
               </TouchableOpacity>
@@ -908,53 +911,38 @@ const PurchasePlanList: React.FC<PurchasePlanListProps> = ({
             </TouchableOpacity>
           </View>
         </KeyboardAwareModalOverlay>
+        <ConfirmHost />
       </Modal>
 
       {/* Delete confirm */}
-      <Modal
+      <ConfirmDialog
         visible={deleteTarget !== null}
-        animationType="fade"
-        transparent
+        title={t("bridge.planner.deleteDialog.title")}
+        message={
+          deleteTarget
+            ? t("bridge.planner.deleteDialog.message", {
+                name: deleteTarget.name,
+                amount: formatCurrency(deleteTarget.currentAmount),
+              })
+            : ""
+        }
         onRequestClose={() => setDeleteTarget(null)}
-      >
-        <View style={styles.dialogOverlay}>
-          <View style={styles.dialogBox}>
-            <Text style={styles.dialogTitle}>{t("bridge.planner.deleteDialog.title")}</Text>
-            <Text style={styles.dialogMessage}>
-              {deleteTarget
-                ? t("bridge.planner.deleteDialog.message", {
-                    name: deleteTarget.name,
-                    amount: formatCurrency(deleteTarget.currentAmount),
-                  })
-                : ""}
-            </Text>
-            <View style={styles.dialogActions}>
-              <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.bg }]}
-                onPress={() => setDeleteTarget(null)}
-              >
-                <Text style={[styles.dialogBtnText, { color: colors.text }]}>
-                  {t("bridge.planner.deleteDialog.keep")}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.danger }]}
-                onPress={handleDelete}
-              >
-                <Text style={[styles.dialogBtnText, { color: colors.dangerButtonText }]}>
-                  {t("common.delete")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        buttons={[
+          {
+            text: t("bridge.planner.deleteDialog.keep"),
+            style: "cancel",
+            onPress: () => setDeleteTarget(null),
+          },
+          { text: t("common.delete"), style: "destructive", onPress: handleDelete },
+        ]}
+      />
     </>
   );
 };
 
 const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
   const scale = (n: number) => Math.round(n * tokens.fontScale);
+  const frame = confirmDialogFrame(colors, tokens);
   return StyleSheet.create({
     emptyText: {
       fontSize: scale(13),
@@ -1178,47 +1166,20 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
       fontSize: 12,
       color: colors.textDim,
     },
-    dialogOverlay: {
-      flex: 1,
-      backgroundColor: colors.overlay,
-      justifyContent: "center",
-      paddingHorizontal: 28,
-    },
-    dialogBox: {
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
-      borderRadius: 16,
-      padding: 20,
-      gap: 10,
-    },
-    dialogTitle: {
-      fontSize: 17,
-      fontWeight: "700",
-      color: colors.text,
-      textAlign: "center",
-    },
-    dialogMessage: {
-      fontSize: 13,
-      color: colors.textDim,
-      textAlign: "center",
-      lineHeight: 18,
-    },
+    // The confirmation window's frame (confirmDialogFrame) around this form.
+    dialogOverlay: frame.overlay,
+    dialogBox: { ...frame.card, gap: 10 },
+    dialogTitle: frame.title,
+    dialogMessage: frame.message,
     dialogActions: {
       flexDirection: "row",
       gap: 10,
       marginTop: 4,
     },
-    dialogBtn: {
-      flex: 1,
-      borderRadius: 12,
-      paddingVertical: 12,
-      alignItems: "center",
-    },
-    dialogBtnText: {
-      fontSize: 14,
-      fontWeight: "700",
-    },
+    dialogBtn: { ...frame.button, flex: 1 },
+    dialogBtnCancel: frame.buttonCancel,
+    dialogBtnText: frame.buttonText,
+    dialogBtnCancelText: frame.buttonCancelText,
     deleteLink: {
       alignItems: "center",
       paddingVertical: 6,

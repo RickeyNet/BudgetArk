@@ -8,8 +8,10 @@
  * "Forgot PIN?" would show nothing.
  *
  * On desktop an alert becomes a native message box owned by the main
- * process (the same thing a phone's system alert is). The app's ~45 call
- * sites stay exactly as they are; reactNative.ts exports this as `Alert`.
+ * process (the same thing a phone's system alert is); reactNative.ts
+ * exports this as `Alert`. The app itself now shows its own themed dialog
+ * (`showConfirm`, components/ConfirmHost) and reaches `Alert` only as that
+ * dialog's fallback when no host is mounted - which is why this stays.
  *
  * A box that cannot be shown runs NO button handler: a confirmation that
  * failed to appear must never count as "yes".

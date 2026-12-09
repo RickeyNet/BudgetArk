@@ -17,6 +17,7 @@ import {
   ScrollView,
   Linking,
 } from "react-native";
+import ConfirmHost from "../../components/ConfirmHost";
 import { useTranslation } from "react-i18next";
 import { RELEASE_NOTES, type ReleaseNote } from "../../data/releaseNotes";
 import { useTheme } from "../../theme/ThemeProvider";
@@ -232,6 +233,7 @@ const AboutSection: React.FC<AboutSectionProps> = ({
             </TouchableOpacity>
           </View>
         </View>
+        <ConfirmHost />
       </Modal>
     </>
   );

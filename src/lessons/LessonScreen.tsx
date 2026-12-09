@@ -22,6 +22,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost from "../components/ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -480,6 +481,7 @@ const LessonScreen: React.FC<LessonScreenProps> = ({
         onClose={handleCelebrationClose}
         onNext={handleCelebrationNext}
       />
+      <ConfirmHost />
     </Modal>
   );
 };

@@ -19,6 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import type { BankProvider } from "../types";
 import { CONNECTION_GUIDES } from "../data/connectionGuides";
@@ -136,6 +137,7 @@ const ProviderSetupGuideModal: React.FC<ProviderSetupGuideModalProps> = ({
           </TouchableOpacity>
         </View>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

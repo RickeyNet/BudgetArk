@@ -13,9 +13,11 @@ import { useMemo } from "react";
 import { StyleSheet } from "react-native";
 import type { DensityTokens } from "../../theme/density";
 import type { ThemeColors } from "../../theme/themes";
+import { confirmDialogFrame } from "../../components/ConfirmDialogCard";
 
 export const makeProfileStyles = (tokens: DensityTokens, colors: ThemeColors) => {
   const scale = (n: number) => Math.round(n * tokens.fontScale);
+  const frame = confirmDialogFrame(colors, tokens);
   return StyleSheet.create({
     screen: {
       flex: 1,
@@ -436,32 +438,12 @@ export const makeProfileStyles = (tokens: DensityTokens, colors: ThemeColors) =>
       fontWeight: "700",
     },
 
-    /* Themed Dialog (replaces Alert.alert) */
-    dialogOverlay: {
-      flex: 1,
-      backgroundColor: colors.overlayStrong,
-      justifyContent: "center",
-      alignItems: "center",
-      paddingHorizontal: 28,
-    },
-    dialogBox: {
-      width: "100%",
-      borderWidth: 1,
-      borderRadius: 20,
-      padding: 24,
-    },
-    dialogTitle: {
-      fontSize: 20,
-      fontWeight: "700",
-      marginBottom: 10,
-      textAlign: "center",
-    },
-    dialogMessage: {
-      fontSize: 14,
-      lineHeight: 20,
-      textAlign: "center",
-      marginBottom: 20,
-    },
+    /* Form dialogs (export, import, currency...): the confirmation
+       window's frame - see confirmDialogFrame - around their own body. */
+    dialogOverlay: frame.overlay,
+    dialogBox: frame.card,
+    dialogTitle: { ...frame.title, marginBottom: 10 },
+    dialogMessage: { ...frame.message, marginBottom: 20 },
     dialogTip: {
       fontSize: 13,
       lineHeight: 18,
@@ -515,15 +497,10 @@ export const makeProfileStyles = (tokens: DensityTokens, colors: ThemeColors) =>
     dialogActions: {
       gap: 10,
     },
-    dialogBtn: {
-      borderRadius: 12,
-      paddingVertical: 14,
-      alignItems: "center",
-    },
-    dialogBtnText: {
-      fontSize: scale(15),
-      fontWeight: "700",
-    },
+    dialogBtn: frame.button,
+    dialogBtnCancel: frame.buttonCancel,
+    dialogBtnText: frame.buttonText,
+    dialogBtnCancelText: frame.buttonCancelText,
   });
 };
 

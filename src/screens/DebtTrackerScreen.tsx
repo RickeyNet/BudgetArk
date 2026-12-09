@@ -21,7 +21,6 @@ import {
   Text,
   FlatList,
   Keyboard,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   TouchableOpacity,
@@ -31,6 +30,8 @@ import {
   ScrollView,
   TextInput,
 } from "react-native";
+import ConfirmDialog from "../components/ConfirmDialog";
+import ConfirmHost, { showConfirm } from "../components/ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TAB_BAR_BASE_HEIGHT } from "../navigation/tabBarLayout";
 import { useFabBottomOffset } from "../navigation/useFabBottomOffset";
@@ -586,7 +587,7 @@ const DebtTrackerScreen: React.FC = () => {
       triggerHaptic("success");
     } catch (error) {
       triggerHaptic("error");
-      Alert.alert(
+      showConfirm(
         t("debts.screen.alerts.couldntSave"),
         describeError(error, t("debts.screen.alerts.keepAliveUse")),
       );
@@ -600,7 +601,7 @@ const DebtTrackerScreen: React.FC = () => {
       setKeepAliveDismissals(await getCardKeepAliveDismissals());
     } catch (error) {
       triggerHaptic("error");
-      Alert.alert(
+      showConfirm(
         t("debts.screen.alerts.couldntSave"),
         describeError(error, t("debts.screen.alerts.keepAliveMute")),
       );
@@ -856,7 +857,7 @@ const DebtTrackerScreen: React.FC = () => {
     } catch (error) {
       // false tells the modal to stay open with the form intact for a retry.
       triggerHaptic("error");
-      Alert.alert(
+      showConfirm(
         t("debts.screen.alerts.couldntSave"),
         describeError(error, t("debts.screen.alerts.addFailed")),
       );
@@ -1070,7 +1071,7 @@ const DebtTrackerScreen: React.FC = () => {
     } catch (error) {
       // false tells the modal to stay open with the form intact for a retry.
       triggerHaptic("error");
-      Alert.alert(
+      showConfirm(
         t("debts.screen.alerts.couldntSave"),
         describeError(error, t("debts.screen.alerts.editFailed")),
       );
@@ -1103,7 +1104,7 @@ const DebtTrackerScreen: React.FC = () => {
             );
           } catch (error) {
             triggerHaptic("error");
-            Alert.alert(
+            showConfirm(
               t("debts.screen.alerts.couldntUndo"),
               describeError(error, t("debts.screen.alerts.undoEditFailed")),
             );
@@ -1147,7 +1148,7 @@ const DebtTrackerScreen: React.FC = () => {
     } catch (error) {
       // The confirm dialog stays open so Delete can be tried again.
       triggerHaptic("error");
-      Alert.alert(
+      showConfirm(
         t("debts.screen.alerts.couldntDelete"),
         describeError(error, t("debts.screen.alerts.deleteFailed")),
       );
@@ -1180,7 +1181,7 @@ const DebtTrackerScreen: React.FC = () => {
           setDebts(await restoreDebt(debtId));
         } catch (error) {
           triggerHaptic("error");
-          Alert.alert(
+          showConfirm(
             t("debts.screen.alerts.couldntUndo"),
             describeError(error, t("debts.screen.alerts.undoDeleteFailed")),
           );
@@ -2454,68 +2455,55 @@ const DebtTrackerScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
         </SheetKeyboardAvoider>
+        <ConfirmHost />
       </Modal>
 
-      <Modal
+      <ConfirmDialog
         visible={pendingDeleteDebt !== null}
-        animationType="fade"
-        transparent
+        title={t("debts.screen.deleteDialog.title")}
+        message={t("debts.screen.deleteDialog.message", { name: pendingDeleteDebt?.name ?? "" })}
         onRequestClose={() => setPendingDeleteDebt(null)}
+        buttons={[
+          {
+            text: t("common.cancel"),
+            style: "cancel",
+            onPress: () => setPendingDeleteDebt(null),
+          },
+          { text: t("common.delete"), style: "destructive", onPress: confirmDelete },
+        ]}
       >
-        <View style={styles.dialogOverlay}>
-          <View style={styles.dialogBox}>
-            <Text style={styles.dialogTitle}>{t("debts.screen.deleteDialog.title")}</Text>
-            <Text style={styles.dialogMessage}>
-              {t("debts.screen.deleteDialog.message", { name: pendingDeleteDebt?.name ?? "" })}
-            </Text>
-            {pendingDeleteDebt &&
-            debtHasInsights(cardBenefitsState, pendingDeleteDebt.id) ? (
-              <TouchableOpacity
-                style={styles.dialogInsightsRow}
-                onPress={() => setDeleteInsightsToo((current) => !current)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: deleteInsightsToo }}
-                activeOpacity={0.7}
-              >
-                <View
-                  style={[
-                    styles.dialogCheck,
-                    deleteInsightsToo && styles.dialogCheckOn,
-                  ]}
-                >
-                  {deleteInsightsToo ? (
-                    <Text style={styles.dialogCheckMark}>✓</Text>
-                  ) : null}
-                </View>
-                <View style={styles.dialogInsightsText}>
-                  <Text style={styles.dialogInsightsLabel}>
-                    {t("debts.benefits.deleteCard.alsoDelete")}
-                  </Text>
-                  <Text style={styles.dialogInsightsHint}>
-                    {deleteInsightsToo
-                      ? t("debts.benefits.deleteCard.deleteHint")
-                      : t("debts.benefits.deleteCard.keepHint")}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            ) : null}
-            <View style={styles.dialogActions}>
-              <TouchableOpacity
-                style={[styles.dialogButton, styles.dialogCancelButton]}
-                onPress={() => setPendingDeleteDebt(null)}
-              >
-                <Text style={styles.dialogCancelText}>{t("common.cancel")}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.dialogButton, styles.dialogDeleteButton]}
-                onPress={confirmDelete}
-              >
-                <Text style={styles.dialogDeleteText}>{t("common.delete")}</Text>
-              </TouchableOpacity>
+        {pendingDeleteDebt &&
+        debtHasInsights(cardBenefitsState, pendingDeleteDebt.id) ? (
+          <TouchableOpacity
+            style={styles.dialogInsightsRow}
+            onPress={() => setDeleteInsightsToo((current) => !current)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: deleteInsightsToo }}
+            activeOpacity={0.7}
+          >
+            <View
+              style={[
+                styles.dialogCheck,
+                deleteInsightsToo && styles.dialogCheckOn,
+              ]}
+            >
+              {deleteInsightsToo ? (
+                <Text style={styles.dialogCheckMark}>✓</Text>
+              ) : null}
             </View>
-          </View>
-        </View>
-      </Modal>
+            <View style={styles.dialogInsightsText}>
+              <Text style={styles.dialogInsightsLabel}>
+                {t("debts.benefits.deleteCard.alsoDelete")}
+              </Text>
+              <Text style={styles.dialogInsightsHint}>
+                {deleteInsightsToo
+                  ? t("debts.benefits.deleteCard.deleteHint")
+                  : t("debts.benefits.deleteCard.keepHint")}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        ) : null}
+      </ConfirmDialog>
       {coachmark}
     </View>
   );
@@ -3183,35 +3171,6 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
     fontWeight: "600",
   },
 
-  dialogOverlay: {
-    flex: 1,
-    backgroundColor: colors.overlayStrong,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 28,
-  },
-  dialogBox: {
-    width: "100%",
-    borderWidth: 1,
-    borderColor: colors.cardBorder,
-    borderRadius: tokens.radius + 4,
-    padding: tokens.padLg,
-    backgroundColor: colors.card,
-  },
-  dialogTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: colors.text,
-    textAlign: "center",
-    marginBottom: 10,
-  },
-  dialogMessage: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.textDim,
-    textAlign: "center",
-    marginBottom: 18,
-  },
   dialogInsightsRow: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -3234,30 +3193,6 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
   dialogInsightsText: { flex: 1, gap: 2 },
   dialogInsightsLabel: { fontSize: 14, fontWeight: "600", color: colors.text },
   dialogInsightsHint: { fontSize: 12, lineHeight: 17, color: colors.textMuted },
-  dialogActions: {
-    gap: 10,
-  },
-  dialogButton: {
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  dialogCancelButton: {
-    backgroundColor: colors.bg,
-  },
-  dialogDeleteButton: {
-    backgroundColor: colors.danger,
-  },
-  dialogCancelText: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  dialogDeleteText: {
-    color: colors.dangerButtonText,
-    fontSize: 15,
-    fontWeight: "700",
-  },
 
   /* FAB */
   fab: {

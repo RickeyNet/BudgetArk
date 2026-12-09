@@ -24,6 +24,7 @@ import {
   View,
   useAnimatedValue,
 } from "react-native";
+import ConfirmHost from "../components/ConfirmHost";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import type { ThemeColors } from "../theme/themes";
@@ -225,6 +226,7 @@ const LessonCelebrationModal: React.FC<LessonCelebrationModalProps> = ({
           </View>
         </View>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

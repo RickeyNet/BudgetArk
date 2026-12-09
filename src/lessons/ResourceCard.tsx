@@ -15,13 +15,13 @@
 
 import React, { useCallback } from "react";
 import {
-  Alert,
   Linking,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { showConfirm } from "../components/ConfirmHost";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { useDensity } from "../theme/DensityProvider";
@@ -57,7 +57,7 @@ const ResourceCard: React.FC<ResourceCardProps> = ({
       await Linking.openURL(url);
     } catch (err) {
       if (__DEV__) console.warn("[ResourceCard] open url failed", err);
-      Alert.alert(
+      showConfirm(
         t("charts.lessons.resource.linkFailed.title"),
         t("charts.lessons.resource.linkFailed.message")
       );

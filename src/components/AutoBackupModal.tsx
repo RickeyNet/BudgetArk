@@ -27,6 +27,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -507,6 +508,7 @@ const AutoBackupModal: React.FC<AutoBackupModalProps> = ({
           </Text>
         </ScrollView>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

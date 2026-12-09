@@ -19,6 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost from "../components/ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import Medal from "../components/Medal";
@@ -349,8 +350,10 @@ const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
               )}
             </Pressable>
           </Pressable>
+          <ConfirmHost />
         </Modal>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

@@ -26,6 +26,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -342,6 +343,7 @@ const AppLockSetupModal: React.FC<AppLockSetupModalProps> = ({
           ) : null}
         </View>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

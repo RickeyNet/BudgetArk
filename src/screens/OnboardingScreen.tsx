@@ -26,7 +26,6 @@
 import { MISSION_STATEMENT } from "../data/missionStatement";
 import React, { useState, useCallback, useMemo, useRef } from "react";
 import {
-  Alert,
   View,
   Text,
   TouchableOpacity,
@@ -36,6 +35,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { showConfirm } from "../components/ConfirmHost";
 import { useTranslation } from "react-i18next";
 import { useLanguage } from "../i18n/LanguageProvider";
 import type { AppLanguageId } from "../i18n/pickLanguage";
@@ -331,7 +331,7 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
         // first check-in is booked even if that mount is delayed.
         void rescheduleTrackingReminders();
       } else {
-        Alert.alert(
+        showConfirm(
           t("onboarding.alerts.notificationsOff.title"),
           t("onboarding.alerts.notificationsOff.message")
         );
@@ -370,7 +370,7 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
           await completeOnboarding(name);
         } catch (error) {
           if (__DEV__) console.error("Failed to save onboarding:", error);
-          Alert.alert(
+          showConfirm(
             t("onboarding.alerts.saveFailed.title"),
             t("onboarding.alerts.saveFailed.message"),
             [
@@ -388,7 +388,7 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ onComplete }) => {
           await seedQuickStart();
         } catch (error) {
           if (__DEV__) console.warn("Quick-start template failed:", error);
-          Alert.alert(
+          showConfirm(
             t("onboarding.alerts.templateFailed.title"),
             t("onboarding.alerts.templateFailed.message")
           );

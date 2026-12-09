@@ -19,6 +19,7 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import { Linking, Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import type { ThemeColors } from "../theme/themes";
@@ -85,6 +86,7 @@ const TipJarModal: React.FC<TipJarModalProps> = ({ onClose }) => {
           </View>
         </TouchableOpacity>
       </TouchableOpacity>
+      <ConfirmHost />
     </Modal>
   );
 };

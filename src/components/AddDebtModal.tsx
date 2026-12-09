@@ -19,7 +19,6 @@
 
 import React, { useState, useCallback, useEffect, useRef } from "react";
 import {
-  Alert,
   Linking,
   View,
   Text,
@@ -30,6 +29,7 @@ import {
   Platform,
   ScrollView,
 } from "react-native";
+import ConfirmHost, { showConfirm } from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import {
@@ -493,7 +493,7 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
     if (!REMINDERS_SUPPORTED) return;
     void ensureCardKeepAlivePermissions().then((permitted) => {
       if (permitted) return;
-      Alert.alert(
+      showConfirm(
         t("debts.form.alerts.notificationsOff.title"),
         t("debts.form.alerts.notificationsOff.message"),
         [
@@ -1218,6 +1218,7 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
         title={t("debts.form.goal.pickerTitle")}
         minYear={new Date().getFullYear()}
       />
+      <ConfirmHost />
     </Modal>
   );
 };

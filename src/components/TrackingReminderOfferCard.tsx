@@ -13,7 +13,6 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import {
-  Alert,
   Linking,
   StyleProp,
   StyleSheet,
@@ -22,6 +21,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { showConfirm } from "./ConfirmHost";
 import { useFocusEffect } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -106,7 +106,7 @@ const TrackingReminderOfferCard: React.FC<TrackingReminderOfferCardProps> = ({ s
         void rescheduleTrackingReminders();
         triggerHaptic("success");
       } else {
-        Alert.alert(
+        showConfirm(
           t("budget.cards.reminderOffer.permissionTitle"),
           t("budget.cards.reminderOffer.permissionMessage"),
           [
@@ -119,7 +119,7 @@ const TrackingReminderOfferCard: React.FC<TrackingReminderOfferCardProps> = ({ s
         );
       }
     } catch {
-      Alert.alert(
+      showConfirm(
         t("budget.cards.reminderOffer.failedTitle"),
         t("budget.cards.reminderOffer.failedMessage")
       );

@@ -132,6 +132,10 @@ Pure math behind the Charts-tab financial tools: loan amortization summaries + C
 Pure helper behind "drag a finger along the line" readouts (Bridge net worth history). Kept out of the component so it can be unit tested on Node: the component only maps touch x -> point index and renders.
 <sub>~30 lines · exports: `scrubIndexForX` · used by 2: components/CashFlowChart.tsx, components/NetWorthHistoryCard.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/chartScrub.test.ts`</sub>
 
+### **confirmDialog.ts** — Confirm dialog (the one confirmation / message window)
+Every "Delete this?" and every "Couldn't save" in the app used to be a system `Alert.alert`, which ignores the app's theme (user report: the remove confirmation was a phone pop-up).
+<sub>~100 lines · exports: `ConfirmButtonStyle`, `ConfirmButton`, `ConfirmRequest`, `MAX_CONFIRM_BUTTONS`, `planConfirm`, `backButtonOf`, `stacksButtons`, `ConfirmPresenter`, `registerConfirmHost`, `topConfirmPresenter`, `resetConfirmHostsForTest` · used by 2: components/ConfirmDialogCard.tsx, components/ConfirmHost.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/confirmDialog.test.ts`</sub>
+
 ### **crashRecovery.ts** — Crash Recovery
 Pure logic behind the crash screen (components/AppErrorBoundary). Before it existed, any render error closed the app outright. "Try again" re-mounts the crashed tree, which fixes a one-off error but just crashes again when the cause is persistent.
 <sub>~30 lines · exports: `CRASH_LOOP_WINDOW_MS`, `CRASH_LOOP_THRESHOLD`, `CrashHistory`, `recordCrash`, `isCrashLoop` · used by 1: components/AppErrorBoundary.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/crashRecovery.test.ts`</sub>

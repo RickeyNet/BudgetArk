@@ -36,6 +36,8 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import ConfirmDialog from "../../components/ConfirmDialog";
+import ConfirmHost from "../../components/ConfirmHost";
 import { useFocusEffect } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 import { buildExportMessage, shareExportMessage } from "../../utils/exportData";
@@ -1092,6 +1094,7 @@ const DataSection = forwardRef<DataSectionHandle, DataSectionProps>(
               </Text>
             </View>
           </View>
+          <ConfirmHost />
         </Modal>
 
         {/* ── Export Confirmation Modal ── */}
@@ -1277,13 +1280,13 @@ const DataSection = forwardRef<DataSectionHandle, DataSectionProps>(
 
               <View style={styles.dialogActions}>
                 <TouchableOpacity
-                  style={[styles.dialogBtn, { backgroundColor: colors.bg }]}
+                  style={[styles.dialogBtn, styles.dialogBtnCancel]}
                   onPress={() => {
                     setShowExportModal(false);
                     clearExportPassword();
                   }}
                 >
-                  <Text style={[styles.dialogBtnText, { color: colors.text }]}>
+                  <Text style={[styles.dialogBtnText, styles.dialogBtnCancelText]}>
                     {t("common.cancel")}
                   </Text>
                 </TouchableOpacity>
@@ -1300,6 +1303,7 @@ const DataSection = forwardRef<DataSectionHandle, DataSectionProps>(
               </View>
             </View>
           </KeyboardAwareModalOverlay>
+          <ConfirmHost />
         </Modal>
 
         {/* ── Import Password Modal ── */}
@@ -1370,7 +1374,7 @@ const DataSection = forwardRef<DataSectionHandle, DataSectionProps>(
                   disabled={importPasswordBusy}
                   onPress={cancelImportPassword}
                 >
-                  <Text style={[styles.dialogBtnText, { color: colors.text }]}>
+                  <Text style={[styles.dialogBtnText, styles.dialogBtnCancelText]}>
                     {t("common.cancel")}
                   </Text>
                 </TouchableOpacity>
@@ -1394,70 +1398,44 @@ const DataSection = forwardRef<DataSectionHandle, DataSectionProps>(
               </View>
             </View>
           </KeyboardAwareModalOverlay>
+          <ConfirmHost />
         </Modal>
 
         {/* ── Reset Confirmation Modal ── */}
-        <Modal
+        <ConfirmDialog
           visible={showResetModal}
-          animationType="fade"
-          transparent
+          title={t("profile.data.reset.dialog.title")}
+          message={t("profile.data.reset.dialog.message")}
           onRequestClose={() => setShowResetModal(false)}
-        >
-          <View style={styles.dialogOverlay}>
-            <View
-              style={[
-                styles.dialogBox,
-                { backgroundColor: colors.card, borderColor: colors.cardBorder },
-              ]}
-            >
-              <Text style={[styles.dialogTitle, { color: colors.text }]}>
-                {t("profile.data.reset.dialog.title")}
-              </Text>
-              <Text style={[styles.dialogMessage, { color: colors.textDim }]}>
-                {t("profile.data.reset.dialog.message")}
-              </Text>
-              <View style={styles.dialogActions}>
-                {/* The reset also erases the on-device automatic backups, so
-                    the only way to keep a copy is a manual export - offer it
-                    here. Closes this dialog first and presents the export
-                    modal after the dismiss (the iOS silent-present rule). */}
-                <TouchableOpacity
-                  style={[styles.dialogBtn, { backgroundColor: colors.accent }]}
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setShowResetModal(false);
-                    presentAfterDismiss(handleExportData);
-                  }}
-                >
-                  <Text style={[styles.dialogBtnText, { color: colors.accentButtonText }]}>
-                    {t("profile.data.reset.dialog.exportFirst")}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.dialogBtn, { backgroundColor: colors.bg }]}
-                  onPress={() => setShowResetModal(false)}
-                >
-                  <Text style={[styles.dialogBtnText, { color: colors.text }]}>
-                    {t("common.cancel")}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.dialogBtn, { backgroundColor: colors.danger }]}
-                  onPress={() => {
-                    // Close first, then run the parent-owned reset - same
-                    // order as the original confirmReset.
-                    setShowResetModal(false);
-                    void onConfirmReset();
-                  }}
-                >
-                  <Text style={[styles.dialogBtnText, { color: colors.dangerButtonText }]}>
-                    {t("profile.data.reset.dialog.confirm")}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
+          buttons={[
+            {
+              // The reset also erases the on-device automatic backups, so
+              // the only way to keep a copy is a manual export - offer it
+              // here. Closes this dialog first and presents the export
+              // modal after the dismiss (the iOS silent-present rule).
+              text: t("profile.data.reset.dialog.exportFirst"),
+              onPress: () => {
+                setShowResetModal(false);
+                presentAfterDismiss(handleExportData);
+              },
+            },
+            {
+              text: t("common.cancel"),
+              style: "cancel",
+              onPress: () => setShowResetModal(false),
+            },
+            {
+              text: t("profile.data.reset.dialog.confirm"),
+              style: "destructive",
+              onPress: () => {
+                // Close first, then run the parent-owned reset - same
+                // order as the original confirmReset.
+                setShowResetModal(false);
+                void onConfirmReset();
+              },
+            },
+          ]}
+        />
 
         {/* ── Import Source Modal ── */}
         {/* ── Export / Import hubs ──
@@ -1535,54 +1513,28 @@ const DataSection = forwardRef<DataSectionHandle, DataSectionProps>(
         </SheetModal>
 
         {/* ── Import Mode Modal (file path) ── */}
-        <Modal
+        <ConfirmDialog
           visible={showImportModeModal}
-          animationType="fade"
-          transparent
+          title={t("profile.data.import.mode.title")}
+          message={t("profile.data.import.mode.message")}
           onRequestClose={() => setShowImportModeModal(false)}
-        >
-          <View style={styles.dialogOverlay}>
-            <View
-              style={[
-                styles.dialogBox,
-                { backgroundColor: colors.card, borderColor: colors.cardBorder },
-              ]}
-            >
-              <Text style={[styles.dialogTitle, { color: colors.text }]}>
-                {t("profile.data.import.mode.title")}
-              </Text>
-              <Text style={[styles.dialogMessage, { color: colors.textDim }]}>
-                {t("profile.data.import.mode.message")}
-              </Text>
-              <View style={styles.dialogActions}>
-                <TouchableOpacity
-                  style={[styles.dialogBtn, { backgroundColor: colors.bg }]}
-                  onPress={() => setShowImportModeModal(false)}
-                >
-                  <Text style={[styles.dialogBtnText, { color: colors.text }]}>
-                    {t("common.cancel")}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.dialogBtn, { backgroundColor: colors.success }]}
-                  onPress={() => confirmFileImport("merge")}
-                >
-                  <Text style={[styles.dialogBtnText, { color: colors.successButtonText }]}>
-                    {t("profile.data.import.mode.merge")}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.dialogBtn, { backgroundColor: colors.danger }]}
-                  onPress={() => confirmFileImport("replace")}
-                >
-                  <Text style={[styles.dialogBtnText, { color: colors.dangerButtonText }]}>
-                    {t("profile.data.import.mode.replace")}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
+          buttons={[
+            {
+              text: t("common.cancel"),
+              style: "cancel",
+              onPress: () => setShowImportModeModal(false),
+            },
+            {
+              text: t("profile.data.import.mode.merge"),
+              onPress: () => confirmFileImport("merge"),
+            },
+            {
+              text: t("profile.data.import.mode.replace"),
+              style: "destructive",
+              onPress: () => confirmFileImport("replace"),
+            },
+          ]}
+        />
 
         {/* ── Spreadsheet Export Format Modal ── */}
         <Modal
@@ -1622,10 +1574,10 @@ const DataSection = forwardRef<DataSectionHandle, DataSectionProps>(
               </TouchableOpacity>
               <View style={styles.dialogActions}>
                 <TouchableOpacity
-                  style={[styles.dialogBtn, { backgroundColor: colors.bg }]}
+                  style={[styles.dialogBtn, styles.dialogBtnCancel]}
                   onPress={closeSpreadsheetExportModal}
                 >
-                  <Text style={[styles.dialogBtnText, { color: colors.text }]}>
+                  <Text style={[styles.dialogBtnText, styles.dialogBtnCancelText]}>
                     {t("common.cancel")}
                   </Text>
                 </TouchableOpacity>
@@ -1648,6 +1600,7 @@ const DataSection = forwardRef<DataSectionHandle, DataSectionProps>(
               </View>
             </View>
           </View>
+          <ConfirmHost />
         </Modal>
 
         {/* ── Spreadsheet Import Mode Modal ── */}
@@ -1686,10 +1639,10 @@ const DataSection = forwardRef<DataSectionHandle, DataSectionProps>(
               </TouchableOpacity>
               <View style={styles.dialogActions}>
                 <TouchableOpacity
-                  style={[styles.dialogBtn, { backgroundColor: colors.bg }]}
+                  style={[styles.dialogBtn, styles.dialogBtnCancel]}
                   onPress={() => setShowSpreadsheetImportModal(false)}
                 >
-                  <Text style={[styles.dialogBtnText, { color: colors.text }]}>
+                  <Text style={[styles.dialogBtnText, styles.dialogBtnCancelText]}>
                     {t("common.cancel")}
                   </Text>
                 </TouchableOpacity>
@@ -1712,6 +1665,7 @@ const DataSection = forwardRef<DataSectionHandle, DataSectionProps>(
               </View>
             </View>
           </View>
+          <ConfirmHost />
         </Modal>
 
         {/* ── Spreadsheet Schema Reference Modal ── */}
@@ -1823,6 +1777,7 @@ const DataSection = forwardRef<DataSectionHandle, DataSectionProps>(
               </TouchableOpacity>
             </View>
           </KeyboardAvoidingView>
+          <ConfirmHost />
         </Modal>
       </>
     );

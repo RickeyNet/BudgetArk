@@ -13,7 +13,8 @@
 
 import { entryPersonIds, formatPersonNames } from "../utils/entryPeople";
 import React, { useCallback, useMemo, useState } from "react";
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { showConfirm } from "./ConfirmHost";
 import DonutChart, { type DonutSlice } from "./DonutChart";
 import { useCustomCategories } from "../categories/CustomCategoriesProvider";
 import { getCategoryIcon } from "../data/categoryIcons";
@@ -418,7 +419,7 @@ const SpendingCard: React.FC<SpendingCardProps> = ({
                           // Not a stored budget entry - point at the real
                           // home instead of silently doing nothing.
                           if (isLoggedPayment) {
-                            Alert.alert(
+                            showConfirm(
                               t("budget.spending.spendingCard.loggedPayment.title"),
                               t("budget.spending.spendingCard.loggedPayment.message")
                             );

@@ -36,13 +36,13 @@ import React, {
   useState,
 } from "react";
 import {
-  Alert,
   AppState,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { showConfirm } from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -169,7 +169,7 @@ const AppLockGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   );
 
   const handleForgotPin = useCallback(() => {
-    Alert.alert(t("modals.guard.lock.gate.forgot"), t("modals.guard.lock.gate.forgotMessage"), [
+    showConfirm(t("modals.guard.lock.gate.forgot"), t("modals.guard.lock.gate.forgotMessage"), [
       { text: t("common.ok") },
     ]);
   }, [t]);

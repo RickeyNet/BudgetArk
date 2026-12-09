@@ -10,7 +10,6 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import {
-  Alert,
   Linking,
   Modal,
   Platform,
@@ -21,6 +20,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost, { showConfirm } from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "../i18n/categoryLabel";
@@ -112,7 +112,7 @@ const BillCalendarModal: React.FC<BillCalendarModalProps> = ({
   const openPaymentUrl = useCallback(async (raw: string | undefined) => {
     const url = normalizePaymentUrl(raw);
     if (!url) {
-      Alert.alert(
+      showConfirm(
         t("budget.tools.billCalendar.linkError.title"),
         t("budget.tools.billCalendar.linkError.invalid")
       );
@@ -121,7 +121,7 @@ const BillCalendarModal: React.FC<BillCalendarModalProps> = ({
     try {
       const ok = await Linking.canOpenURL(url);
       if (!ok) {
-        Alert.alert(
+        showConfirm(
           t("budget.tools.billCalendar.linkError.title"),
           t("budget.tools.billCalendar.linkError.noBrowser")
         );
@@ -129,7 +129,7 @@ const BillCalendarModal: React.FC<BillCalendarModalProps> = ({
       }
       await Linking.openURL(url);
     } catch {
-      Alert.alert(
+      showConfirm(
         t("budget.tools.billCalendar.linkError.title"),
         t("budget.tools.billCalendar.linkError.failed")
       );
@@ -373,7 +373,9 @@ const BillCalendarModal: React.FC<BillCalendarModalProps> = ({
             </TouchableOpacity>
           </Pressable>
         </Pressable>
+        <ConfirmHost />
       </Modal>
+      <ConfirmHost />
     </Modal>
   );
 };

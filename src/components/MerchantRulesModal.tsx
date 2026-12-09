@@ -26,6 +26,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmDialog from "./ConfirmDialog";
+import ConfirmHost from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "../i18n/categoryLabel";
@@ -611,55 +613,38 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
       </View>
       </SheetKeyboardAvoider>
 
-      <Modal
+      <ConfirmDialog
         visible={confirmingDeleteId !== null}
-        transparent
-        animationType="fade"
+        title={t("modals.data.rules.confirmDelete.title")}
+        message={t(
+          confirmingRule?.action === "ignore"
+            ? "modals.data.rules.confirmDelete.bodyIgnore"
+            : confirmingRule?.action === "approve"
+              ? "modals.data.rules.confirmDelete.bodyApprove"
+              : "modals.data.rules.confirmDelete.bodySuggest",
+          { merchant: confirmingRule?.merchantKey ?? "" },
+        )}
         onRequestClose={() => setConfirmingDeleteId(null)}
-      >
-        <View style={styles.dialogOverlay}>
-          <View style={styles.dialogBox}>
-            <Text style={styles.dialogTitle}>{t("modals.data.rules.confirmDelete.title")}</Text>
-            <Text style={styles.dialogBody}>
-              {t(
-                confirmingRule?.action === "ignore"
-                  ? "modals.data.rules.confirmDelete.bodyIgnore"
-                  : confirmingRule?.action === "approve"
-                    ? "modals.data.rules.confirmDelete.bodyApprove"
-                    : "modals.data.rules.confirmDelete.bodySuggest",
-                { merchant: confirmingRule?.merchantKey ?? "" },
-              )}
-            </Text>
-            <View style={styles.dialogActions}>
-              <TouchableOpacity
-                style={styles.dialogCancel}
-                onPress={() => setConfirmingDeleteId(null)}
-                disabled={busyId !== null}
-              >
-                <Text style={styles.dialogCancelText}>{t("modals.data.rules.confirmDelete.keep")}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.dialogDelete,
-                  busyId !== null && styles.buttonDisabled,
-                ]}
-                onPress={() =>
-                  confirmingDeleteId
-                    ? void handleDelete(confirmingDeleteId)
-                    : undefined
-                }
-                disabled={busyId !== null}
-              >
-                <Text style={styles.dialogDeleteText}>
-                  {busyId !== null
-                    ? t("modals.data.rules.confirmDelete.deleting")
-                    : t("common.delete")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        buttons={[
+          {
+            text: t("modals.data.rules.confirmDelete.keep"),
+            style: "cancel",
+            onPress: () => setConfirmingDeleteId(null),
+            disabled: busyId !== null,
+          },
+          {
+            text:
+              busyId !== null
+                ? t("modals.data.rules.confirmDelete.deleting")
+                : t("common.delete"),
+            style: "destructive",
+            onPress: () =>
+              confirmingDeleteId ? void handleDelete(confirmingDeleteId) : undefined,
+            disabled: busyId !== null,
+          },
+        ]}
+      />
+      <ConfirmHost />
     </Modal>
   );
 };
@@ -850,63 +835,6 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
       color: colors.textDim,
       fontSize: scale(15),
       fontWeight: "600",
-    },
-    dialogOverlay: {
-      flex: 1,
-      backgroundColor: colors.overlay,
-      alignItems: "center",
-      justifyContent: "center",
-      padding: tokens.padLg,
-    },
-    dialogBox: {
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
-      borderRadius: tokens.radius,
-      padding: tokens.padLg,
-      width: "100%",
-      maxWidth: 400,
-      gap: tokens.gapSm,
-    },
-    dialogTitle: {
-      fontSize: scale(17),
-      fontWeight: "700",
-      color: colors.text,
-    },
-    dialogBody: {
-      fontSize: scale(13),
-      color: colors.textDim,
-      lineHeight: scale(19),
-    },
-    dialogActions: {
-      flexDirection: "row",
-      gap: tokens.gapSm,
-      marginTop: tokens.gapSm,
-    },
-    dialogCancel: {
-      flex: 1,
-      paddingVertical: tokens.pad,
-      borderRadius: tokens.radius,
-      borderWidth: 1,
-      borderColor: colors.cardBorder,
-      alignItems: "center",
-    },
-    dialogCancelText: {
-      color: colors.textDim,
-      fontSize: scale(13),
-      fontWeight: "600",
-    },
-    dialogDelete: {
-      flex: 1,
-      paddingVertical: tokens.pad,
-      borderRadius: tokens.radius,
-      backgroundColor: colors.warning,
-      alignItems: "center",
-    },
-    dialogDeleteText: {
-      color: colors.warningButtonText,
-      fontSize: scale(13),
-      fontWeight: "700",
     },
   });
 };

@@ -12,13 +12,13 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Alert,
   Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { showConfirm } from "./ConfirmHost";
 import { File as ExpoFile, Paths } from "expo-file-system";
 import { useTranslation } from "react-i18next";
 import SheetModal, { useSheetStyles } from "./SheetModal";
@@ -111,7 +111,7 @@ const PersonReportModal: React.FC<PersonReportModalProps> = ({
         UTI: "public.comma-separated-values-text",
       });
     } catch (error: any) {
-      Alert.alert(
+      showConfirm(
         t("modals.people.report.exportFailed.title"),
         error?.message || t("modals.people.report.exportFailed.csv")
       );

@@ -19,7 +19,8 @@
  */
 
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, Modal } from "react-native";
+import { View, Text, TouchableOpacity } from "react-native";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import { useTranslation } from "react-i18next";
 import PairingModal from "../../components/PairingModal";
 import SheetModal, { useSheetStyles } from "../../components/SheetModal";
@@ -509,55 +510,33 @@ const PartnerSyncSection: React.FC<PartnerSyncSectionProps> = ({
       </SheetModal>
 
       {/* ── Unpair Confirmation ── */}
-      <Modal
+      <ConfirmDialog
         visible={showUnpairConfirm}
-        animationType="fade"
-        transparent
+        title={t("profile.connections.partnerSync.unpairConfirm.title")}
+        message={t("profile.connections.partnerSync.unpairConfirm.message")}
         onRequestClose={() => setShowUnpairConfirm(false)}
-      >
-        <View style={styles.dialogOverlay}>
-          <View
-            style={[
-              styles.dialogBox,
-              { backgroundColor: colors.card, borderColor: colors.cardBorder },
-            ]}
-          >
-            <Text style={[styles.dialogTitle, { color: colors.text }]}>
-              {t("profile.connections.partnerSync.unpairConfirm.title")}
-            </Text>
-            <Text style={[styles.dialogMessage, { color: colors.textDim }]}>
-              {t("profile.connections.partnerSync.unpairConfirm.message")}
-            </Text>
-            <View style={styles.dialogActions}>
-              <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.bg }]}
-                onPress={() => setShowUnpairConfirm(false)}
-              >
-                <Text style={[styles.dialogBtnText, { color: colors.text }]}>
-                  {t("common.cancel")}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.danger }]}
-                onPress={() => {
-                  void (async () => {
-                    // Await the unpair so this confirm closes in the same
-                    // batch as the parent's "Unpaired" info dialog appears -
-                    // preserving the original single-commit close+present
-                    // (the iOS stacked-modal safe path).
-                    await onUnpair();
-                    setShowUnpairConfirm(false);
-                  })();
-                }}
-              >
-                <Text style={[styles.dialogBtnText, { color: colors.dangerButtonText }]}>
-                  {t("profile.connections.partnerSync.unpair")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        buttons={[
+          {
+            text: t("common.cancel"),
+            style: "cancel",
+            onPress: () => setShowUnpairConfirm(false),
+          },
+          {
+            text: t("profile.connections.partnerSync.unpair"),
+            style: "destructive",
+            onPress: () => {
+              void (async () => {
+                // Await the unpair so this confirm closes in the same
+                // batch as the parent's "Unpaired" info dialog appears -
+                // preserving the original single-commit close+present
+                // (the iOS stacked-modal safe path).
+                await onUnpair();
+                setShowUnpairConfirm(false);
+              })();
+            },
+          },
+        ]}
+      />
     </>
   );
 };

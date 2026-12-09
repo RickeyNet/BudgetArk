@@ -21,6 +21,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -184,6 +185,7 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({
           </View>
         )}
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

@@ -23,13 +23,13 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Alert,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { showConfirm } from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import { describeError } from "../utils/errorMessage";
 import { useDensity } from "../theme/DensityProvider";
@@ -157,7 +157,7 @@ const ManageBusinessesModal: React.FC<ManageBusinessesModalProps> = ({
         count > 0
           ? ` ${t("modals.people.businesses.deleteConfirm.entryNote", { count })}`
           : "";
-      Alert.alert(
+      showConfirm(
         t("modals.people.businesses.deleteConfirm.title"),
         `${t("modals.people.businesses.deleteConfirm.message", { name: label })}${entryNote}`,
         [

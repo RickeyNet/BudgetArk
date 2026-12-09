@@ -14,7 +14,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { showConfirm } from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import SheetModal, { useSheetStyles } from "./SheetModal";
 import { useTheme } from "../theme/ThemeProvider";
@@ -228,7 +229,7 @@ const LoansModal: React.FC<LoansModalProps> = ({ visible, onClose }) => {
           }
         })();
       };
-      Alert.alert(
+      showConfirm(
         t("modals.people.loans.removeConfirm.title"),
         t("modals.people.loans.removeConfirm.message", {
           title,

@@ -34,7 +34,7 @@ First-launch onboarding flow that guides users through: 1. Language (so every la
 
 ### **ProfileScreen.tsx** — Profile Screen
 Displays the anonymous user's profile and app settings. Features: - Shows the auto-generated anonymous user ID (truncated) - Editable display name - Theme selection in settings - Data management (export, reset) - App info and version
-<sub>~900 lines · exports: `ProfileScreen (default)` · used by 1: navigation/AppNavigator.tsx</sub>
+<sub>~850 lines · exports: `ProfileScreen (default)` · used by 1: navigation/AppNavigator.tsx</sub>
 
 ## `src/screens/profile/`
 
@@ -62,7 +62,7 @@ The Custom Categories row and its manage modal, rendered inside the ORGANIZE car
 
 ### **ConnectionsSection.tsx** — Bank Connections Section
 The CONNECTIONS card (one Bank Connections row), the first-use off-device disclosure, the connections manager modal, and the add/resume wizard.
-<sub>~400 lines · exports: `ConnectionsSectionHandle`, `ConnectionsSection (default)` · used by 1: ProfileScreen.tsx</sub>
+<sub>~350 lines · exports: `ConnectionsSectionHandle`, `ConnectionsSection (default)` · used by 1: ProfileScreen.tsx</sub>
 
 ### **DataSection.tsx** — Data Section
 The DATA card (Export & Backups, Import, Reset) and every modal in those flows. Export and Import are single rows that open a hub sheet listing the concrete options (encrypted backup / spreadsheet / automatic backups; backup file / pasted backup / spreadsheet …
@@ -106,4 +106,4 @@ The Send Feedback + Tip Jar rows and their modals: a header-less card right unde
 
 ### **profileStyles.ts** — Profile Styles
 The density-aware style factory for the Profile screen and its section components.
-<sub>~550 lines · exports: `makeProfileStyles`, `ProfileStyles`, `useProfileStyles` · used by 16: ProfileScreen.tsx, AboutSection.tsx, AppearanceSection.tsx, BackupReminderBanner.tsx, …</sub>
+<sub>~500 lines · exports: `makeProfileStyles`, `ProfileStyles`, `useProfileStyles` · used by 16: ProfileScreen.tsx, AboutSection.tsx, AppearanceSection.tsx, BackupReminderBanner.tsx, …</sub>

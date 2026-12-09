@@ -29,6 +29,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { useDensity } from "../theme/DensityProvider";
@@ -385,7 +386,9 @@ const BankStatementImportModal: React.FC<BankStatementImportModalProps> = ({
             </ScrollView>
           </View>
         </View>
+        <ConfirmHost />
       </Modal>
+      <ConfirmHost />
     </Modal>
   );
 };

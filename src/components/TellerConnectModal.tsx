@@ -16,6 +16,7 @@
 
 import React, { useCallback, useMemo } from "react";
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -90,6 +91,7 @@ const TellerConnectModal: React.FC<TellerConnectModalProps> = ({
           />
         ) : null}
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

@@ -28,6 +28,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import SheetKeyboardAvoider from "./SheetKeyboardAvoider";
 import { useTheme } from "../theme/ThemeProvider";
@@ -229,6 +230,7 @@ const SheetModal: React.FC<SheetModalProps> = ({
       ) : (
         <View style={sheet.overlay}>{inner}</View>
       )}
+      <ConfirmHost />
     </Modal>
   );
 };

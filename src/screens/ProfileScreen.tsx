@@ -29,10 +29,10 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   ScrollView,
-  Modal,
   InteractionManager,
   Platform,
 } from "react-native";
+import { showConfirm } from "../components/ConfirmHost";
 import * as Updates from "expo-updates";
 import { useTranslation } from "react-i18next";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -142,6 +142,10 @@ const noteSyncActivity = async (result: SyncResult): Promise<void> => {
   }
 };
 
+/** A message with a single OK - the app's shared dialog (ConfirmHost). */
+const setInfoModal = (info: { title: string; message: string }): void =>
+  showConfirm(info.title, info.message);
+
 /** Which feature's NEW badge each openSection deep-link target clears. */
 const SECTION_FEATURE_IDS: Record<ProfileSpotlightSection, string> = {
   connections: "bank-connections",
@@ -241,11 +245,6 @@ const ProfileScreen: React.FC = () => {
   const [reminderSettings, setReminderSettings] =
     useState<TrackingReminderSettings | null>(null);
 
-  /** Generic themed info/alert modal (replaces all Alert.alert) */
-  const [infoModal, setInfoModal] = useState<{
-    title: string;
-    message: string;
-  } | null>(null);
 
   /** Partner sync state */
   const [pairing, setPairing] = useState<PairingState | null>(null);
@@ -833,40 +832,6 @@ const ProfileScreen: React.FC = () => {
         </DesktopSplit>
       </ScrollView>
       </KeyboardAvoidingView>
-
-      {/* ── Generic Info/Alert Modal ── */}
-      <Modal
-        visible={infoModal !== null}
-        animationType="fade"
-        transparent
-        onRequestClose={() => setInfoModal(null)}
-      >
-        <View style={styles.dialogOverlay}>
-          <View
-            style={[
-              styles.dialogBox,
-              { backgroundColor: colors.card, borderColor: colors.cardBorder },
-            ]}
-          >
-            <Text style={[styles.dialogTitle, { color: colors.text }]}>
-              {infoModal?.title}
-            </Text>
-            <Text style={[styles.dialogMessage, { color: colors.textDim }]}>
-              {infoModal?.message}
-            </Text>
-            <View style={styles.dialogActions}>
-              <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.accent }]}
-                onPress={() => setInfoModal(null)}
-              >
-                <Text style={[styles.dialogBtnText, { color: colors.accentButtonText }]}>
-                  {t("common.ok")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
 
       {coachmark}
     </>

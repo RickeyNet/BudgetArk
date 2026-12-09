@@ -21,13 +21,13 @@
 import { entryPersonIds } from "../utils/entryPeople";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Alert,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { showConfirm } from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import { describeError } from "../utils/errorMessage";
 import SheetModal, { useSheetStyles } from "./SheetModal";
@@ -138,7 +138,7 @@ const ManagePeopleModal: React.FC<ManagePeopleModalProps> = ({
         count > 0
           ? ` ${t("modals.people.people.deleteConfirm.entryNote", { count })}`
           : "";
-      Alert.alert(
+      showConfirm(
         t("modals.people.people.deleteConfirm.title"),
         `${t("modals.people.people.deleteConfirm.message", { name: label })}${entryNote}`,
         [

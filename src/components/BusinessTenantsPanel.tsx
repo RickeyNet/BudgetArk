@@ -21,13 +21,13 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import {
-  Alert,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { showConfirm } from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { useDensity } from "../theme/DensityProvider";
@@ -319,7 +319,7 @@ const BusinessTenantsPanel: React.FC<BusinessTenantsPanelProps> = ({
 
   const handleRemoveTenant = useCallback(
     (ledger: TenantLedger) => {
-      Alert.alert(
+      showConfirm(
         t("modals.people.tenants.deleteConfirm.title"),
         t("modals.people.tenants.deleteConfirm.message", { name: ledger.tenant.name }),
         [

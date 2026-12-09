@@ -15,7 +15,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Platform,
   StyleSheet,
@@ -23,6 +22,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { showConfirm } from "./ConfirmHost";
 import * as ImagePicker from "expo-image-picker";
 import { File as ExpoFile } from "expo-file-system";
 import { useTranslation } from "react-i18next";
@@ -158,7 +158,7 @@ const AttachmentSection: React.FC<AttachmentSectionProps> = ({
         if (source === "camera") {
           const permission = await ImagePicker.requestCameraPermissionsAsync();
           if (!permission.granted) {
-            Alert.alert(
+            showConfirm(
               t("modals.people.attachments.cameraPermission.title"),
               t("modals.people.attachments.cameraPermission.message")
             );
@@ -206,12 +206,12 @@ const AttachmentSection: React.FC<AttachmentSectionProps> = ({
         // Suppress alerts for a staging context that no longer exists.
         if (latestSessionRef.current !== pickSession) return;
         if (error instanceof AttachmentEncryptionUnavailableError) {
-          Alert.alert(
+          showConfirm(
             t("modals.people.attachments.secureStorage.title"),
             t("modals.people.attachments.secureStorage.message")
           );
         } else {
-          Alert.alert(
+          showConfirm(
             t("modals.people.attachments.addFailed.title"),
             t("modals.people.attachments.addFailed.message")
           );

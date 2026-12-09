@@ -22,6 +22,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost from "../components/ConfirmHost";
 import LoadErrorBanner from "../components/LoadErrorBanner";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";
@@ -1983,6 +1984,7 @@ const BudgetScreen: React.FC = () => {
             </ScrollView>
           </View>
         </TouchableOpacity>
+        <ConfirmHost />
       </Modal>
 
       <Modal
@@ -2054,6 +2056,7 @@ const BudgetScreen: React.FC = () => {
             </View>
           </View>
         </View>
+        <ConfirmHost />
       </Modal>
 
       <BudgetEntryModal
@@ -2218,6 +2221,7 @@ const BudgetScreen: React.FC = () => {
             </View>
           </View>
         </KeyboardAwareModalOverlay>
+        <ConfirmHost />
       </Modal>
 
       <BudgetLimitsModal
@@ -2280,6 +2284,7 @@ const BudgetScreen: React.FC = () => {
             </View>
           </View>
         </KeyboardAwareModalOverlay>
+        <ConfirmHost />
       </Modal>
       {coachmark}
     </View>

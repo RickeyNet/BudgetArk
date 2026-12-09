@@ -24,6 +24,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { describeError } from "../utils/errorMessage";
 import { parseMoneyInput } from "../utils/parseMoneyInput";
 import { useTranslation } from "react-i18next";
@@ -218,6 +219,7 @@ const MonthBalancePromptModal: React.FC<MonthBalancePromptModalProps> = ({
           </View>
         </View>
       </KeyboardAwareModalOverlay>
+      <ConfirmHost />
     </Modal>
   );
 };

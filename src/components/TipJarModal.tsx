@@ -28,6 +28,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { ErrorCode, useIAP, type Product } from "expo-iap";
@@ -390,6 +391,7 @@ const TipJarModal: React.FC<TipJarModalProps> = ({ onClose }) => {
           </View>
         </TouchableOpacity>
       </TouchableOpacity>
+      <ConfirmHost />
     </Modal>
   );
 };

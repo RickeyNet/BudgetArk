@@ -16,7 +16,6 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Alert,
   Linking,
   Modal,
   ScrollView,
@@ -26,6 +25,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import ConfirmHost, { showConfirm } from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -120,7 +120,7 @@ const TrackingRemindersModal: React.FC<TrackingRemindersModalProps> = ({
     }
     const permitted = await ensureTrackingReminderPermissions();
     if (!permitted) {
-      Alert.alert(
+      showConfirm(
         t("modals.engage.reminders.permission.title"),
         t("modals.engage.reminders.permission.body"),
         [
@@ -370,6 +370,7 @@ const TrackingRemindersModal: React.FC<TrackingRemindersModalProps> = ({
           </View>
         </TouchableOpacity>
       </TouchableOpacity>
+      <ConfirmHost />
     </Modal>
   );
 };

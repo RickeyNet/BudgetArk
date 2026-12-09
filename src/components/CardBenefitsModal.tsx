@@ -19,7 +19,6 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import {
-  Alert,
   LayoutAnimation,
   Modal,
   ScrollView,
@@ -29,6 +28,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost, { showConfirm } from "./ConfirmHost";
 import Svg, { Circle } from "react-native-svg";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -297,7 +297,7 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
   const saveBonusSpent = (debtId: string, amount: number | undefined) =>
     run((state) => setBonusManualSpent(state, debtId, amount));
   const confirmDeleteClosed = (debtId: string, name: string) => {
-    Alert.alert(
+    showConfirm(
       t("debts.benefits.closed.confirmTitle", { card: name }),
       t("debts.benefits.closed.confirmBody"),
       [
@@ -359,7 +359,7 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
     }));
 
   const confirmRemove = (summary: CardBenefitsSummary) => {
-    Alert.alert(
+    showConfirm(
       t("debts.benefits.card.removeTitle", { card: summary.product.name }),
       t("debts.benefits.card.removeBody"),
       [
@@ -1103,6 +1103,7 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
           </Text>
         </ScrollView>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

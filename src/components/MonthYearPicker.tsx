@@ -25,6 +25,7 @@
 
 import React, { useCallback, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import type { ThemeColors } from "../theme/themes";
@@ -235,6 +236,7 @@ const MonthYearPicker: React.FC<MonthYearPickerProps> = ({
           ) : null}
         </View>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

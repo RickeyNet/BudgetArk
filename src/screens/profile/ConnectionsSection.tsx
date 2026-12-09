@@ -25,8 +25,8 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Modal,
 } from "react-native";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import { useTranslation } from "react-i18next";
 import type { AssetAccount } from "../../types";
 import {
@@ -307,57 +307,24 @@ const ConnectionsSection = forwardRef<
       </View>
 
       {/* ── Bank Connections first-use disclosure ── */}
-      <Modal
+      <ConfirmDialog
         visible={showConnectionsDisclosure}
-        animationType="fade"
-        transparent
+        title={connectionsDisclosureTitle()}
+        message={connectionsDisclosureIntro()}
+        points={connectionsDisclosurePoints()}
         onRequestClose={() => setShowConnectionsDisclosure(false)}
-      >
-        <View style={styles.dialogOverlay}>
-          <View
-            style={[
-              styles.dialogBox,
-              { backgroundColor: colors.card, borderColor: colors.cardBorder },
-            ]}
-          >
-            <Text style={[styles.dialogTitle, { color: colors.text }]}>
-              {connectionsDisclosureTitle()}
-            </Text>
-            <Text style={[styles.dialogMessage, { color: colors.textDim }]}>
-              {connectionsDisclosureIntro()}
-            </Text>
-            {connectionsDisclosurePoints().map((point) => (
-              <Text
-                key={point}
-                style={[
-                  styles.dialogMessage,
-                  { color: colors.textDim, textAlign: "left", marginBottom: 10 },
-                ]}
-              >
-                • {point}
-              </Text>
-            ))}
-            <View style={styles.dialogActions}>
-              <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.bg }]}
-                onPress={() => setShowConnectionsDisclosure(false)}
-              >
-                <Text style={[styles.dialogBtnText, { color: colors.text }]}>
-                  {t("profile.connections.banks.disclosure.notNow")}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.accent }]}
-                onPress={confirmConnectionsDisclosure}
-              >
-                <Text style={[styles.dialogBtnText, { color: colors.accentButtonText }]}>
-                  {t("profile.connections.banks.disclosure.continue")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        buttons={[
+          {
+            text: t("profile.connections.banks.disclosure.notNow"),
+            style: "cancel",
+            onPress: () => setShowConnectionsDisclosure(false),
+          },
+          {
+            text: t("profile.connections.banks.disclosure.continue"),
+            onPress: confirmConnectionsDisclosure,
+          },
+        ]}
+      />
 
       {/* ── Bank Connections manager, with the wizard as its overlay ──
           The wizard lives inside the manager's Modal tree on purpose: every

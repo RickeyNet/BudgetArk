@@ -35,6 +35,7 @@ import {
   Platform,
   Linking,
 } from "react-native";
+import ConfirmHost from "./src/components/ConfirmHost";
 
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as Updates from "expo-updates";
@@ -844,6 +845,7 @@ const AppContent: React.FC = () => {
             </View>
           </View>
         </View>
+        <ConfirmHost />
       </Modal>
 
       {/* Mutually exclusive with the update prompt above: never stack the
@@ -894,6 +896,7 @@ const AppContent: React.FC = () => {
             </TouchableOpacity>
           </View>
         </View>
+        <ConfirmHost />
       </Modal>
 
       {/* Debut carousel for newly-arrived features. Replaces the plain
@@ -910,6 +913,8 @@ const AppContent: React.FC = () => {
       />
     </View>
     </AppLockGate>
+      {/* Draws showConfirm() dialogs when no sheet is open (each Modal has its own). */}
+      <ConfirmHost />
     </UpdateCheckProvider>
     </FeatureTourProvider>
     </OnboardingGateProvider>

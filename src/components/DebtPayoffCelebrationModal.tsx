@@ -18,6 +18,7 @@ import {
   View,
   useAnimatedValue,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import { Debt } from "../types";
 import { useTheme } from "../theme/ThemeProvider";
@@ -158,6 +159,7 @@ const DebtPayoffCelebrationModal: React.FC<DebtPayoffCelebrationModalProps> = ({
           </View>
         </View>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

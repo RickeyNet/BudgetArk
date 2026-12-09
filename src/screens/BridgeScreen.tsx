@@ -10,7 +10,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Alert,
   FlatList,
   Modal,
   ScrollView,
@@ -20,6 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost, { showConfirm } from "../components/ConfirmHost";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -1147,7 +1147,7 @@ const BridgeScreen: React.FC = () => {
             if (__DEV__) console.error("Failed to roll back account delete:", rollbackError);
           }
         }
-        Alert.alert(
+        showConfirm(
           t("bridge.screen.assetModal.deleteFailed.title"),
           t("bridge.screen.assetModal.deleteFailed.message")
         );
@@ -1165,7 +1165,7 @@ const BridgeScreen: React.FC = () => {
             void refreshAchievements();
           } catch (error) {
             if (__DEV__) console.error("Failed to restore account:", error);
-            Alert.alert(
+            showConfirm(
               t("bridge.screen.assetModal.restoreFailed.title"),
               t("bridge.screen.assetModal.restoreFailed.message")
             );
@@ -1203,7 +1203,7 @@ const BridgeScreen: React.FC = () => {
           : null,
         t("bridge.screen.assetModal.deleteConfirm.syncNote"),
       ].filter(Boolean);
-      Alert.alert(t("bridge.screen.assetModal.deleteConfirm.title"), parts.join("\n\n"), [
+      showConfirm(t("bridge.screen.assetModal.deleteConfirm.title"), parts.join("\n\n"), [
         { text: t("common.cancel"), style: "cancel" },
         {
           text: t("common.delete"),
@@ -2201,6 +2201,7 @@ const BridgeScreen: React.FC = () => {
             ) : null}
           </View>
         </KeyboardAwareModalOverlay>
+        <ConfirmHost />
       </Modal>
 
       <Modal
@@ -2245,6 +2246,7 @@ const BridgeScreen: React.FC = () => {
             </View>
           </View>
         </KeyboardAwareModalOverlay>
+        <ConfirmHost />
       </Modal>
 
       <Modal
@@ -2277,6 +2279,7 @@ const BridgeScreen: React.FC = () => {
             </View>
           </View>
         </KeyboardAwareModalOverlay>
+        <ConfirmHost />
       </Modal>
 
       <AchievementsScreen

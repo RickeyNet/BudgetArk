@@ -26,6 +26,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
 import { categoryLabel } from "../i18n/categoryLabel";
@@ -573,6 +574,7 @@ const MonthlyReviewModal: React.FC<MonthlyReviewModalProps> = ({
           </FadeSlide>
         </ScrollView>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

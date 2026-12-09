@@ -20,6 +20,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "../theme/ThemeProvider";
@@ -380,6 +381,7 @@ const PairingModal: React.FC<PairingModalProps> = ({ visible, onClose, onPaired 
           </View>
         </Pressable>
       </KeyboardAvoidingView>
+      <ConfirmHost />
     </Modal>
   );
 };

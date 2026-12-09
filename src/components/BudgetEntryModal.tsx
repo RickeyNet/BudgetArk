@@ -49,6 +49,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "../i18n/categoryLabel";
@@ -1938,6 +1939,7 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
         }}
         onClose={() => setShowMonthPicker(false)}
       />
+      <ConfirmHost />
     </Modal>
   );
 };

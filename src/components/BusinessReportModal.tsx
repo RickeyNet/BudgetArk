@@ -13,7 +13,6 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Alert,
   Modal,
   Platform,
   ScrollView,
@@ -22,6 +21,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import ConfirmHost, { showConfirm } from "./ConfirmHost";
 import { File as ExpoFile, Paths } from "expo-file-system";
 import { useTranslation } from "react-i18next";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -118,7 +118,7 @@ const BusinessReportModal: React.FC<BusinessReportModalProps> = ({
         UTI: "public.comma-separated-values-text",
       });
     } catch (error: any) {
-      Alert.alert(
+      showConfirm(
         t("modals.people.report.exportFailed.title"),
         error?.message || t("modals.people.report.exportFailed.csv")
       );
@@ -132,7 +132,7 @@ const BusinessReportModal: React.FC<BusinessReportModalProps> = ({
     try {
       const result = await buildReceiptZip(report, entries);
       if (!result.file) {
-        Alert.alert(
+        showConfirm(
           t("modals.people.businessReport.receipts.noneOnDevice.title"),
           t("modals.people.businessReport.receipts.noneOnDevice.message")
         );
@@ -150,7 +150,7 @@ const BusinessReportModal: React.FC<BusinessReportModalProps> = ({
         deleteReceiptZip(result.file);
       }
       if (result.missing > 0) {
-        Alert.alert(
+        showConfirm(
           t("modals.people.businessReport.receipts.skipped.title"),
           t("modals.people.businessReport.receipts.skipped.message", {
             count: result.missing,
@@ -158,7 +158,7 @@ const BusinessReportModal: React.FC<BusinessReportModalProps> = ({
         );
       }
     } catch (error: any) {
-      Alert.alert(
+      showConfirm(
         t("modals.people.report.exportFailed.title"),
         error?.message || t("modals.people.report.exportFailed.zip")
       );
@@ -171,7 +171,7 @@ const BusinessReportModal: React.FC<BusinessReportModalProps> = ({
     if (exportingZip) return;
     const planned = countPlannedReceipts(report, entries);
     if (planned === 0) {
-      Alert.alert(
+      showConfirm(
         t("modals.people.businessReport.receipts.none.title"),
         t("modals.people.businessReport.receipts.none.message", { year: report.year })
       );
@@ -179,7 +179,7 @@ const BusinessReportModal: React.FC<BusinessReportModalProps> = ({
     }
     // Photos are encrypted at rest and never leave the device otherwise -
     // make the decrypt-and-share step an explicit, informed choice.
-    Alert.alert(
+    showConfirm(
       t("modals.people.businessReport.receipts.confirm.title"),
       t("modals.people.businessReport.receipts.confirm.message", {
         count: planned,
@@ -387,6 +387,7 @@ const BusinessReportModal: React.FC<BusinessReportModalProps> = ({
           </View>
         </View>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

@@ -22,6 +22,7 @@ import {
   View,
   useAnimatedValue,
 } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useTranslation } from "react-i18next";
 import type { FeatureSpotlight } from "../data/featureSpotlights";
 import { useTheme } from "../theme/ThemeProvider";
@@ -239,6 +240,7 @@ const FeatureSpotlightModal: React.FC<FeatureSpotlightModalProps> = ({
           </View>
         </View>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

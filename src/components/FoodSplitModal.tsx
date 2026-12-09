@@ -12,6 +12,7 @@
 
 import React, { useCallback, useMemo, useState } from "react";
 import { FlatList, Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import type { BudgetCategory, BudgetEntry } from "../types";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "../i18n/categoryLabel";
@@ -135,6 +136,7 @@ const FoodSplitModal: React.FC<FoodSplitModalProps> = ({ entries, onClose, onApp
           </View>
         </View>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

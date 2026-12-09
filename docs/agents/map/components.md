@@ -164,6 +164,18 @@ Memoized wrap-grid of short-code chips (US states, currency codes). The tax calc
 Deterministic falling-confetti animation shared by the celebration modals (debt payment / payoff, achievement unlock, lesson complete). Seeded positions (no Math.random) so the burst is identical on every device and never jitters between renders.
 <sub>~150 lines · exports: `ConfettiBurst (default)` · used by 4: AchievementUnlockModal.tsx, DebtPaymentCelebrationModal.tsx, DebtPayoffCelebrationModal.tsx, lessons/LessonCelebrationModal.tsx</sub>
 
+### **ConfirmDialog.tsx** — Confirm Dialog (a confirmation its owner keeps open)
+The same themed card `showConfirm(...)` shows, but controlled by its owner: for a dialog that stays open while work runs ("Removing…"), retries after an error, or adds a line of its own (`children`: a checkbox; `points`: the bullets of a disclosure).
+<sub>~30 lines · exports: `ConfirmDialog (default)` · used by 8: ConnectionsModal.tsx, MerchantRulesModal.tsx, PurchasePlanList.tsx, screens/DebtTrackerScreen.tsx, …</sub>
+
+### **ConfirmDialogCard.tsx** — Confirm Dialog Card (the one look for every confirmation window)
+The centered card - title, message, buttons - that every confirmation and message in the app is drawn with (user request: all confirmation windows match and share one piece of code).
+<sub>~250 lines · exports: `ConfirmDialogButton`, `ConfirmDialogCardProps`, `confirmDialogFrame`, `ConfirmDialogCard (default)` · used by 4: ConfirmDialog.tsx, ConfirmHost.tsx, PurchasePlanList.tsx, screens/profile/profileStyles.ts</sub>
+
+### **ConfirmHost.tsx** — Confirm Host (shows `showConfirm` dialogs)
+`showConfirm(title, message, buttons)` is the app-wide replacement for the system `Alert.alert`: same arguments, but the themed ConfirmDialogCard. `<ConfirmHost />` is what shows it.
+<sub>~150 lines · exports: `showConfirm`, `ConfirmHost (default)` · used by 58: App.tsx, AchievementUnlockModal.tsx, AddDebtModal.tsx, AppLockGate.tsx, …</sub>
+
 ### **ConnectionsAttentionBanner.tsx** — bank connections attention banner.
 Before this, "a bank connection needs attention" (re-auth, a failed sync, or the SimpleFIN Bridge reporting a bank that wants a fresh login) only showed as a small label on Profile -> Bank Connections - easy to miss for days while imports silently stopped.
 <sub>~150 lines · exports: `ConnectionsAttentionBanner (default)` · used by 2: screens/BridgeScreen.tsx, screens/BudgetScreen.tsx</sub>
@@ -294,7 +306,7 @@ Renders a single achievement badge: a tier-colored ring drawn with react-native-
 
 ### **MerchantRulesModal.tsx** — Merchant Rules Manager
 Where "Always do this" decisions from the Review Inbox can be changed later. Lists every remembered merchant rule; each row expands so the user can flip it between "always skip", auto-approve, and suggest-only ("always categorize as X"), pick a different …
-<sub>~900 lines · exports: `MerchantRulesModal (default)` · used by 1: ReviewInboxModal.tsx</sub>
+<sub>~850 lines · exports: `MerchantRulesModal (default)` · used by 1: ReviewInboxModal.tsx</sub>
 
 ### **MonthBalancePromptModal.tsx** — Month Balance Prompt Modal
 Asks for the month's starting checking balance - fired once per calendar month from the Budget tab (skippable, never re-nags until next month) and reachable any time from the Cash Flow card's Set/Update button.

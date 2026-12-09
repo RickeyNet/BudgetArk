@@ -32,6 +32,8 @@ import {
   ActivityIndicator,
   Platform,
 } from "react-native";
+import ConfirmDialog from "../../components/ConfirmDialog";
+import ConfirmHost from "../../components/ConfirmHost";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type {
@@ -1146,14 +1148,14 @@ const SettingsSection = forwardRef<SettingsSectionHandle, SettingsSectionProps>(
               )}
 
               <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.bg }]}
+                style={[styles.dialogBtn, styles.dialogBtnCancel]}
                 disabled={currencyConverting}
                 onPress={() => {
                   if (currencyPrompt)
                     void applyCurrencyPreference(currencyPrompt.id);
                 }}
               >
-                <Text style={[styles.dialogBtnText, { color: colors.text }]}>
+                <Text style={[styles.dialogBtnText, styles.dialogBtnCancelText]}>
                   {pairing
                     ? t("profile.settings.currencyChange.symbolOnlyPaired")
                     : t("profile.settings.currencyChange.symbolOnly")}
@@ -1161,7 +1163,7 @@ const SettingsSection = forwardRef<SettingsSectionHandle, SettingsSectionProps>(
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.bg }]}
+                style={[styles.dialogBtn, styles.dialogBtnCancel]}
                 disabled={currencyConverting}
                 onPress={() => setCurrencyPrompt(null)}
               >
@@ -1172,113 +1174,42 @@ const SettingsSection = forwardRef<SettingsSectionHandle, SettingsSectionProps>(
             </View>
           </View>
         </View>
+        <ConfirmHost />
       </Modal>
 
       {/* ── Exchange-rate fetch disclosure (first currency switch) ── */}
-      <Modal
+      <ConfirmDialog
         visible={!!fxDisclosurePending}
-        animationType="fade"
-        transparent
+        title={exchangeRatesDisclosureTitle()}
+        message={exchangeRatesDisclosureIntro()}
+        points={exchangeRatesDisclosurePoints()}
         onRequestClose={() => setFxDisclosurePending(null)}
-      >
-        <View style={styles.dialogOverlay}>
-          <View
-            style={[
-              styles.dialogBox,
-              { backgroundColor: colors.card, borderColor: colors.cardBorder },
-            ]}
-          >
-            <Text style={[styles.dialogTitle, { color: colors.text }]}>
-              {exchangeRatesDisclosureTitle()}
-            </Text>
-            <Text style={[styles.dialogMessage, { color: colors.textDim }]}>
-              {exchangeRatesDisclosureIntro()}
-            </Text>
-            {exchangeRatesDisclosurePoints().map((point) => (
-              <Text
-                key={point}
-                style={[
-                  styles.dialogMessage,
-                  { color: colors.textDim, textAlign: "left", marginBottom: 10 },
-                ]}
-              >
-                • {point}
-              </Text>
-            ))}
-            <View style={styles.dialogActions}>
-              <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.bg }]}
-                onPress={() => setFxDisclosurePending(null)}
-              >
-                <Text style={[styles.dialogBtnText, { color: colors.text }]}>
-                  {t("profile.settings.notNow")}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.accent }]}
-                onPress={confirmFxDisclosure}
-              >
-                <Text style={[styles.dialogBtnText, { color: colors.accentButtonText }]}>
-                  {t("common.continue")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        buttons={[
+          {
+            text: t("profile.settings.notNow"),
+            style: "cancel",
+            onPress: () => setFxDisclosurePending(null),
+          },
+          { text: t("common.continue"), onPress: confirmFxDisclosure },
+        ]}
+      />
 
       {/* ── Live Holdings off-device disclosure ── */}
-      <Modal
+      <ConfirmDialog
         visible={showHoldingsDisclosure}
-        animationType="fade"
-        transparent
+        title={holdingsDisclosureTitle()}
+        message={holdingsDisclosureIntro()}
+        points={holdingsDisclosurePoints()}
         onRequestClose={() => setShowHoldingsDisclosure(false)}
-      >
-        <View style={styles.dialogOverlay}>
-          <View
-            style={[
-              styles.dialogBox,
-              { backgroundColor: colors.card, borderColor: colors.cardBorder },
-            ]}
-          >
-            <Text style={[styles.dialogTitle, { color: colors.text }]}>
-              {holdingsDisclosureTitle()}
-            </Text>
-            <Text style={[styles.dialogMessage, { color: colors.textDim }]}>
-              {holdingsDisclosureIntro()}
-            </Text>
-            {holdingsDisclosurePoints().map((point) => (
-              <Text
-                key={point}
-                style={[
-                  styles.dialogMessage,
-                  { color: colors.textDim, textAlign: "left", marginBottom: 10 },
-                ]}
-              >
-                • {point}
-              </Text>
-            ))}
-            <View style={styles.dialogActions}>
-              <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.bg }]}
-                onPress={() => setShowHoldingsDisclosure(false)}
-              >
-                <Text style={[styles.dialogBtnText, { color: colors.text }]}>
-                  {t("profile.settings.notNow")}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.dialogBtn, { backgroundColor: colors.accent }]}
-                onPress={confirmEnableHoldings}
-              >
-                <Text style={[styles.dialogBtnText, { color: colors.accentButtonText }]}>
-                  {t("profile.settings.holdings.enable")}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        buttons={[
+          {
+            text: t("profile.settings.notNow"),
+            style: "cancel",
+            onPress: () => setShowHoldingsDisclosure(false),
+          },
+          { text: t("profile.settings.holdings.enable"), onPress: confirmEnableHoldings },
+        ]}
+      />
 
       {/* ── App Lock (PIN) set/change/disable Modal ── */}
       {showAppLockSetup ? (

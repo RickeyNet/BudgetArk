@@ -10,6 +10,7 @@
 
 import React, { useEffect, useMemo } from "react";
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import ConfirmHost from "./ConfirmHost";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import type { Debt } from "../types";
@@ -94,6 +95,7 @@ const DebtPaymentCelebrationModal: React.FC<DebtPaymentCelebrationModalProps> = 
           </TouchableOpacity>
         </View>
       </View>
+      <ConfirmHost />
     </Modal>
   );
 };

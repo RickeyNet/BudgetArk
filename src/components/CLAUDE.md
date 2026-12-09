@@ -24,6 +24,13 @@ and action, instead of claiming a flow works.
 - **Respect privacy mode (security invariant 12).** FlagSecure (Android) /
   ScreenGuard (iOS) block screenshots when enabled; new surfaces showing
   financial data must not bypass or disable it.
+- **One confirmation window.** Never call `Alert.alert` and never hand-roll
+  a confirm Modal: use `showConfirm(title, message, buttons)` from
+  `ConfirmHost.tsx` (same arguments as `Alert.alert`), or the controlled
+  `<ConfirmDialog />` when the dialog must stay open while work runs.
+  Every new `<Modal>` mounts a `<ConfirmHost />` as its last child, or the
+  confirmations raised inside it are silently lost on iOS
+  (`confirmHostCoverage.test.ts` enforces both).
 - Root-mounted overlays are hidden behind any open RN Modal; inside a modal,
   render a local bar instead.
 - Every user-facing string goes through i18n (`docs/agents/recipes.md`,
