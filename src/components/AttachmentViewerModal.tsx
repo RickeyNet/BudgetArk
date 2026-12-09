@@ -103,15 +103,17 @@ const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({
   // Hook, not Dimensions.get: a rotation mid-view must re-page the strip.
   const { width: windowWidth } = useWindowDimensions();
   const scrollRef = useRef<ScrollView>(null);
-  const [pageIndex, setPageIndex] = useState(initialIndex);
+  const openIndex = Math.min(initialIndex, Math.max(0, attachments.length - 1));
+  const [pageIndex, setPageIndex] = useState(openIndex);
 
-  // Snap to the tapped thumbnail every time the viewer opens.
-  useEffect(() => {
-    if (visible) {
-      setPageIndex(Math.min(initialIndex, Math.max(0, attachments.length - 1)));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on open
-  }, [visible]);
+  // Snap to the tapped thumbnail every time the viewer opens. Adjusted
+  // during render (not in an effect or onShow) so the ScrollView mounts
+  // with the right contentOffset instead of re-rendering after it.
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setPageIndex(openIndex);
+  }
 
   const handleMomentumEnd = useCallback(
     (event: { nativeEvent: { contentOffset: { x: number } } }) => {
