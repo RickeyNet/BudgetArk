@@ -40,6 +40,10 @@ Skill: `.claude/skills/synced-collection/` - the 13 touchpoints, plus
 `check-collection.mjs <field>`, which lists the touchpoints the new
 collection is missing. Reference implementation: `people` (commit `aef9e16`).
 
+Record the storage key and outgoing `SyncDiff` field in `scripts/agent-index-sync.mjs`,
+including any part that stays on-device. The index check validates the key and
+field names against the storage inventory and wire contract.
+
 **Verify:** `check-collection.mjs <field>` reports zero `MISS` rows.
 
 ## New field on an existing synced record

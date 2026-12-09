@@ -8,4 +8,4 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ### **index.ts**
 BudgetArk stock-quote proxy.
-<sub>~550 lines · exports: `Env`, `pruneRegistry`, `sliceUpstreamBatch`, `parseSymbols`, `mapTwelveDataResponse` · used by: none (entry point, dynamic import, or dead?) · tests: index.test.ts</sub>
+<sub>~550 lines · exports: `Env`, `pruneRegistry`, `sliceUpstreamBatch`, `default`, `parseSymbols`, `mapTwelveDataResponse` · used by: no indexed source importers · tests: `npm --prefix worker/quotes-proxy test -- src/index.test.ts`</sub>

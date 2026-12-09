@@ -8,25 +8,27 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ### **build.mjs** — Desktop shell build
 Bundles the main process and the preload script into desktop/build/. Both are bundled (rather than compiled file-by-file) because a sandboxed preload cannot `require` local modules, and both import the shared bridge contract from ../src/platform/.
-<sub>~30 lines · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~30 lines · run by: .github/workflows/desktop-build.yml → desktop/package.json#dist:linux → desktop/package.json#build → desktop/package.json#build:shell → desktop/build.mjs; .github/workflows/desktop-build.yml → desktop/package.json#dist:win → desktop/package.json#build → desktop/package.json#build:shell → desktop/build.mjs · used by: no indexed source importers</sub>
 
 ## `desktop/main/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **documentStore.ts** — Desktop Document Store
 The desktop home of the files the phones keep under their private Documents directory: scheduled auto-backups and receipt photos.
-<sub>~150 lines · exports: `DocumentStore` · used by 1: main.ts · tests: autoBackupOnDesktop.test.ts, documentStore.test.ts</sub>
+<sub>~150 lines · exports: `DocumentStore` · used by 1: main.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/autoBackupOnDesktop.test.ts`, `npm test -- --runTestsByPath desktop/__tests__/documentStore.test.ts`</sub>
 
 ### **egress.ts** — Desktop Egress
 The only code in the desktop app that opens an outbound connection. The page cannot (its CSP forbids it), so it asks here, and this class sends a request only when desktopEgressPolicy.ts recognises it as one of the destinations the phone apps already use: the …
-<sub>~200 lines · exports: `EgressRefusedError`, `EgressFailedError`, `EgressFetch`, `TlsSocketLike`, `TlsConnect`, `Egress` · used by 1: main.ts · tests: bankSyncOnDesktop.test.ts, egress.test.ts</sub>
+<sub>~200 lines · exports: `EgressRefusedError`, `EgressFailedError`, `EgressFetch`, `TlsSocketLike`, `TlsConnect`, `Egress` · used by 1: main.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/bankSyncOnDesktop.test.ts`, `npm test -- --runTestsByPath desktop/__tests__/egress.test.ts`</sub>
 
 ### **fileStore.ts** — Desktop File Store
 The desktop counterpart of the phone's AsyncStorage database: one file per storage key inside the app-data folder.
-<sub>~150 lines · exports: `InvalidStorageKeyError`, `FileStore` · used by 1: main.ts · tests: fileStore.test.ts</sub>
+<sub>~150 lines · exports: `InvalidStorageKeyError`, `FileStore` · used by 1: main.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/fileStore.test.ts`</sub>
 
 ### **keyStore.ts** — Desktop Key Store
 Holds the storage master key on desktop, the job the Keychain/Keystore does on a phone.
-<sub>~250 lines · exports: `SafeStorageLike`, `KeyStoreUnavailableError`, `KeyStoreCorruptError`, `linuxPasswordStoreSwitch`, `assertKeyStoreUsable`, `KeyStore` · used by 1: main.ts · tests: keyStore.test.ts</sub>
+<sub>~250 lines · exports: `SafeStorageLike`, `KeyStoreUnavailableError`, `KeyStoreCorruptError`, `linuxPasswordStoreSwitch`, `assertKeyStoreUsable`, `KeyStore` · used by 1: main.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/keyStore.test.ts`</sub>
 
 ### **lanSync.ts** — LAN partner sync sockets
 The phones sync with a partner over the local network: one of them listens on an OS-assigned TCP port and advertises it over mDNS, the other finds it and connects, and the two exchange encrypted, HMAC-signed frames (src/sync/transportService.ts).
@@ -34,7 +36,7 @@ The phones sync with a partner over the local network: one of them listens on an
 
 ### **main.ts** — Desktop Main Process
 Entry point of the Windows/Linux app. It owns everything the UI is not trusted to do itself: the data folder, the OS key store, and the decision about what may load, navigate, or leave the window.
-<sub>~450 lines · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~450 lines · used by: no indexed source importers</sub>
 
 ### **mdns.ts** — mDNS for partner sync
 Advertises this computer's partner-sync server and looks for the partner's, over multicast DNS on the local network (224.0.0.251:5353) - the same `_budgetark._tcp` service the phones' zeroconf uses, so a phone and the desktop app find each other in either …
@@ -42,15 +44,15 @@ Advertises this computer's partner-sync server and looks for the partner's, over
 
 ### **mdnsPacket.ts** — mDNS packets
 Just enough DNS wire format for partner discovery on the LAN (RFC 1035 framing, RFC 6762 multicast conventions): questions, and A / PTR / SRV / TXT records - what the phones' zeroconf (Android NSD, iOS Bonjour) send and expect for the `_budgetark._tcp.local` …
-<sub>~300 lines · exports: `TYPE_A`, `TYPE_PTR`, `TYPE_TXT`, `TYPE_AAAA`, `TYPE_SRV`, `TYPE_ANY`, `MdnsQuestion`, `MdnsRecord`, `MdnsPacket`, `normalizeName`, `decodeMdnsPacket`, `encodeMdnsQuery`, `encodeMdnsResponse` · used by 2: mdns.ts, mdnsService.ts · tests: mdns.test.ts</sub>
+<sub>~300 lines · exports: `TYPE_A`, `TYPE_PTR`, `TYPE_TXT`, `TYPE_AAAA`, `TYPE_SRV`, `TYPE_ANY`, `MdnsQuestion`, `MdnsRecord`, `MdnsPacket`, `normalizeName`, `decodeMdnsPacket`, `encodeMdnsQuery`, `encodeMdnsResponse` · used by 2: mdns.ts, mdnsService.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/mdns.test.ts`</sub>
 
 ### **mdnsService.ts** — mDNS service rules
 The partner-sync service as DNS-SD records (RFC 6763), in the shape the phones' zeroconf publishes and browses: instance "BudgetArk-xxxxxxxx" of type `_budgetark._tcp.local`, an SRV with the listening port, a TXT with `userId` and `syncVersion`, and A records …
-<sub>~200 lines · exports: `SERVICE_TYPE_NAME`, `PublishedService`, `FoundService`, `instanceName`, `hostName`, `serviceRecords`, `answersFor`, `ServiceCollector` · used by 1: mdns.ts · tests: mdns.test.ts</sub>
+<sub>~200 lines · exports: `SERVICE_TYPE_NAME`, `PublishedService`, `FoundService`, `instanceName`, `hostName`, `serviceRecords`, `answersFor`, `ServiceCollector` · used by 1: mdns.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/mdns.test.ts`</sub>
 
 ### **staticFiles.ts** — Desktop Static File Resolver
 Maps a request on the app's private `app://budgetark/` origin to a file inside the bundled web build, and to nothing else.
-<sub>~100 lines · exports: `APP_SCHEME`, `APP_HOST`, `APP_ORIGIN`, `isAppUrl`, `ResolvedFile`, `resolveAppFile`, `CONTENT_SECURITY_POLICY`, `isSafeExternalUrl` · used by 1: main.ts · tests: staticFiles.test.ts</sub>
+<sub>~100 lines · exports: `APP_SCHEME`, `APP_HOST`, `APP_ORIGIN`, `isAppUrl`, `ResolvedFile`, `resolveAppFile`, `CONTENT_SECURITY_POLICY`, `isSafeExternalUrl` · used by 1: main.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/staticFiles.test.ts`</sub>
 
 ### **tellerConnect.ts** — Teller Connect Window
 Opens Teller Connect (Teller's bank-login widget, with the user's own application id) in a window of its own, for the desktop "Link with Teller" step.
@@ -58,14 +60,16 @@ Opens Teller Connect (Teller's bank-login widget, with the user's own applicatio
 
 ### **userFiles.ts** — Desktop Save As / Open
 The two moments a file crosses between BudgetArk and the rest of the computer, both behind a native dialog the user has to answer:
-<sub>~150 lines · exports: `UserFileDialogs`, `InvalidFileRequestError`, `FileTooLargeError`, `UserFiles` · used by 1: main.ts · tests: userFiles.test.ts</sub>
+<sub>~150 lines · exports: `UserFileDialogs`, `InvalidFileRequestError`, `FileTooLargeError`, `UserFiles` · used by 1: main.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/userFiles.test.ts`</sub>
 
 ## `desktop/preload/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **preload.ts** — Desktop Preload
 Runs in the sandboxed renderer before the app's script and publishes the bridge object as `window.budgetarkDesktop`. It is the only place the UI and the main process touch, and it is deliberately dumb: each method forwards its arguments to one fixed channel.
-<sub>~100 lines · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~100 lines · used by: no indexed source importers</sub>
 
 ### **tellerPreload.ts** — Teller Connect Window Preload
 Preload for the Teller Connect window only (desktop/main/tellerConnect.ts). The shared Connect page reports its outcome by calling `window.ReactNativeWebView.postMessage(json)` - the name the phones' WebView provides.
-<sub>~20 lines · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~20 lines · used by: no indexed source importers</sub>

@@ -6,43 +6,47 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ## `src/i18n/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`.
+
 ### **LanguageProvider.tsx** — Language Provider
 Mirrors DensityProvider for the app language. Owns the persisted Profile setting (`auto` = follow the phone, or a fixed language), resolves it against the device languages, and pushes the result into i18next.
-<sub>~150 lines · exports: `LanguageOption`, `LANGUAGE_OPTIONS`, `LanguageProvider`, `useLanguage` · used by 3: App.tsx, screens/OnboardingScreen.tsx, screens/profile/SettingsSection.tsx</sub>
+<sub>~150 lines · exports: `LanguageOption`, `LANGUAGE_OPTIONS`, `LanguageProvider`, `useLanguage` · used by 3: App.tsx, screens/OnboardingScreen.tsx, screens/profile/SettingsSection.tsx · also checked by: npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts</sub>
 
 ### **categoryLabel.ts** — Category display names
 The ONE place a category's storage name becomes a label on screen. Built-in `BUDGET_CATEGORIES` values are persisted on entries, synced to partners, matched by merchant rules and the widget deep link - so they are never translated in storage.
-<sub>~40 lines · exports: `categoryLabel`, `useCategoryLabel` · used by 26: components/AnnualCategoryDetail.tsx, components/AnnualReportView.tsx, components/BillCalendarModal.tsx, components/BudgetBucketCard.tsx, …</sub>
+<sub>~40 lines · exports: `categoryLabel`, `useCategoryLabel` · used by 26: components/AnnualCategoryDetail.tsx, components/AnnualReportView.tsx, components/BillCalendarModal.tsx, components/BudgetBucketCard.tsx, … · also checked by: npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts</sub>
 
 ### **desktopOverrides.ts** — Desktop-only strings
 The handful of sentences that are wrong on a computer in substance, so swapping "phone" for "computer" (desktopWording.ts) is not enough:
-<sub>~450 lines · exports: `DesktopOverrideKey`, `DESKTOP_OVERRIDES`, `DESKTOP_EDITS` · used by 1: desktopWording.ts · tests: desktopWording.test.ts</sub>
+<sub>~450 lines · exports: `DesktopOverrideKey`, `DESKTOP_OVERRIDES`, `DESKTOP_EDITS` · used by 1: desktopWording.ts · also checked by: npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts · tests: `npm test -- --runTestsByPath src/i18n/__tests__/desktopWording.test.ts`</sub>
 
 ### **desktopWording.ts** — Desktop wording
 The translation trees were written for phones: "stays on this phone", "your phone's Settings". The Windows/Linux app shows the same trees, and there those sentences name the wrong machine.
-<sub>~200 lines · exports: `KEEP_PHONE_WORDING`, `PHONE_WORD`, `applyDesktopWordRules`, `applyDesktopPointerRules`, `toDesktopWording` · used by 1: index.ts · tests: desktopWording.test.ts</sub>
+<sub>~200 lines · exports: `KEEP_PHONE_WORDING`, `PHONE_WORD`, `applyDesktopWordRules`, `applyDesktopPointerRules`, `toDesktopWording` · used by 1: index.ts · also checked by: npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts · tests: `npm test -- --runTestsByPath src/i18n/__tests__/desktopWording.test.ts`</sub>
 
 ### **i18next.d.ts** — i18next type augmentation
 Teaches i18next's `t()` the English key tree so an unknown or misspelled key is a compile error, not a runtime "profile.data.exportTitle" on screen.
-<sub>~20 lines · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~20 lines · used by: no indexed source importers</sub>
 
 ### **index.ts** — i18n bootstrap
 Initializes i18next with the bundled translation trees (English is the source and fallback; see locales/).
-<sub>~100 lines · exports: `getDeviceLanguageTags`, `getDeviceLanguage`, `i18n (default)` · used by 3: App.tsx, LanguageProvider.tsx, widgets/widgetTaskHandler.tsx</sub>
+<sub>~100 lines · exports: `getDeviceLanguageTags`, `getDeviceLanguage`, `i18n (default)` · used by 3: App.tsx, LanguageProvider.tsx, widgets/widgetTaskHandler.tsx · also checked by: npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts</sub>
 
 ### **jestSetup.ts** — Jest setup: English i18next instance
 Wired via `setupFiles` in jest.config.js. Initialises the global i18next instance synchronously with the English tree so pure helpers that call `t` from src/i18n/translate.ts return real English sentences under test.
-<sub>~20 lines · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~20 lines · used by: no indexed source importers · also checked by: npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts</sub>
 
 ### **pickLanguage.ts** — Language Resolution (pure)
 The supported-language list and the pure logic that turns "what the user chose" + "what the phone speaks" into the language the app renders in.
-<sub>~80 lines · exports: `SUPPORTED_LANGUAGES`, `SupportedLanguage`, `DEFAULT_LANGUAGE`, `AppLanguageId`, `DEFAULT_APP_LANGUAGE_ID`, `LANGUAGE_NATIVE_NAMES`, `isSupportedLanguage`, `isAppLanguageId`, `pickSupportedLanguage`, `resolveAppLanguage` · used by 7: LanguageProvider.tsx, desktopOverrides.ts, desktopWording.ts, index.ts, … · tests: desktopWording.test.ts, pickLanguage.test.ts</sub>
+<sub>~80 lines · exports: `SUPPORTED_LANGUAGES`, `SupportedLanguage`, `DEFAULT_LANGUAGE`, `AppLanguageId`, `DEFAULT_APP_LANGUAGE_ID`, `LANGUAGE_NATIVE_NAMES`, `isSupportedLanguage`, `isAppLanguageId`, `pickSupportedLanguage`, `resolveAppLanguage` · used by 7: LanguageProvider.tsx, desktopOverrides.ts, desktopWording.ts, index.ts, … · also checked by: npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts · tests: `npm test -- --runTestsByPath src/i18n/__tests__/desktopWording.test.ts`, `npm test -- --runTestsByPath src/i18n/__tests__/pickLanguage.test.ts`</sub>
 
 ### **translate.ts** — Translation for non-component code
 Pure helpers in src/utils, src/sync, src/services and src/notifications sometimes produce user-facing sentences (skip reasons, milestone titles, notification copy).
-<sub>~30 lines · exports: `currentLanguage` · used by 52: components/AppErrorBoundary.tsx, components/DatePickerFields.tsx, data/achievementDefs.ts, data/coachmarkContent.ts, … · tests: translate.test.ts</sub>
+<sub>~30 lines · exports: `t`, `currentLanguage` · used by 52: components/AppErrorBoundary.tsx, components/DatePickerFields.tsx, data/achievementDefs.ts, data/coachmarkContent.ts, … · also checked by: npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts · tests: `npm test -- --runTestsByPath src/i18n/__tests__/translate.test.ts`</sub>
 
 ## `src/theme/`
+
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
 
 ### **BackgroundEffectsProvider.tsx** — Background Effects Provider
 Global on/off for the animated ambient theme backgrounds (Appearance > ambient backgrounds). Loaded from the shared appearance boot read (appearanceBoot.ts) and sits above ThemeProvider, which reads it.
@@ -66,11 +70,11 @@ One parallel read for every appearance preference consumed during startup.
 
 ### **colorMath.ts** — Theme Color Math
 Pure color helpers for decisions the theme has to derive from a preset's colors instead of storing per theme. Kept free of React / React Native imports so the Jest (Node) suite can pin the results for every preset.
-<sub>~100 lines · exports: `Rgb`, `StatusBarStyle`, `parseColorToRgb`, `relativeLuminance`, `contrastRatio`, `statusBarStyleForBackground`, `withAlpha` · used by 2: navigation/DesktopSidebar.tsx, ThemeProvider.tsx · tests: colorMath.test.ts, themeContrast.test.ts</sub>
+<sub>~100 lines · exports: `Rgb`, `StatusBarStyle`, `parseColorToRgb`, `relativeLuminance`, `contrastRatio`, `statusBarStyleForBackground`, `withAlpha` · used by 2: navigation/DesktopSidebar.tsx, ThemeProvider.tsx · tests: `npm test -- --runTestsByPath src/theme/__tests__/colorMath.test.ts`, `npm test -- --runTestsByPath src/theme/__tests__/themeContrast.test.ts`</sub>
 
 ### **colors.ts** — Theme Constants
 Single source of truth for all colors used throughout the app. Import this file instead of hardcoding hex values in components.
-<sub>~80 lines · exports: `COLORS`, `ColorKey` · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~80 lines · exports: `COLORS`, `ColorKey` · used by: no indexed source importers</sub>
 
 ### **density.ts** — Density Presets
 Defines layout density presets (Compact / Comfortable / Spacious). Tokens scale spacing, card padding, corner radius, and font sizes.
@@ -98,7 +102,7 @@ Accessibility text-size axis. This is intentionally separate from Density: Densi
 
 ### **themes.ts** — Theme Presets
 Defines all user-selectable color scheme presets. These are pure data objects (no React), making them fast and easy to reuse.
-<sub>~650 lines · exports: `ThemeColors`, `ThemePreset`, `THEME_PRESETS`, `DEFAULT_THEME_ID`, `THEME_BY_ID` · used by 108: components/AchievementUnlockModal.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, components/AnnualCategoryDetail.tsx, … · tests: colorMath.test.ts, themeContrast.test.ts</sub>
+<sub>~650 lines · exports: `ThemeColors`, `ThemePreset`, `THEME_PRESETS`, `DEFAULT_THEME_ID`, `THEME_BY_ID` · used by 108: components/AchievementUnlockModal.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, components/AnnualCategoryDetail.tsx, … · tests: `npm test -- --runTestsByPath src/theme/__tests__/colorMath.test.ts`, `npm test -- --runTestsByPath src/theme/__tests__/themeContrast.test.ts`</sub>
 
 ### **toolStyles.ts** — Charts Tool Styles
 The shared look of the Charts-tab calculators: the collapsible tool header, the section card + title + hint, text inputs, selectable chips, and the slider group (label, tap-to-type value, +/- steppers).
@@ -110,4 +114,4 @@ Screens and cards ask two questions about the desktop page layout: "am I on a wi
 
 ### **wideLayout.ts** — Wide-window layout rules
 The phone layout is one full-width column with tabs along the bottom. Stretched across a desktop window that is unusable: cards a metre wide, calendar cells the size of a hand.
-<sub>~150 lines · exports: `WIDE_MIN_WINDOW_WIDTH`, `SIDEBAR_WIDTH`, `CONTENT_MAX_WIDTH`, `SINGLE_COLUMN_MAX_WIDTH`, `DESKTOP_PAGE_PADDING`, `SHEET_MAX_WIDTH`, `SPLIT_MIN_INNER_WIDTH`, `SIDE_COLUMN_SHARE`, `SIDE_COLUMN_MIN_WIDTH`, `SIDE_COLUMN_MAX_WIDTH`, `FULL_WINDOW_MODAL_ID`, `WideLayout`, `resolveWideLayout`, `PageSplit` +4 more · used by 7: components/DesktopColumn.tsx, components/DesktopSplit.tsx, navigation/AppNavigator.tsx, navigation/DesktopSidebar.tsx, … · tests: wideLayout.test.ts</sub>
+<sub>~150 lines · exports: `WIDE_MIN_WINDOW_WIDTH`, `SIDEBAR_WIDTH`, `CONTENT_MAX_WIDTH`, `SINGLE_COLUMN_MAX_WIDTH`, `DESKTOP_PAGE_PADDING`, `SHEET_MAX_WIDTH`, `SPLIT_MIN_INNER_WIDTH`, `SIDE_COLUMN_SHARE`, `SIDE_COLUMN_MIN_WIDTH`, `SIDE_COLUMN_MAX_WIDTH`, `FULL_WINDOW_MODAL_ID`, `WideLayout`, `resolveWideLayout`, `PageSplit` +4 more · used by 7: components/DesktopColumn.tsx, components/DesktopSplit.tsx, navigation/AppNavigator.tsx, navigation/DesktopSidebar.tsx, … · tests: `npm test -- --runTestsByPath src/theme/__tests__/wideLayout.test.ts`</sub>

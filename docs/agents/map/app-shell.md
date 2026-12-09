@@ -8,35 +8,49 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ### **App.tsx** — App Root
 The app's root component. Owns the provider stack (order is load-bearing: Language above everything visual, Theme depending on SurfaceStyle and BackgroundEffects above it), the onboarding gate, the app-lock gate, the navigation container with its root-mounted …
-<sub>~1000 lines · exports: `App (default)` · used by 1: index.js</sub>
+<sub>~1000 lines · exports: `App (default)` · used by 1: index.js · also checked by: npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts, npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts</sub>
 
 ### **index.js**
 Custom entry point (replaces expo/AppEntry) so the Android home-screen widget's headless task handler can be registered alongside the app. See src/widgets/widgetTaskHandler.tsx.
-<sub>~30 lines · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~30 lines · used by: no indexed source importers</sub>
+
+## `src/__tests__/`
+
+### **fixtures.ts** — Shared Test Fixtures
+Typed `Partial<T> => T` builders for the core records, so test files stop hand-rolling `as any` literals that silently drift from the real types (`npm run typecheck` covers tests; ts-jest alone does not).
+<sub>~200 lines · exports: `FIXTURE_TIME`, `makeDebt`, `makePayment`, `makeBudgetEntry`, `makeSavingsGoal`, `makeAssetAccount`, `makeBudgetLimit`, `makeMonthStartBalance`, `makePerson`, `makeBusiness`, `makeCustomCategory`, `makeHolding`, `makeNetWorthSnapshot`, `makeMerchantRule` +3 more · used by: no indexed source importers · tests: `npm test -- --runTestsByPath src/notifications/__tests__/cardKeepAliveReminders.test.ts`, `npm test -- --runTestsByPath src/notifications/__tests__/paymentReminders.test.ts`, `npm test -- --runTestsByPath src/notifications/__tests__/trackingReminders.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsService.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts` +41 more</sub>
 
 ## `src/config/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **quotesConfig.ts** — Stock Quote Proxy Config
 Connection details for the Cloudflare Worker that proxies stock prices (see `worker/quotes-proxy/`). The app calls this Worker instead of the stock provider directly so the Twelve Data API key stays off-device.
-<sub>~40 lines · exports: `QUOTES_PROXY_URL`, `QUOTES_APP_KEY`, `MAX_QUOTE_SYMBOLS` · used by 2: platform/desktopEgressPolicy.ts, services/quotesService.ts · tests: egress.test.ts, desktopEgressPolicy.test.ts</sub>
+<sub>~40 lines · exports: `QUOTES_PROXY_URL`, `QUOTES_APP_KEY`, `MAX_QUOTE_SYMBOLS` · used by 2: platform/desktopEgressPolicy.ts, services/quotesService.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/egress.test.ts`, `npm test -- --runTestsByPath src/platform/__tests__/desktopEgressPolicy.test.ts`</sub>
 
 ## `src/crypto/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **nativeCrypto.ts** — Native Crypto Wrapper
 Thin wrapper over react-native-quick-crypto (OpenSSL via JSI/Nitro) exposing exactly the primitives BudgetArk uses.
-<sub>~300 lines · exports: `hexToBytes`, `bytesToHex`, `base64ToBytes`, `utf8ToBytes`, `randomHex`, `pbkdf2Sha256`, `aesCbcEncryptToBase64`, `aesCbcDecryptFromBase64`, `hmacSha256Hex`, `hmacSha256HexWithKeyBytes`, `constantTimeEquals`, `sha256Bytes`, `decryptLegacyCryptoJsBlob` · used by 5: storage/encryptedStorage.ts, sync/transportService.ts, utils/appLock.ts, utils/exportEncryption.ts, … · tests: nativeCrypto.test.ts</sub>
+<sub>~300 lines · exports: `hexToBytes`, `bytesToHex`, `base64ToBytes`, `utf8ToBytes`, `randomHex`, `pbkdf2Sha256`, `aesCbcEncryptToBase64`, `aesCbcDecryptFromBase64`, `hmacSha256Hex`, `hmacSha256HexWithKeyBytes`, `constantTimeEquals`, `sha256Bytes`, `decryptLegacyCryptoJsBlob` · used by 5: storage/encryptedStorage.ts, sync/transportService.ts, utils/appLock.ts, utils/exportEncryption.ts, … · also checked by: npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts · tests: `npm test -- --runTestsByPath src/crypto/__tests__/nativeCrypto.test.ts`</sub>
 
 ### **quickCryptoNodeShim.js**
 Jest-only shim: maps `react-native-quick-crypto` to Node's built-in crypto.
-<sub>~10 lines · exports: `module.exports` · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~10 lines · exports: `module.exports` · used by: no indexed source importers</sub>
 
 ## `src/currency/`
+
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
 
 ### **CurrencyProvider.tsx** — Currency Provider
 The display currency as a context: the chosen preference, its symbol, cached Intl formatters (formatCurrency / formatCompactCurrency) and the best-available rate table (live -> cache -> static) for converting live quotes into the display currency.
 <sub>~200 lines · exports: `CurrencyProvider`, `useCurrency` · used by 56: App.tsx, components/AddDebtModal.tsx, components/AnnualCategoryDetail.tsx, components/AnnualReportView.tsx, …</sub>
 
 ## `src/hooks/`
+
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
 
 ### **useAndroidKeyboardInputScroll.ts** — Android keyboard input scroll
 Keyboard strategy for SCREEN-level ScrollViews with inline text inputs (Charts tools, Profile).
@@ -60,13 +74,15 @@ Page and chart transitions are decoration; someone who turned on the OS "Reduce 
 
 ### **useSliderValueEditor.ts** — Slider value editor hook
 Consolidates the Charts-screen pattern of a slider paired with a tap-to-type value: tapping the value swaps in a TextInput holding a temp string, keystrokes are sanitized to digits (plus "." for decimal fields), and blur/submit parses the text and commits it …
-<sub>~150 lines · exports: `SliderCommitMode`, `SliderEditorField`, `sanitizeSliderText`, `commitSliderValue`, `adjustSliderValue`, `useSliderValueEditor` · used by 2: components/LoanCalculatorCard.tsx, screens/ChartsScreen.tsx · tests: useSliderValueEditor.test.ts</sub>
+<sub>~150 lines · exports: `SliderCommitMode`, `SliderEditorField`, `sanitizeSliderText`, `commitSliderValue`, `adjustSliderValue`, `useSliderValueEditor` · used by 2: components/LoanCalculatorCard.tsx, screens/ChartsScreen.tsx · tests: `npm test -- --runTestsByPath src/hooks/__tests__/useSliderValueEditor.test.ts`</sub>
 
 ### **useValueChanged.ts** — Render-time change detector
 Returns true for exactly the render in which `value` differs from the value seen on the previous render (compared with Object.is).
 <sub>~40 lines · exports: `useValueChanged` · used by 20: components/AddConnectionModal.tsx, components/AddDebtModal.tsx, components/BankStatementImportModal.tsx, components/BudgetEntryModal.tsx, …</sub>
 
 ## `src/navigation/`
+
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
 
 ### **AppNavigator.tsx** — App Navigator
 Sets up the bottom tab navigation for the app. Contains 5 tabs: 1. Debt Tracker (⛓️) - debt payoff planning 2. Budget (💰) - income & expense tracking 3. Bridge (🧭) - net worth, accounts, and progress 4. Charts (🗺️) - learning hub + financial tools 5.
@@ -78,11 +94,11 @@ The tab bar of a wide desktop window. A strip of icons with tiny labels is how a
 
 ### **sidebarOrder.ts** — Desktop sidebar order
 The phone's bottom bar puts the Bridge in the middle, under the thumb. A desktop sidebar reads top to bottom, so the overview comes first and the settings-like Profile tab is pinned to the bottom, apart from the places money is tracked.
-<sub>~30 lines · exports: `SIDEBAR_MAIN_ORDER`, `SIDEBAR_BOTTOM_ORDER`, `sidebarSections` · used by 1: DesktopSidebar.tsx · tests: sidebarOrder.test.ts</sub>
+<sub>~30 lines · exports: `SIDEBAR_MAIN_ORDER`, `SIDEBAR_BOTTOM_ORDER`, `sidebarSections` · used by 1: DesktopSidebar.tsx · tests: `npm test -- --runTestsByPath src/navigation/__tests__/sidebarOrder.test.ts`</sub>
 
 ### **tabBarLayout.ts** — Tab bar layout constants
 Single source of truth for the bottom tab bar's intrinsic height so the absolute-positioned tab bar (AppNavigator) and anything that must sit clear of it (the per-screen FABs, their coachmark spotlight rects) stay in sync.
-<sub>~30 lines · exports: `TAB_BAR_BASE_HEIGHT`, `FAB_GAP`, `fabBottomOffset` · used by 7: AppNavigator.tsx, useFabBottomOffset.ts, screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, … · tests: tabBarLayout.test.ts</sub>
+<sub>~30 lines · exports: `TAB_BAR_BASE_HEIGHT`, `FAB_GAP`, `fabBottomOffset` · used by 7: AppNavigator.tsx, useFabBottomOffset.ts, screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, … · tests: `npm test -- --runTestsByPath src/navigation/__tests__/tabBarLayout.test.ts`</sub>
 
 ### **useFabBottomOffset.ts** — Live FAB offset
 Where the floating add button (and the undo bar and tip toast that share its slot) sits above the bottom edge. On phones that is always "clear of the bottom tab bar".
@@ -90,23 +106,27 @@ Where the floating add button (and the undo bar and tip toast that share its slo
 
 ## `src/notifications/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **cardFeeReminders.ts** — annual-fee decision reminders (expo-notifications side).
 LOCAL notifications only, planned on-device from Card insights: a nudge some weeks before a premium card's annual fee posts, so the keep / downgrade / close decision is made in time.
-<sub>~100 lines · exports: `CARD_FEE_CHANNEL_ID`, `CARD_FEE_DATA_TYPE`, `rescheduleCardFeeReminders`, `cancelAllCardFeeReminders` · used by 5: components/CardFeeReminderHost.tsx, components/TrackingRemindersModal.tsx, hooks/useCardBenefits.ts, i18n/LanguageProvider.tsx, … · tests: cardFeeReminders.test.ts</sub>
+<sub>~100 lines · exports: `CARD_FEE_CHANNEL_ID`, `CARD_FEE_DATA_TYPE`, `rescheduleCardFeeReminders`, `cancelAllCardFeeReminders` · used by 5: components/CardFeeReminderHost.tsx, components/TrackingRemindersModal.tsx, hooks/useCardBenefits.ts, i18n/LanguageProvider.tsx, … · tests: `npm test -- --runTestsByPath src/notifications/__tests__/cardFeeReminders.test.ts`</sub>
 
 ### **cardKeepAliveReminders.ts** — card keep-alive nudge scheduling (expo-notifications side).
 Everything here is LOCAL notifications: planned on-device from the user's own debt records, scheduled with the OS, no push token, no server.
-<sub>~150 lines · exports: `CARD_KEEP_ALIVE_CHANNEL_ID`, `CARD_KEEP_ALIVE_DATA_TYPE`, `ensureCardKeepAlivePermissions`, `rescheduleCardKeepAliveReminders`, `cancelAllCardKeepAliveReminders` · used by 6: components/AddDebtModal.tsx, components/CardKeepAliveReminderHost.tsx, i18n/LanguageProvider.tsx, screens/DebtTrackerScreen.tsx, … · tests: cardKeepAliveReminders.test.ts, connectionsSyncService.test.ts</sub>
+<sub>~150 lines · exports: `CARD_KEEP_ALIVE_CHANNEL_ID`, `CARD_KEEP_ALIVE_DATA_TYPE`, `ensureCardKeepAlivePermissions`, `rescheduleCardKeepAliveReminders`, `cancelAllCardKeepAliveReminders` · used by 6: components/AddDebtModal.tsx, components/CardKeepAliveReminderHost.tsx, i18n/LanguageProvider.tsx, screens/DebtTrackerScreen.tsx, … · tests: `npm test -- --runTestsByPath src/notifications/__tests__/cardKeepAliveReminders.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`</sub>
 
 ### **paymentReminders.ts** — payment reminder scheduling (expo-notifications side).
 LOCAL notifications only: an opt-in heads-up before a recurring bill, a credit card minimum or a loan payment is due. Planned on-device from the user's own records, scheduled with the OS, no push token, no server.
-<sub>~150 lines · exports: `PAYMENT_REMINDER_CHANNEL_ID`, `PAYMENT_REMINDER_DATA_TYPE`, `reschedulePaymentReminders`, `cancelAllPaymentReminders` · used by 4: components/PaymentReminderHost.tsx, components/TrackingRemindersModal.tsx, i18n/LanguageProvider.tsx, screens/ProfileScreen.tsx · tests: paymentReminders.test.ts</sub>
+<sub>~150 lines · exports: `PAYMENT_REMINDER_CHANNEL_ID`, `PAYMENT_REMINDER_DATA_TYPE`, `reschedulePaymentReminders`, `cancelAllPaymentReminders` · used by 4: components/PaymentReminderHost.tsx, components/TrackingRemindersModal.tsx, i18n/LanguageProvider.tsx, screens/ProfileScreen.tsx · tests: `npm test -- --runTestsByPath src/notifications/__tests__/paymentReminders.test.ts`</sub>
 
 ### **trackingReminders.ts** — expense-tracking check-in scheduling (expo-notifications side).
 Everything here is LOCAL notifications: planned on-device from the user's own entry history, scheduled with the OS, no push token, no server.
-<sub>~150 lines · exports: `TRACKING_REMINDER_CHANNEL_ID`, `TRACKING_REMINDER_DATA_TYPE`, `ensureTrackingReminderPermissions`, `rescheduleTrackingReminders`, `cancelAllTrackingReminders` · used by 6: components/TrackingReminderHost.tsx, components/TrackingReminderOfferCard.tsx, components/TrackingRemindersModal.tsx, i18n/LanguageProvider.tsx, … · tests: trackingReminders.test.ts</sub>
+<sub>~150 lines · exports: `TRACKING_REMINDER_CHANNEL_ID`, `TRACKING_REMINDER_DATA_TYPE`, `ensureTrackingReminderPermissions`, `rescheduleTrackingReminders`, `cancelAllTrackingReminders` · used by 6: components/TrackingReminderHost.tsx, components/TrackingReminderOfferCard.tsx, components/TrackingRemindersModal.tsx, i18n/LanguageProvider.tsx, … · tests: `npm test -- --runTestsByPath src/notifications/__tests__/trackingReminders.test.ts`</sub>
 
 ## `src/onboarding/`
+
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
 
 ### **CoachmarkAnchorContext.tsx** — Coachmark Anchor Context
 Registry of the on-screen elements the tab tours point at. Screens register an anchor (a ref, or a rect computed from layout constants for elements like FABs whose measured bounds are unreliable) under a step id; the Spotlight overlay looks it up and measures …
@@ -130,11 +150,15 @@ The hook each tab calls once to run its tour: when the tab is focused and its to
 
 ## `src/people/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **PeopleProvider.tsx** — People & Businesses Provider
 Global context owning the two "who / what for" tag lists - people (whose spending) and businesses (client / side-gig tagging) - so the Budget screen, the connection modals, the manage sheets and the reports read one reactive source instead of each re-reading …
 <sub>~250 lines · exports: `PeopleProvider`, `usePeople`, `useBusinesses` · used by 11: App.tsx, components/AddConnectionModal.tsx, components/BudgetEntryModal.tsx, components/BusinessReportModal.tsx, …</sub>
 
 ## `src/tipjar/`
+
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
 
 ### **TipJarProvider.tsx** — Tip Jar Provider
 One app-root owner for the Tip Jar sheet and the occasional post-win nudge, so any tab or root host can reach both without mounting its own copy of TipJarModal (whose useIAP opens a store connection per mount).
@@ -142,17 +166,23 @@ One app-root owner for the Tip Jar sheet and the occasional post-win nudge, so a
 
 ## `src/types/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **index.ts** — Type Definitions
 Central type definitions for the entire app. All data structures used across screens, storage, and components are defined here to ensure type safety and consistency.
-<sub>~1750 lines · exports: `Debt`, `NewDebtInput`, `DebtOwner`, `DebtClass`, `DebtClassSource`, `DEBT_CLASS_OPTIONS`, `DEBT_OWNER_OPTIONS`, `Payment`, `BUDGET_CATEGORIES`, `BudgetCategory`, `BudgetBucket`, `CategoryName`, `CustomCategory`, `CUSTOM_CATEGORY_STORAGE_VERSION` +99 more · used by 220: App.tsx, categories/CustomCategoriesProvider.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, … · tests: fixtures.ts, connectionGuides.test.ts, lessonIndex.test.ts, connectionsService.test.ts, connectionsSyncService.test.ts +47 more</sub>
+<sub>~1750 lines · exports: `Debt`, `NewDebtInput`, `DebtOwner`, `DebtClass`, `DebtClassSource`, `DEBT_CLASS_OPTIONS`, `DEBT_OWNER_OPTIONS`, `Payment`, `BUDGET_CATEGORIES`, `BudgetCategory`, `BudgetBucket`, `CategoryName`, `CustomCategory`, `CUSTOM_CATEGORY_STORAGE_VERSION` +99 more · used by 220: App.tsx, categories/CustomCategoriesProvider.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, … · test helpers: src/__tests__/fixtures.ts · tests: `npm test -- --runTestsByPath src/data/__tests__/connectionGuides.test.ts`, `npm test -- --runTestsByPath src/data/__tests__/lessonIndex.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsService.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/csvStatementImport.test.ts` +46 more</sub>
 
 ## `src/undo/`
+
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
 
 ### **UndoProvider.tsx** — Undo Provider
 Global, single-slot undo affordance. After a destructive or mutating action a screen calls `pushUndo({ message, onUndo })`; a transient snackbar slides up above the tab bar with an UNDO button.
 <sub>~250 lines · exports: `UndoProvider`, `useUndo` · used by 4: App.tsx, screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, screens/DebtTrackerScreen.tsx</sub>
 
 ## `src/widgets/`
+
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
 
 ### **QuickEntryWidget.tsx** — Quick Entry home-screen widget (Android)
 A 4x2 launcher grid of common expense categories. Each button carries an OPEN_URI click action with a `budgetark://quick-add?category=<name>` deep link, so a tap opens the app directly into the Add Entry modal with that category preselected - no JS runs on …

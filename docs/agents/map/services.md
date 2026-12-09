@@ -6,11 +6,15 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ## `src/connections/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **ConnectionsProvider.tsx** — Bank Connections Provider
 Global context owning the connections list, the Review Inbox count, and sync-in-progress state so the Profile section, Budget inbox badge, and tab badge all read one reactive source. Mirrors CustomCategoriesProvider's shape.
 <sub>~200 lines · exports: `ConnectionsProvider`, `useConnections` · used by 7: App.tsx, components/ConnectionsAttentionBanner.tsx, components/ConnectionsModal.tsx, components/MerchantRulesModal.tsx, …</sub>
 
 ## `src/services/`
+
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
 
 ### **cardStatementFile.ts** — Card statement file picker
 The side-effecting half of the Card insights statement import: lets the user choose a CSV, reads it from the picker's cache copy and hands the text to the pure reader (utils/cardStatementImport).
@@ -22,13 +26,15 @@ Orchestrates fetching stock prices from the quote-proxy Worker and caching them 
 
 ## `src/services/attachments/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **attachmentStore.ts** — Encrypted receipt-photo store
 Owns the on-disk lifecycle of receipt photos attached to budget entries. Every photo is downscaled + JPEG-compressed, then encrypted with the same master key as the rest of the app's data (V3 envelope via encryptedStorage's exported helpers) before it touches …
-<sub>~350 lines · exports: `AttachmentEncryptionUnavailableError`, `importAttachment`, `getAttachmentJpegBase64`, `getAttachmentDataUri`, `getThumbnailDataUri`, `hasAttachmentFile`, `deleteAttachmentFiles`, `sweepOrphanedAttachments`, `clearAllAttachments` · used by 6: components/AttachmentSection.tsx, components/AttachmentViewerModal.tsx, components/BudgetEntryModal.tsx, screens/ProfileScreen.tsx, … · tests: attachmentStore.test.ts</sub>
+<sub>~350 lines · exports: `AttachmentEncryptionUnavailableError`, `importAttachment`, `getAttachmentJpegBase64`, `getAttachmentDataUri`, `getThumbnailDataUri`, `hasAttachmentFile`, `deleteAttachmentFiles`, `sweepOrphanedAttachments`, `clearAllAttachments` · used by 6: components/AttachmentSection.tsx, components/AttachmentViewerModal.tsx, components/BudgetEntryModal.tsx, screens/ProfileScreen.tsx, … · tests: `npm test -- --runTestsByPath src/services/attachments/__tests__/attachmentStore.test.ts`</sub>
 
 ### **attachmentSweep.ts** — Attachment orphan-sweep planning (pure logic)
 Receipt photo files are garbage-collected by exactly ONE mechanism: a cold-start sweep that deletes files no live OR tombstoned entry references anymore.
-<sub>~70 lines · exports: `DEFAULT_SWEEP_MIN_AGE_MS`, `AttachmentFileStat`, `attachmentIdFromFilename`, `planAttachmentSweep` · used by 1: attachmentStore.ts · tests: attachmentSweep.test.ts</sub>
+<sub>~70 lines · exports: `DEFAULT_SWEEP_MIN_AGE_MS`, `AttachmentFileStat`, `attachmentIdFromFilename`, `planAttachmentSweep` · used by 1: attachmentStore.ts · tests: `npm test -- --runTestsByPath src/services/attachments/__tests__/attachmentSweep.test.ts`</sub>
 
 ### **attachmentSweepRunner.ts** — Attachment sweep runner (launch task)
 Runs the receipt-photo orphan sweep at most once per 24h, deferred past first paint by the caller (App.tsx).
@@ -40,9 +46,11 @@ Builds `budgetark-receipts-<year>.zip` from a business report: decrypts each pla
 
 ## `src/services/autoBackup/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **autoBackupPlan.ts** — Auto-backup planning logic
 Pure decision logic for the scheduled local auto-backup: file naming, due-check, prune plan, and settings parsing.
-<sub>~200 lines · exports: `AutoBackupCadence`, `AutoBackupSettings`, `DEFAULT_AUTO_BACKUP_SETTINGS`, `AUTO_BACKUP_KEEP`, `AutoBackupKind`, `SAFETY_SNAPSHOT_KEEP`, `cadenceMs`, `autoBackupFileName`, `backupKindFromName`, `parseAutoBackupFileName`, `AutoBackupFileInfo`, `sortNewestFirst`, `isBackupDue`, `planPrune` +3 more · used by 4: components/AutoBackupModal.tsx, autoBackupRunner.ts, autoBackupStore.ts, storage/autoBackupSettingsStorage.ts · tests: autoBackupPlan.test.ts, autoBackupStore.test.ts</sub>
+<sub>~200 lines · exports: `AutoBackupCadence`, `AutoBackupSettings`, `DEFAULT_AUTO_BACKUP_SETTINGS`, `AUTO_BACKUP_KEEP`, `AutoBackupKind`, `SAFETY_SNAPSHOT_KEEP`, `cadenceMs`, `autoBackupFileName`, `backupKindFromName`, `parseAutoBackupFileName`, `AutoBackupFileInfo`, `sortNewestFirst`, `isBackupDue`, `planPrune` +3 more · used by 4: components/AutoBackupModal.tsx, autoBackupRunner.ts, autoBackupStore.ts, storage/autoBackupSettingsStorage.ts · tests: `npm test -- --runTestsByPath src/services/autoBackup/__tests__/autoBackupPlan.test.ts`, `npm test -- --runTestsByPath src/services/autoBackup/__tests__/autoBackupStore.test.ts`</sub>
 
 ### **autoBackupRunner.ts** — Auto-backup runner (launch task)
 Writes a scheduled local backup when one is due, deferred past first paint by the caller (App.tsx) - same shape as attachmentSweepRunner.
@@ -50,90 +58,92 @@ Writes a scheduled local backup when one is due, deferred past first paint by th
 
 ### **autoBackupStore.ts** — Auto-backup file store
 On-disk lifecycle of scheduled local backups under <document>/autobackups/. Every backup is the standard export JSON encrypted with the master key (the same fixture-tested V3 envelope as receipt photos) before it touches disk - never plaintext.
-<sub>~150 lines · exports: `AutoBackupEncryptionUnavailableError`, `listAutoBackups`, `writeAutoBackup`, `readAutoBackupJson`, `clearAllAutoBackups` · used by 4: components/AutoBackupModal.tsx, screens/ProfileScreen.tsx, screens/profile/DataSection.tsx, autoBackupRunner.ts · tests: autoBackupOnDesktop.test.ts, autoBackupStore.test.ts</sub>
+<sub>~150 lines · exports: `AutoBackupEncryptionUnavailableError`, `listAutoBackups`, `writeAutoBackup`, `readAutoBackupJson`, `clearAllAutoBackups` · used by 4: components/AutoBackupModal.tsx, screens/ProfileScreen.tsx, screens/profile/DataSection.tsx, autoBackupRunner.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/autoBackupOnDesktop.test.ts`, `npm test -- --runTestsByPath src/services/autoBackup/__tests__/autoBackupStore.test.ts`</sub>
 
 ## `src/services/connections/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **assetCategoryHint.ts** — Asset Category Hint
 Guesses which Bridge category a provider account belongs in from its name, so the wizard's "+ New account" form and the Connections manager's editor preselect "401k / Retirement" for "Fidelity 401(k)" instead of defaulting everything to Checking (which is how …
-<sub>~60 lines · exports: `suggestAssetCategory`, `looksLikeCreditCard` · used by 2: components/AddConnectionModal.tsx, components/ConnectionsModal.tsx · tests: assetCategoryHint.test.ts</sub>
+<sub>~60 lines · exports: `suggestAssetCategory`, `looksLikeCreditCard` · used by 2: components/AddConnectionModal.tsx, components/ConnectionsModal.tsx · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/assetCategoryHint.test.ts`</sub>
 
 ### **bankDataAge.ts** — Bank Data Age
 How old a linked account's data really is, measured from the provider's own balance-date (`ExternalAccountLink.lastExternalBalanceAt`), not from the app's last fetch.
-<sub>~40 lines · exports: `STALE_BANK_DATA_DAYS`, `bankDataAge` · used by 1: components/ConnectionsModal.tsx · tests: bankDataAge.test.ts</sub>
+<sub>~40 lines · exports: `STALE_BANK_DATA_DAYS`, `bankDataAge` · used by 1: components/ConnectionsModal.tsx · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/bankDataAge.test.ts`</sub>
 
 ### **base64.ts** — Bank Connections: Base64 Helpers
 CryptoJS-backed UTF-8 <-> base64 conversion. Hermes does not provide btoa/atob, and crypto-js is already a dependency (encryptedStorage, transportService), so these helpers keep the provider clients free of new polyfills. Pure - safe for node-run unit tests.
-<sub>~30 lines · exports: `utf8ToBase64`, `base64ToUtf8`, `basicAuthHeader` · used by 1: simplefinParser.ts · tests: simplefinParser.test.ts</sub>
+<sub>~30 lines · exports: `utf8ToBase64`, `base64ToUtf8`, `basicAuthHeader` · used by 1: simplefinParser.ts · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/simplefinParser.test.ts`</sub>
 
 ### **connectionsService.ts** — Bank Connections: Setup Service
 The Add Connection wizard's API: create/claim credentials, discover the provider's accounts BEFORE the user maps them, finalize account links, and remove connections. Never throws - every step returns a typed result with a user-ready message on failure.
-<sub>~500 lines · exports: `SetupResult`, `createSimplefinConnection`, `ReconnectResult`, `reconnectSimplefin`, `discoverSimplefinAccounts`, `createTellerConnection`, `getTellerAddBankInfo`, `addTellerEnrollment`, `MAPPABLE_ASSET_CATEGORIES`, `AccountSelection`, `finalizeAccountLinks`, `updateLinkPreferences`, `linkAccountToDebt`, `removeConnection` +1 more · used by 4: components/AddConnectionModal.tsx, components/ConnectionsModal.tsx, screens/DebtTrackerScreen.tsx, screens/profile/ConnectionsSection.tsx · tests: connectionsService.test.ts</sub>
+<sub>~500 lines · exports: `SetupResult`, `createSimplefinConnection`, `ReconnectResult`, `reconnectSimplefin`, `discoverSimplefinAccounts`, `createTellerConnection`, `getTellerAddBankInfo`, `addTellerEnrollment`, `MAPPABLE_ASSET_CATEGORIES`, `AccountSelection`, `finalizeAccountLinks`, `updateLinkPreferences`, `linkAccountToDebt`, `removeConnection` +1 more · used by 4: components/AddConnectionModal.tsx, components/ConnectionsModal.tsx, screens/DebtTrackerScreen.tsx, screens/profile/ConnectionsSection.tsx · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsService.test.ts`</sub>
 
 ### **connectionsSyncService.ts** — Bank Connections: Sync Orchestrator
 Drives a full sync pass across the user's connections: cooldown gating, provider fetch, ingest planning (Review Inbox), balance application, and connection status/error bookkeeping.
-<sub>~850 lines · exports: `ConnectionSyncOutcome`, `ConnectionSyncResult`, `syncConnections`, `maybeAutoSyncConnections`, `startConnectionsMonitoring`, `stopConnectionsMonitoring` · used by 3: components/ConnectionsModal.tsx, connections/ConnectionsProvider.tsx, screens/profile/ConnectionsSection.tsx · tests: connectionsSyncService.test.ts</sub>
+<sub>~850 lines · exports: `ConnectionSyncOutcome`, `ConnectionSyncResult`, `syncConnections`, `maybeAutoSyncConnections`, `startConnectionsMonitoring`, `stopConnectionsMonitoring` · used by 3: components/ConnectionsModal.tsx, connections/ConnectionsProvider.tsx, screens/profile/ConnectionsSection.tsx · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`</sub>
 
 ### **csvStatementImport.ts** — Bank Statement Import into the Review Inbox
 The side-effecting shell around utils/bankCsvImport: takes the transactions parsed from a downloaded bank CSV and runs them through the SAME ingest planner a SimpleFIN / Teller sync uses, so statement rows get merchant-rule suggestions, auto-approve / ignore …
-<sub>~200 lines · exports: `StatementImportSummary`, `importStatementTransactions` · used by 1: components/BankStatementImportModal.tsx · tests: csvStatementImport.test.ts</sub>
+<sub>~200 lines · exports: `StatementImportSummary`, `importStatementTransactions` · used by 1: components/BankStatementImportModal.tsx · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/csvStatementImport.test.ts`</sub>
 
 ### **debtBalances.ts** — Bank Connections: Credit-Card Balance Planner
 Pure logic for mirroring a connected credit-card account's balance onto its Debt-tab record (ExternalAccountLink.debtId).
-<sub>~100 lines · exports: `debtBalanceFromProvider`, `linkUpdatesDebtBalance`, `DebtBalanceFields`, `debtFieldsForProviderBalance`, `DebtBalanceUpdate`, `planDebtBalanceUpdates` · used by 5: components/AddDebtModal.tsx, screens/DebtTrackerScreen.tsx, connectionsService.ts, connectionsSyncService.ts, … · tests: debtBalances.test.ts</sub>
+<sub>~100 lines · exports: `debtBalanceFromProvider`, `linkUpdatesDebtBalance`, `DebtBalanceFields`, `debtFieldsForProviderBalance`, `DebtBalanceUpdate`, `planDebtBalanceUpdates` · used by 5: components/AddDebtModal.tsx, screens/DebtTrackerScreen.tsx, connectionsService.ts, connectionsSyncService.ts, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/debtBalances.test.ts`</sub>
 
 ### **http1.ts** — Bank Connections: Minimal HTTP/1.1 Codec
 Teller's API requires mutual-TLS client certificates, which React Native's fetch cannot present.
-<sub>~100 lines · exports: `HttpRequestSpec`, `buildHttpRequest`, `ParsedHttpResponse`, `parseHttpResponse` · used by 1: tellerMtlsClient.ts · tests: egress.test.ts, desktopEgressPolicy.test.ts, http1.test.ts</sub>
+<sub>~100 lines · exports: `HttpRequestSpec`, `buildHttpRequest`, `ParsedHttpResponse`, `parseHttpResponse` · used by 1: tellerMtlsClient.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/egress.test.ts`, `npm test -- --runTestsByPath src/platform/__tests__/desktopEgressPolicy.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/http1.test.ts`</sub>
 
 ### **ingest.ts** — Bank Connections: Ingest Planner
 Pure dedup/triage of freshly fetched provider transactions into Review Inbox changes.
-<sub>~950 lines · exports: `IngestProvider`, `PENDING_MATCH_WINDOW_DAYS`, `PENDING_AMOUNT_TOLERANCE_RATIO`, `PENDING_AMOUNT_TOLERANCE_MIN`, `pendingAmountsCompatible`, `TRANSFER_DESCRIPTION_PATTERN`, `identityKeyFor`, `pendingFingerprintFor`, `splitPendingFingerprint`, `parsePendingFingerprint`, `DUPLICATE_MATCH_WINDOW_DAYS`, `ManualEntrySignature`, `IngestInputs`, `IngestPlan` +13 more · used by 5: components/ReviewInboxModal.tsx, connectionsSyncService.ts, csvStatementImport.ts, reviewInboxService.ts, … · tests: ingest.test.ts, reviewInboxService.test.ts</sub>
+<sub>~950 lines · exports: `IngestProvider`, `PENDING_MATCH_WINDOW_DAYS`, `PENDING_AMOUNT_TOLERANCE_RATIO`, `PENDING_AMOUNT_TOLERANCE_MIN`, `pendingAmountsCompatible`, `TRANSFER_DESCRIPTION_PATTERN`, `identityKeyFor`, `pendingFingerprintFor`, `splitPendingFingerprint`, `parsePendingFingerprint`, `DUPLICATE_MATCH_WINDOW_DAYS`, `ManualEntrySignature`, `IngestInputs`, `IngestPlan` +13 more · used by 5: components/ReviewInboxModal.tsx, connectionsSyncService.ts, csvStatementImport.ts, reviewInboxService.ts, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/ingest.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/reviewInboxService.test.ts`</sub>
 
 ### **linkPreferences.ts** — Bank Connections: Link Preference Planner
 Pure logic behind editing an ExternalAccountLink AFTER setup (the Connections manager's per-account "Import transactions" toggle and "Balance updates" picker).
-<sub>~200 lines · exports: `LinkPreferenceChange`, `LinkPreferencePlan`, `planLinkPreferenceChange`, `WizardLinkSelection`, `buildWizardLink` · used by 2: components/ConnectionsModal.tsx, connectionsService.ts · tests: linkPreferences.test.ts</sub>
+<sub>~200 lines · exports: `LinkPreferenceChange`, `LinkPreferencePlan`, `planLinkPreferenceChange`, `WizardLinkSelection`, `buildWizardLink` · used by 2: components/ConnectionsModal.tsx, connectionsService.ts · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/linkPreferences.test.ts`</sub>
 
 ### **merchant.ts** — Bank Connections: Merchant Normalization + Rule Matching
 Bank transaction descriptions arrive noisy ("COSTCO WHSE #1234 06/28", "SQ *BLUE BOTTLE COFFEE"). normalizeMerchant collapses them into a stable key that survives store numbers and dates, so one remembered rule covers every visit to the same merchant.
-<sub>~500 lines · exports: `suggestedPeopleFor`, `suggestedBusinessFor`, `MERCHANT_KEY_MAX_LENGTH`, `MIN_PREFIX_MATCH_LENGTH`, `normalizeMerchant`, `displayMerchantName`, `renameForRule`, `matchMerchantRule`, `AutoApprovable`, `selectAutoApprovable`, `InboxReplan`, `replanInboxForRules` · used by 6: components/ReviewInboxModal.tsx, ingest.ts, reviewInboxService.ts, ruleNudges.ts, … · tests: ingest.test.ts, merchant.test.ts</sub>
+<sub>~500 lines · exports: `suggestedPeopleFor`, `suggestedBusinessFor`, `MERCHANT_KEY_MAX_LENGTH`, `MIN_PREFIX_MATCH_LENGTH`, `normalizeMerchant`, `displayMerchantName`, `renameForRule`, `matchMerchantRule`, `AutoApprovable`, `selectAutoApprovable`, `InboxReplan`, `replanInboxForRules` · used by 6: components/ReviewInboxModal.tsx, ingest.ts, reviewInboxService.ts, ruleNudges.ts, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/ingest.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/merchant.test.ts`</sub>
 
 ### **reviewInboxService.ts** — Bank Connections: Review Inbox Service
 Approve/dismiss operations for Review Inbox items, plus merchant-rule management (change a rule's category, flip approve/categorize/ignore, delete) with inbox re-application - including the auto-approve sweep that turns items covered by an "approve" rule …
-<sub>~950 lines · exports: `ApproveOptions`, `approvePendingTransaction`, `approvePendingGroup`, `dismissPendingTransactions`, `restoreSkippedTransaction`, `applyEntryAmountCorrections`, `ReconcileResult`, `reconcileInboxWithDecisions`, `dismissPendingTransaction`, `applyPendingTransferToPlan`, `PendingDebtPaymentResult`, `PendingDebtPaymentOptions`, `applyPendingPaymentToDebt`, `dismissAndIgnoreMerchant` +5 more · used by 5: components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, connectionsSyncService.ts, csvStatementImport.ts, … · tests: connectionsSyncService.test.ts, reviewInboxService.test.ts, diffEngine.test.ts</sub>
+<sub>~950 lines · exports: `ApproveOptions`, `approvePendingTransaction`, `approvePendingGroup`, `dismissPendingTransactions`, `restoreSkippedTransaction`, `applyEntryAmountCorrections`, `ReconcileResult`, `reconcileInboxWithDecisions`, `dismissPendingTransaction`, `applyPendingTransferToPlan`, `PendingDebtPaymentResult`, `PendingDebtPaymentOptions`, `applyPendingPaymentToDebt`, `dismissAndIgnoreMerchant` +5 more · used by 5: components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, connectionsSyncService.ts, csvStatementImport.ts, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/reviewInboxService.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.test.ts`</sub>
 
 ### **ruleNudges.ts** — Rule Nudges
 Why: the "always do this" checkbox is easy to miss, so people file the same coffee shop by hand month after month. Once a merchant has been approved into the same category a few times with no rule on file, the Review Inbox offers to make it a rule in one tap.
-<sub>~70 lines · exports: `RULE_NUDGE_MIN_APPROVALS`, `RuleNudge`, `suggestRuleFromHistory` · used by 1: components/ReviewInboxModal.tsx · tests: ruleNudges.test.ts</sub>
+<sub>~70 lines · exports: `RULE_NUDGE_MIN_APPROVALS`, `RuleNudge`, `suggestRuleFromHistory` · used by 1: components/ReviewInboxModal.tsx · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/ruleNudges.test.ts`</sub>
 
 ### **simplefinClient.ts** — Bank Connections: SimpleFIN Client
 Thin fetch layer over the SimpleFIN Bridge protocol. All parsing/decision logic lives in simplefinParser.ts (pure, unit-tested); this module only moves bytes.
-<sub>~150 lines · exports: `ClaimResult`, `claimAccessUrl`, `fetchSimplefinAccounts` · used by 2: connectionsService.ts, connectionsSyncService.ts · tests: bankSyncOnDesktop.test.ts, connectionsService.test.ts, connectionsSyncService.test.ts</sub>
+<sub>~150 lines · exports: `ClaimResult`, `claimAccessUrl`, `fetchSimplefinAccounts` · used by 2: connectionsService.ts, connectionsSyncService.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/bankSyncOnDesktop.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsService.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`</sub>
 
 ### **simplefinParser.ts** — Bank Connections: SimpleFIN Parser
 Pure parsing for the SimpleFIN Bridge protocol (https://www.simplefin.org/protocol.html): - a SETUP TOKEN is base64 of a one-time claim URL; - POSTing the claim URL yields an ACCESS URL with basic-auth credentials embedded (https://user:pass@host/simplefin); …
-<sub>~200 lines · exports: `MAX_WARNING_LENGTH`, `MAX_WARNINGS`, `ParsedAccessUrl`, `decodeSetupToken`, `parseAccessUrl`, `SimplefinParseResult`, `parseAccountsResponse` · used by 2: connectionsService.ts, simplefinClient.ts · tests: simplefinParser.test.ts</sub>
+<sub>~200 lines · exports: `MAX_WARNING_LENGTH`, `MAX_WARNINGS`, `ParsedAccessUrl`, `decodeSetupToken`, `parseAccessUrl`, `SimplefinParseResult`, `parseAccountsResponse` · used by 2: connectionsService.ts, simplefinClient.ts · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/simplefinParser.test.ts`</sub>
 
 ### **syncGate.ts** — Bank Connections: Sync Gating + Fetch Windows
 Pure cooldown and window math for the connections sync orchestrator. SimpleFIN budgets ~24 requests/day per access URL, so auto-syncs are held to one per 6 hours and manual refreshes to one per 15 minutes - worst realistic usage stays far under the cap.
-<sub>~150 lines · exports: `AUTO_SYNC_MIN_INTERVAL_MS`, `MANUAL_SYNC_MIN_INTERVAL_MS`, `FETCH_OVERLAP_DAYS`, `INITIAL_BACKFILL_DAYS`, `isSyncDue`, `manualRetryBypassesCooldown`, `nextManualSyncAt`, `MAX_GAP_BACKFILL_DAYS`, `computeFetchWindow`, `GapBackfillPlan`, `planGapBackfill` · used by 3: components/ConnectionsModal.tsx, connectionsService.ts, connectionsSyncService.ts · tests: syncGate.test.ts</sub>
+<sub>~150 lines · exports: `AUTO_SYNC_MIN_INTERVAL_MS`, `MANUAL_SYNC_MIN_INTERVAL_MS`, `FETCH_OVERLAP_DAYS`, `INITIAL_BACKFILL_DAYS`, `isSyncDue`, `manualRetryBypassesCooldown`, `nextManualSyncAt`, `MAX_GAP_BACKFILL_DAYS`, `computeFetchWindow`, `GapBackfillPlan`, `planGapBackfill` · used by 3: components/ConnectionsModal.tsx, connectionsService.ts, connectionsSyncService.ts · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/syncGate.test.ts`</sub>
 
 ### **tellerClient.ts** — Bank Connections: Teller Client
 Fetch layer for the Teller API using the USER'S OWN developer credentials (application certificate + private key from their teller.zip, plus the access tokens minted by Teller Connect enrollments).
-<sub>~150 lines · exports: `fetchTellerData` · used by 2: connectionsService.ts, connectionsSyncService.ts · tests: connectionsSyncService.test.ts</sub>
+<sub>~150 lines · exports: `fetchTellerData` · used by 2: connectionsService.ts, connectionsSyncService.ts · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`</sub>
 
 ### **tellerConnectPage.ts** — Teller Connect page
 Teller Connect is Teller's bank-login widget. Phones host it in a WebView (components/TellerConnectModal.tsx); the desktop app hosts it in a separate, sandboxed window owned by the main process (desktop/main/tellerConnect.ts).
-<sub>~150 lines · exports: `TellerEnvironment`, `TELLER_ENVIRONMENTS`, `TELLER_CONNECT_BASE_URL`, `isTellerEnvironment`, `isTellerApplicationId`, `buildTellerConnectHtml`, `TellerConnectOutcome`, `parseTellerConnectMessage`, `readTellerConnectOutcome` · used by 4: desktop/main/tellerConnect.ts, components/TellerConnectModal.tsx, components/TellerConnectModal.web.tsx, platform/desktopTellerPolicy.ts · tests: tellerConnectPage.test.ts</sub>
+<sub>~150 lines · exports: `TellerEnvironment`, `TELLER_ENVIRONMENTS`, `TELLER_CONNECT_BASE_URL`, `isTellerEnvironment`, `isTellerApplicationId`, `buildTellerConnectHtml`, `TellerConnectOutcome`, `parseTellerConnectMessage`, `readTellerConnectOutcome` · used by 4: desktop/main/tellerConnect.ts, components/TellerConnectModal.tsx, components/TellerConnectModal.web.tsx, platform/desktopTellerPolicy.ts · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/tellerConnectPage.test.ts`</sub>
 
 ### **tellerMtlsClient.ts** — Bank Connections: Teller mTLS Transport
 HTTPS-with-client-certificate GETs against api.teller.io, built on react-native-tcp-socket's TLSSocket (the same native module the LAN sync feature ships).
-<sub>~150 lines · exports: `TELLER_API_HOST`, `TellerRequestOptions`, `TellerHttpResult`, `peerIsTeller`, `tellerGet` · used by 1: tellerClient.ts · tests: bankSyncOnDesktop.test.ts, tellerMtlsClient.test.ts</sub>
+<sub>~150 lines · exports: `TELLER_API_HOST`, `TellerRequestOptions`, `TellerHttpResult`, `peerIsTeller`, `tellerGet` · used by 1: tellerClient.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/bankSyncOnDesktop.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/tellerMtlsClient.test.ts`</sub>
 
 ### **tellerParser.ts** — Bank Connections: Teller Parser
 Pure normalization of Teller API responses (https://teller.io/docs/api): - GET /accounts -> [{id, name, institution, type, subtype, last_four, currency, enrollment_id}] - GET /accounts/{id}/balances -> {account_id, available, ledger} (string amounts) - GET …
-<sub>~150 lines · exports: `TellerAccountSummary`, `parseTellerAccounts`, `parseTellerBalance`, `toNormalizedAccount`, `parseTellerTransactions` · used by 1: tellerClient.ts · tests: tellerParser.test.ts</sub>
+<sub>~150 lines · exports: `TellerAccountSummary`, `parseTellerAccounts`, `parseTellerBalance`, `toNormalizedAccount`, `parseTellerTransactions` · used by 1: tellerClient.ts · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/tellerParser.test.ts`</sub>
 
 ### **types.ts** — Bank Connections: Shared Service Types
 Normalized provider-agnostic shapes plus the error taxonomy shared by the SimpleFIN/Teller clients and the sync orchestrator. Pure types - NO react-native or storage imports (this module is consumed by node-run unit tests).
-<sub>~70 lines · exports: `NormalizedAccount`, `NormalizedTransaction`, `ProviderFetchResult`, `REQUEST_TIMEOUT_MS`, `errorCodeForStatus`, `ConnectionErrorCode` · used by 15: components/AddConnectionModal.tsx, connectionsService.ts, connectionsSyncService.ts, csvStatementImport.ts, … · tests: connectionsSyncService.test.ts, csvStatementImport.test.ts, debtBalances.test.ts, ingest.test.ts, cardKeepAlive.test.ts</sub>
+<sub>~70 lines · exports: `ConnectionErrorCode`, `NormalizedAccount`, `NormalizedTransaction`, `ProviderFetchResult`, `REQUEST_TIMEOUT_MS`, `roundToCents`, `errorCodeForStatus` · used by 15: components/AddConnectionModal.tsx, connectionsService.ts, connectionsSyncService.ts, csvStatementImport.ts, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/csvStatementImport.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/debtBalances.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/ingest.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/cardKeepAlive.test.ts`</sub>

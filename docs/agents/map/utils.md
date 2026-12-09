@@ -6,458 +6,460 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ## `src/utils/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **accountEditorValidation.ts** — Account editor validation
 Decides, before anything is written, whether the Bridge account editor's form can be saved - and if not, exactly which fields are wrong, so the sheet can say so instead of Save doing nothing.
-<sub>~150 lines · exports: `AccountEditorRow`, `AccountFieldIssue`, `AccountRowIssue`, `AccountEditorValidation`, `validateAccountEditor` · used by 1: screens/BridgeScreen.tsx · tests: accountEditorValidation.test.ts</sub>
+<sub>~150 lines · exports: `AccountEditorRow`, `AccountFieldIssue`, `AccountRowIssue`, `AccountEditorValidation`, `validateAccountEditor` · used by 1: screens/BridgeScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/accountEditorValidation.test.ts`</sub>
 
 ### **accountValueHistory.ts** — Account Value History Math
 Pure logic behind the per-account rise/drop tracker on the Bridge: one value snapshot per account per day (cash balance + holdings market value), plus the change-over-period math the UI renders per account and summed per category.
-<sub>~250 lines · exports: `AccountValueSnapshot`, `AccountValueHistory`, `MAX_SNAPSHOTS_PER_ACCOUNT`, `AccountChangePeriodKey`, `ACCOUNT_CHANGE_PERIODS`, `getDayKey`, `shiftDayKey`, `computeAccountValues`, `upsertAccountValues`, `AccountChange`, `changeSince`, `CombinedChange`, `combineChanges`, `sanitizeAccountValueHistory` · used by 7: screens/BridgeScreen.tsx, storage/accountValueSnapshotStorage.ts, storage/netWorthSnapshotStorage.ts, storage/quotePriceHistoryStorage.ts, … · tests: accountValueHistory.test.ts, bridgeMath.test.ts</sub>
+<sub>~250 lines · exports: `AccountValueSnapshot`, `AccountValueHistory`, `MAX_SNAPSHOTS_PER_ACCOUNT`, `AccountChangePeriodKey`, `ACCOUNT_CHANGE_PERIODS`, `getDayKey`, `shiftDayKey`, `computeAccountValues`, `upsertAccountValues`, `AccountChange`, `changeSince`, `CombinedChange`, `combineChanges`, `sanitizeAccountValueHistory` · used by 7: screens/BridgeScreen.tsx, storage/accountValueSnapshotStorage.ts, storage/netWorthSnapshotStorage.ts, storage/quotePriceHistoryStorage.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/accountValueHistory.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/bridgeMath.test.ts`</sub>
 
 ### **achievements.ts** — Achievements Evaluator
 Loads the user's current data context, runs every definition's `check`, and persists newly-unlocked entries with a fresh timestamp. Returns the full unlocked map plus the list of IDs unlocked this call so the caller can show a celebration.
-<sub>~150 lines · exports: `EvaluationResult`, `evaluateAchievements` · used by 2: achievements/AchievementsProvider.tsx, screens/AchievementsScreen.tsx · tests: achievements.test.ts</sub>
+<sub>~150 lines · exports: `EvaluationResult`, `evaluateAchievements` · used by 2: achievements/AchievementsProvider.tsx, screens/AchievementsScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/achievements.test.ts`</sub>
 
 ### **annualReport.ts** — Annual Financial Report aggregator
 Pure, on-device aggregation of a single calendar year's financial picture: debt paid, money set aside, net-worth change, top spending category, and months that stayed under budget.
-<sub>~700 lines · exports: `RESERVE_CATEGORIES`, `AnnualCategorySpend`, `AnnualSpendLine`, `AnnualSpendGroup`, `AnnualCategoryBreakdown`, `AnnualNetWorth`, `AnnualReportData`, `AnnualReportInputs`, `listReportYears`, `buildAnnualReport`, `buildAnnualCategoryBreakdown`, `filterBreakdownToMonth`, `YearEntriesSummary`, `summarizeYearForEntries` +1 more · used by 3: components/AnnualCategoryDetail.tsx, components/AnnualReportView.tsx, components/GlobalSearchModal.tsx · tests: annualReport.test.ts</sub>
+<sub>~700 lines · exports: `RESERVE_CATEGORIES`, `AnnualCategorySpend`, `AnnualSpendLine`, `AnnualSpendGroup`, `AnnualCategoryBreakdown`, `AnnualNetWorth`, `AnnualReportData`, `AnnualReportInputs`, `listReportYears`, `buildAnnualReport`, `buildAnnualCategoryBreakdown`, `filterBreakdownToMonth`, `YearEntriesSummary`, `summarizeYearForEntries` +1 more · used by 3: components/AnnualCategoryDetail.tsx, components/AnnualReportView.tsx, components/GlobalSearchModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/annualReport.test.ts`</sub>
 
 ### **appLock.ts** — App Lock (PIN) Logic
 Pure logic behind the optional app-launch PIN gate: PIN validation, the versioned persisted record, PBKDF2 hashing, constant-time verification, and the escalating-lockout math.
-<sub>~250 lines · exports: `PIN_MIN_LENGTH`, `PIN_MAX_LENGTH`, `APP_LOCK_VERSION`, `PIN_HASH_ITERATIONS`, `AppLockRecord`, `isValidPin`, `parseAppLockRecord`, `hashPin`, `createAppLockRecord`, `verifyPinAgainstRecord`, `FREE_ATTEMPTS`, `lockoutDelayMs`, `applyFailedAttempt`, `applySuccessfulUnlock` +3 more · used by 5: components/AppLockGate.tsx, components/AppLockSetupModal.tsx, components/PinPad.tsx, hooks/usePinVerifier.ts, … · tests: appLock.test.ts</sub>
+<sub>~250 lines · exports: `constantTimeEquals`, `PIN_MIN_LENGTH`, `PIN_MAX_LENGTH`, `APP_LOCK_VERSION`, `PIN_HASH_ITERATIONS`, `AppLockRecord`, `isValidPin`, `parseAppLockRecord`, `hashPin`, `createAppLockRecord`, `verifyPinAgainstRecord`, `FREE_ATTEMPTS`, `lockoutDelayMs`, `applyFailedAttempt` +3 more · used by 5: components/AppLockGate.tsx, components/AppLockSetupModal.tsx, components/PinPad.tsx, hooks/usePinVerifier.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/appLock.test.ts`</sub>
 
 ### **assetBalanceDeltas.ts** — Asset Balance Deltas
 Pure math for "this entry moved money in/out of a linked account". The Budget screen nets every add / edit / delete / undo into a list of `{ accountId, amount }` deltas; `applyBalanceDeltas` folds them onto the accounts array, stamping `updatedAt` only on …
-<sub>~60 lines · exports: `BalanceDelta`, `netBalanceDeltas`, `applyBalanceDeltas` · used by 2: screens/BudgetScreen.tsx, storage/assetAccountStorage.ts · tests: assetBalanceDeltas.test.ts</sub>
+<sub>~60 lines · exports: `BalanceDelta`, `netBalanceDeltas`, `applyBalanceDeltas` · used by 2: screens/BudgetScreen.tsx, storage/assetAccountStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/assetBalanceDeltas.test.ts`</sub>
 
 ### **bankCsvImport.ts** — Bank Statement CSV Import (pure)
 Turns the transaction CSV a bank's website exports into the same NormalizedTransaction shape the bank-connection fetchers produce, so a downloaded statement flows through the Review Inbox exactly like a SimpleFIN or Teller sync: merchant rules, duplicate …
-<sub>~600 lines · exports: `MAX_STATEMENT_FILE_BYTES`, `MAX_STATEMENT_ROWS`, `STATEMENT_CONNECTION_ID`, `STATEMENT_ACCOUNT_PREFIX`, `DEFAULT_STATEMENT_ACCOUNT_LABEL`, `MAX_STATEMENT_ACCOUNT_LABEL_LENGTH`, `AmountLayout`, `BankCsvMapping`, `ParsedStatementFile`, `SkippedStatementRow`, `StatementParseResult`, `normalizeStatementAccountLabel`, `statementAccountIdFor`, `statementAccountLabelFrom` +9 more · used by 7: components/BankStatementImportModal.tsx, components/ReviewInboxModal.tsx, screens/profile/DataSection.tsx, services/cardStatementFile.ts, … · tests: csvStatementImport.test.ts, bankCsvImport.test.ts</sub>
+<sub>~600 lines · exports: `MAX_STATEMENT_FILE_BYTES`, `MAX_STATEMENT_ROWS`, `STATEMENT_CONNECTION_ID`, `STATEMENT_ACCOUNT_PREFIX`, `DEFAULT_STATEMENT_ACCOUNT_LABEL`, `MAX_STATEMENT_ACCOUNT_LABEL_LENGTH`, `AmountLayout`, `BankCsvMapping`, `ParsedStatementFile`, `SkippedStatementRow`, `StatementParseResult`, `normalizeStatementAccountLabel`, `statementAccountIdFor`, `statementAccountLabelFrom` +9 more · used by 7: components/BankStatementImportModal.tsx, components/ReviewInboxModal.tsx, screens/profile/DataSection.tsx, services/cardStatementFile.ts, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/csvStatementImport.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/bankCsvImport.test.ts`</sub>
 
 ### **billCalendar.ts** — Bill Calendar
 Pure date math for recurring bills: which budget entries fall on each day of a month (for the bill calendar grid), the next bill from a date, bills due within a window, and the paid-vs-remaining split for the month.
-<sub>~250 lines · exports: `BillsByDay`, `NextBillInfo`, `UpcomingBillInfo`, `getDayOfMonth`, `groupBillsByDay`, `nextBillFrom`, `upcomingBillsWithin`, `splitPaidVsRemaining` · used by 4: components/BillCalendarModal.tsx, components/DueDateReminderBanner.tsx, paycheckCycle.ts, paymentReminderPlanner.ts · tests: billCalendar.test.ts, demoDataStartupSmoke.test.ts</sub>
+<sub>~250 lines · exports: `BillsByDay`, `NextBillInfo`, `UpcomingBillInfo`, `getDayOfMonth`, `groupBillsByDay`, `nextBillFrom`, `upcomingBillsWithin`, `splitPaidVsRemaining` · used by 4: components/BillCalendarModal.tsx, components/DueDateReminderBanner.tsx, paycheckCycle.ts, paymentReminderPlanner.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/billCalendar.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`</sub>
 
 ### **billFulfillment.ts** — Bill Fulfillment
 A recurring expense ("Electric, $120, monthly") is one stored record that PROJECTS into every month of its cadence (see recurrence.ts).
-<sub>~550 lines · exports: `ESTIMATE_SAMPLE_SIZE`, `ESTIMATE_MIN_ACTUALS`, `entryMonthKey`, `isBillCandidate`, `isFulfillingEntry`, `expectedPaychecksInMonth`, `fulfillmentsForMonth`, `projectRecurringForMonth`, `entriesForMonth`, `IncomeProjection`, `describeIncomeProjection`, `IncomeRow`, `incomeRowsForMonth`, `fulfilledMonthsByBill` +7 more · used by 18: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, … · tests: billFulfillment.test.ts, refunds.test.ts</sub>
+<sub>~550 lines · exports: `ESTIMATE_SAMPLE_SIZE`, `ESTIMATE_MIN_ACTUALS`, `entryMonthKey`, `isBillCandidate`, `isFulfillingEntry`, `expectedPaychecksInMonth`, `fulfillmentsForMonth`, `projectRecurringForMonth`, `entriesForMonth`, `IncomeProjection`, `describeIncomeProjection`, `IncomeRow`, `incomeRowsForMonth`, `fulfilledMonthsByBill` +7 more · used by 18: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/billFulfillment.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/refunds.test.ts`</sub>
 
 ### **bridgeMath.ts** — Bridge Tab Math
 Pure derivations behind the Bridge (net worth) tab: the trailing cash-flow series, the per-account rise/drop map, the account/holdings category breakdowns that feed the donut and the section headers, the tracked-total with its emergency-fund double-count …
-<sub>~300 lines · exports: `TRAILING_CASH_FLOW_MONTHS`, `TrailingCashFlowPoint`, `buildTrailingCashFlow`, `buildAccountChanges`, `hasAnyAccountChange`, `HoldingsCategorySection`, `buildHoldingsCategoryData`, `AccountCategoryGroup`, `buildAccountBreakdown`, `AccountDonutSlice`, `buildAccountDonutSlices`, `computeTrackedAccountsTotal`, `formatNextQuoteRefresh` · used by 1: screens/BridgeScreen.tsx · tests: bridgeMath.test.ts</sub>
+<sub>~300 lines · exports: `TRAILING_CASH_FLOW_MONTHS`, `TrailingCashFlowPoint`, `buildTrailingCashFlow`, `buildAccountChanges`, `hasAnyAccountChange`, `HoldingsCategorySection`, `buildHoldingsCategoryData`, `AccountCategoryGroup`, `buildAccountBreakdown`, `AccountDonutSlice`, `buildAccountDonutSlices`, `computeTrackedAccountsTotal`, `formatNextQuoteRefresh` · used by 1: screens/BridgeScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/bridgeMath.test.ts`</sub>
 
 ### **budgetBucketMath.ts** — Budget Bucket Math
 Pure 50/30/20 arithmetic: spend totals per bucket, each bucket's target from income, variance against target, and percent-of-income helpers.
-<sub>~60 lines · exports: `BucketTotals`, `EMPTY_BUCKET_TOTALS`, `totalsByBucket`, `targetForBucket`, `varianceForBucket`, `pctOfIncome`, `clamp01` · used by 2: components/BudgetBucketCard.tsx, screens/BudgetScreen.tsx · tests: budgetBucketMath.test.ts</sub>
+<sub>~60 lines · exports: `BucketTotals`, `EMPTY_BUCKET_TOTALS`, `totalsByBucket`, `targetForBucket`, `varianceForBucket`, `pctOfIncome`, `clamp01` · used by 2: components/BudgetBucketCard.tsx, screens/BudgetScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/budgetBucketMath.test.ts`</sub>
 
 ### **budgetInsights.ts** — Budget Insights
 Pure analytics over budget entries: per-month summaries, category changes month over month, category spending comparisons, tracking streaks, per-person spending, and the data behind the Monthly Review.
-<sub>~500 lines · exports: `MonthSummary`, `CategoryChange`, `Streak`, `CategorySpendingComparison`, `PersonCategorySpend`, `PersonMonthSpending`, `MonthlyReviewData`, `buildMonthSummaries`, `computeCategoryChanges`, `computeCategorySpendingComparisons`, `computeStreaks`, `computePersonMonthSpending`, `buildMonthlyReview` · used by 2: components/MonthlyReviewModal.tsx, screens/BudgetScreen.tsx · tests: budgetInsights.test.ts, demoDataStartupSmoke.test.ts</sub>
+<sub>~500 lines · exports: `MonthSummary`, `CategoryChange`, `Streak`, `CategorySpendingComparison`, `PersonCategorySpend`, `PersonMonthSpending`, `MonthlyReviewData`, `buildMonthSummaries`, `computeCategoryChanges`, `computeCategorySpendingComparisons`, `computeStreaks`, `computePersonMonthSpending`, `buildMonthlyReview` · used by 2: components/MonthlyReviewModal.tsx, screens/BudgetScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/budgetInsights.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`</sub>
 
 ### **budgetMonths.ts** — Budget Month Keys
 The one definition of the app's "YYYY-MM" month key and the helpers built on it. Nine private copies of getMonthKey used to exist (Budget screen, budget storage, insights, charts, planners, countdown, due calendar) - identical today, but a single drift (local …
-<sub>~60 lines · exports: `getMonthKey`, `getMonthKeyOffset`, `BUDGET_HISTORY_MONTHS`, `getBudgetMonthKeys`, `getMonthDateFromKey`, `formatMonthKeyLabel` · used by 27: components/BillCalendarModal.tsx, components/BudgetLimitsModal.tsx, components/BusinessTenantsPanel.tsx, components/DatePickerFields.tsx, … · tests: budgetInsights.test.ts, budgetMonths.test.ts, debtDueCalendar.test.ts, importData.merge.test.ts</sub>
+<sub>~60 lines · exports: `getMonthKey`, `getMonthKeyOffset`, `BUDGET_HISTORY_MONTHS`, `getBudgetMonthKeys`, `getMonthDateFromKey`, `formatMonthKeyLabel` · used by 27: components/BillCalendarModal.tsx, components/BudgetLimitsModal.tsx, components/BusinessTenantsPanel.tsx, components/DatePickerFields.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/budgetInsights.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/budgetMonths.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/debtDueCalendar.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/importData.merge.test.ts`</sub>
 
 ### **budgetPacing.ts** — Budget Pacing
 A category limit compared as raw spent/limit says nothing about timing: 60% spent looks fine on the 28th and alarming on the 8th, and the bars coloured the same either way.
-<sub>~200 lines · exports: `PacingClock`, `PaceStatus`, `CategoryPacing`, `AHEAD_TOLERANCE`, `MIN_ELAPSED_FOR_AHEAD`, `pacingClockFor`, `computeCategoryPacing`, `PaceAlertSource`, `PaceAlert`, `buildPaceAlerts`, `ordinalDay` · used by 3: components/SpendingCard.tsx, components/SpendingPaceBanner.tsx, screens/BudgetScreen.tsx · tests: budgetPacing.test.ts</sub>
+<sub>~200 lines · exports: `PacingClock`, `PaceStatus`, `CategoryPacing`, `AHEAD_TOLERANCE`, `MIN_ELAPSED_FOR_AHEAD`, `pacingClockFor`, `computeCategoryPacing`, `PaceAlertSource`, `PaceAlert`, `buildPaceAlerts`, `ordinalDay` · used by 3: components/SpendingCard.tsx, components/SpendingPaceBanner.tsx, screens/BudgetScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/budgetPacing.test.ts`</sub>
 
 ### **businessProfit.ts** — Business profit in the personal budget
 A business the user tracks INCOME for is its own little ledger: what it takes in and what it spends are the business's money, and only what is left over - the month's profit - is the household's income.
-<sub>~200 lines · exports: `BusinessMonth`, `PersonalMonth`, `incomeTrackedBusinessIds`, `isNettedBusinessEntry`, `summarizeBusinessEntries`, `businessEntriesForMonth`, `personalEntriesForMonth`, `personalMonth` · used by 14: components/BudgetEntryModal.tsx, data/achievementDefs.ts, screens/BudgetScreen.tsx, annualReport.ts, … · tests: businessProfit.test.ts, refunds.test.ts</sub>
+<sub>~200 lines · exports: `BusinessMonth`, `PersonalMonth`, `incomeTrackedBusinessIds`, `isNettedBusinessEntry`, `summarizeBusinessEntries`, `businessEntriesForMonth`, `personalEntriesForMonth`, `personalMonth` · used by 14: components/BudgetEntryModal.tsx, data/achievementDefs.ts, screens/BudgetScreen.tsx, annualReport.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/businessProfit.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/refunds.test.ts`</sub>
 
 ### **businessReport.ts** — Business expense report (tax-time view)
 Pure helpers behind BusinessReportModal: aggregate one calendar year of business-tagged expenses per business, expand recurring entries with the app's cadence logic (so the report matches what each month's Budget screen shows), and render a one-way CSV for …
-<sub>~300 lines · exports: `BusinessReportLine`, `BusinessReportGroup`, `BusinessReport`, `currentMonthKey`, `computeBusinessReport`, `buildBusinessReportCsv` · used by 4: components/BusinessReportModal.tsx, services/attachments/receiptZipExport.ts, personReport.ts, receiptExport.ts · tests: businessReport.test.ts, receiptExport.test.ts</sub>
+<sub>~300 lines · exports: `BusinessReportLine`, `BusinessReportGroup`, `BusinessReport`, `currentMonthKey`, `computeBusinessReport`, `buildBusinessReportCsv` · used by 4: components/BusinessReportModal.tsx, services/attachments/receiptZipExport.ts, personReport.ts, receiptExport.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/businessReport.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/receiptExport.test.ts`</sub>
 
 ### **calculations.ts** — Financial Calculations
 Pure math functions for debt payoff and investment projections. All functions are stateless and have zero side effects - they take numbers in and return numbers out, making them easy to test.
-<sub>~700 lines · exports: `PayoffMethod`, `PayoffDebtInput`, `PayoffSimulationResult`, `simulatePayoffPlan`, `NamedPayoffDebt`, `UnderwaterDebt`, `findUnderwaterDebts`, `describeUnsolvablePayoff`, `calcMonthsToPayoff`, `calcTotalInterest`, `generatePayoffSchedule`, `calcInvestmentGrowth`, `calcLumpSumGrowth`, `calcInvestmentTimeline` +7 more · used by 11: components/AddDebtModal.tsx, components/DebtCard.tsx, components/DebtFreeCountdownCard.tsx, components/LoanCalculatorCard.tsx, … · tests: calculations.test.ts, chartCalculators.test.ts, debtFreeCountdown.test.ts, demoDataStartupSmoke.test.ts, whatIfSpending.test.ts</sub>
+<sub>~700 lines · exports: `PayoffMethod`, `PayoffDebtInput`, `PayoffSimulationResult`, `simulatePayoffPlan`, `NamedPayoffDebt`, `UnderwaterDebt`, `findUnderwaterDebts`, `describeUnsolvablePayoff`, `calcMonthsToPayoff`, `calcTotalInterest`, `generatePayoffSchedule`, `calcInvestmentGrowth`, `calcLumpSumGrowth`, `calcInvestmentTimeline` +7 more · used by 11: components/AddDebtModal.tsx, components/DebtCard.tsx, components/DebtFreeCountdownCard.tsx, components/LoanCalculatorCard.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/calculations.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/chartCalculators.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/debtFreeCountdown.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/whatIfSpending.test.ts`</sub>
 
 ### **cardBenefits.ts** — Card Benefits engine
 Answers "am I getting my money's worth from this card?" without the user keeping a checklist. Three pure jobs:
-<sub>~2250 lines · exports: `TrackedCard`, `PreviousProduct`, `WelcomeBonus`, `CardOffers`, `ClosedCard`, `BenefitUsage`, `CardBenefitsState`, `CUSTOM_PRODUCT_PREFIX`, `isCustomProductId`, `resolveCardProduct`, `EMPTY_CARD_BENEFITS_STATE`, `USAGE_RETENTION_DAYS`, `CREDIT_SPILL_DAYS`, `CREDIT_SETTLE_DAYS` +72 more · used by 22: components/AddDebtModal.tsx, components/AnnualReportView.tsx, components/CardBenefitDetail.tsx, components/CardBenefitsModal.tsx, … · tests: cardFeeReminders.test.ts, cardBenefits.test.ts, cardInboxLines.test.ts, cardInsightsBackup.test.ts, cardInsightsSync.test.ts +2 more</sub>
+<sub>~2250 lines · exports: `TrackedCard`, `PreviousProduct`, `WelcomeBonus`, `CardOffers`, `ClosedCard`, `BenefitUsage`, `CardBenefitsState`, `CUSTOM_PRODUCT_PREFIX`, `isCustomProductId`, `resolveCardProduct`, `EMPTY_CARD_BENEFITS_STATE`, `USAGE_RETENTION_DAYS`, `CREDIT_SPILL_DAYS`, `CREDIT_SETTLE_DAYS` +72 more · used by 22: components/AddDebtModal.tsx, components/AnnualReportView.tsx, components/CardBenefitDetail.tsx, components/CardBenefitsModal.tsx, … · tests: `npm test -- --runTestsByPath src/notifications/__tests__/cardFeeReminders.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/cardBenefits.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/cardInboxLines.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/cardInsightsBackup.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/cardInsightsSync.test.ts` +2 more</sub>
 
 ### **cardInboxLines.ts** — Card lines in the Review Inbox (pure)
 Card insights reads fees, benefit credits and interest straight from the bank sync, but the same rows also land in the Review Inbox, where they used to look like any other charge or deposit - a benefit credit even offered itself as income.
-<sub>~200 lines · exports: `CardLineKind`, `CardLine`, `classifyCardLine`, `inboxStatementCreditKey`, `recordedCreditLine`, `CreditTarget`, `creditTargets`, `suggestedCategoryForCardLine` · used by 1: components/ReviewInboxModal.tsx · tests: cardInboxLines.test.ts</sub>
+<sub>~200 lines · exports: `CardLineKind`, `CardLine`, `classifyCardLine`, `inboxStatementCreditKey`, `recordedCreditLine`, `CreditTarget`, `creditTargets`, `suggestedCategoryForCardLine` · used by 1: components/ReviewInboxModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/cardInboxLines.test.ts`</sub>
 
 ### **cardInsightsBackup.ts** — Card insights: validation and backup shape (pure)
 One place that decides what a well-formed card-insights state is, used by both the storage read and the backup import, so a file from outside is held to exactly the standard of the device's own data (fail closed: malformed records are dropped, never guessed …
-<sub>~350 lines · exports: `parseCardBenefitsState`, `cardInsightsForBackup`, `sanitizeImportedCardInsights`, `mergeCardInsights` · used by 4: storage/cardBenefitsStorage.ts, cardInsightsSync.ts, exportData.ts, importData.ts · tests: cardInsightsBackup.test.ts</sub>
+<sub>~350 lines · exports: `parseCardBenefitsState`, `cardInsightsForBackup`, `sanitizeImportedCardInsights`, `mergeCardInsights` · used by 4: storage/cardBenefitsStorage.ts, cardInsightsSync.ts, exportData.ts, importData.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/cardInsightsBackup.test.ts`</sub>
 
 ### **cardInsightsSync.ts** — Card insights over partner sync (pure)
 Card insights is one blob per device, tied to that device's bank connections. To share it with a partner it is cut into PARTS, each belonging to one Debts-tab card (debts already sync, so both phones agree on the id) and each with its own "last changed" stamp:
-<sub>~400 lines · exports: `CARD_INSIGHT_PARTS`, `CardInsightPart`, `SyncedCardInsights`, `MAX_SYNCED_CARD_PARTS`, `stampCardInsightsTouched`, `cardInsightsPartsToSend`, `sanitizeSyncedCardInsights`, `applySyncedCardInsights` · used by 3: storage/cardBenefitsStorage.ts, sync/diffEngine.ts, sync/types.ts · tests: cardInsightsSync.test.ts</sub>
+<sub>~400 lines · exports: `CARD_INSIGHT_PARTS`, `CardInsightPart`, `SyncedCardInsights`, `MAX_SYNCED_CARD_PARTS`, `stampCardInsightsTouched`, `cardInsightsPartsToSend`, `sanitizeSyncedCardInsights`, `applySyncedCardInsights` · used by 3: storage/cardBenefitsStorage.ts, sync/diffEngine.ts, sync/types.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/cardInsightsSync.test.ts`</sub>
 
 ### **cardInterest.ts** — Card interest (pure logic)
 The interest half of Card insights. Benefits only matter for premium cards; interest matters for every card, and is the number most people never add up. This module answers "what has this card cost me in interest?" from two sources:
-<sub>~250 lines · exports: `InterestRecord`, `INTEREST_CHARGE_PATTERNS`, `isInterestCharge`, `InterestTransaction`, `planInterestSync`, `manualInterestId`, `monthKeyOf`, `setManualInterest`, `InterestVerdictKind`, `InterestSummary`, `summarizeInterest`, `interestBetween` · used by 7: components/CardBenefitsModal.tsx, components/CardInterestBlock.tsx, screens/DebtTrackerScreen.tsx, services/connections/connectionsSyncService.ts, … · tests: cardInterest.test.ts, cardStatementImport.test.ts</sub>
+<sub>~250 lines · exports: `InterestRecord`, `INTEREST_CHARGE_PATTERNS`, `isInterestCharge`, `InterestTransaction`, `planInterestSync`, `manualInterestId`, `monthKeyOf`, `setManualInterest`, `InterestVerdictKind`, `InterestSummary`, `summarizeInterest`, `interestBetween` · used by 7: components/CardBenefitsModal.tsx, components/CardInterestBlock.tsx, screens/DebtTrackerScreen.tsx, services/connections/connectionsSyncService.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/cardInterest.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/cardStatementImport.test.ts`</sub>
 
 ### **cardKeepAlive.ts** — card keep-alive math (pure).
 Issuers close credit cards after extended inactivity, which hurts credit scores. This module owns every date/status computation for the opt-in per-card inactivity watch: deadlines (last use + issuer window), warning status, banner filtering/dismissals, and …
-<sub>~350 lines · exports: `KEEP_ALIVE_DEFAULT_WINDOW_MONTHS`, `KEEP_ALIVE_DEFAULT_LEAD_DAYS`, `KEEP_ALIVE_MAX_WINDOW_MONTHS`, `KEEP_ALIVE_MAX_LEAD_DAYS`, `KEEP_ALIVE_URGENT_DAYS`, `KeepAliveWarningStatus`, `KeepAliveStatus`, `KeepAliveWarning`, `parseKeepAliveDate`, `getEffectiveKeepAliveWindowMonths`, `getEffectiveKeepAliveLeadDays`, `keepAliveDeadline`, `keepAliveStatus`, `KeepAlivePrevFields` +9 more · used by 9: components/AddDebtModal.tsx, components/CardKeepAliveBanner.tsx, components/DebtCard.tsx, services/connections/connectionsSyncService.ts, … · tests: cardKeepAlive.test.ts</sub>
+<sub>~350 lines · exports: `KEEP_ALIVE_DEFAULT_WINDOW_MONTHS`, `KEEP_ALIVE_DEFAULT_LEAD_DAYS`, `KEEP_ALIVE_MAX_WINDOW_MONTHS`, `KEEP_ALIVE_MAX_LEAD_DAYS`, `KEEP_ALIVE_URGENT_DAYS`, `KeepAliveWarningStatus`, `KeepAliveStatus`, `KeepAliveWarning`, `parseKeepAliveDate`, `getEffectiveKeepAliveWindowMonths`, `getEffectiveKeepAliveLeadDays`, `keepAliveDeadline`, `keepAliveStatus`, `KeepAlivePrevFields` +9 more · used by 9: components/AddDebtModal.tsx, components/CardKeepAliveBanner.tsx, components/DebtCard.tsx, services/connections/connectionsSyncService.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/cardKeepAlive.test.ts`</sub>
 
 ### **cardKeepAlivePlanner.ts** — card keep-alive notification planner (pure).
 Plans the local "use your card soon" nudges from the debts' keep-alive state. Same shape as trackingReminderPlanner: no expo/React Native imports (the scheduler in src/notifications/cardKeepAliveReminders.ts owns OS integration), deterministic per-fire-day …
-<sub>~150 lines · exports: `KEEP_ALIVE_WINDOW_DAYS`, `MAX_SCHEDULED_KEEP_ALIVE_REMINDERS`, `KEEP_ALIVE_REMINDER_HOUR`, `PlannedKeepAliveReminder`, `keepAliveMessages`, `PlanKeepAliveRemindersInput`, `planKeepAliveReminders` · used by 1: notifications/cardKeepAliveReminders.ts · tests: cardKeepAliveReminders.test.ts, cardKeepAlivePlanner.test.ts</sub>
+<sub>~150 lines · exports: `KEEP_ALIVE_WINDOW_DAYS`, `MAX_SCHEDULED_KEEP_ALIVE_REMINDERS`, `KEEP_ALIVE_REMINDER_HOUR`, `PlannedKeepAliveReminder`, `keepAliveMessages`, `PlanKeepAliveRemindersInput`, `planKeepAliveReminders` · used by 1: notifications/cardKeepAliveReminders.ts · tests: `npm test -- --runTestsByPath src/notifications/__tests__/cardKeepAliveReminders.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/cardKeepAlivePlanner.test.ts`</sub>
 
 ### **cardOffers.ts** — Card offers, closed cards and yearly card totals (pure)
 The parts of Card insights that are about a card's life, not its benefits:
-<sub>~600 lines · exports: `INTRO_NOTICE_DAYS`, `BONUS_NOTICE_DAYS`, `CardOffersInput`, `cardOffersInputFor`, `setCardOffers`, `setBonusManualSpent`, `BonusProgress`, `bonusProgress`, `IntroAprStatus`, `introAprStatus`, `introNoticeKey`, `bonusNoticeKey`, `OfferNotice`, `offerNotices` +11 more · used by 8: components/AddDebtModal.tsx, components/AnnualReportView.tsx, components/CardBenefitsModal.tsx, components/CardOfferBanner.tsx, … · tests: cardOffers.test.ts</sub>
+<sub>~600 lines · exports: `INTRO_NOTICE_DAYS`, `BONUS_NOTICE_DAYS`, `CardOffersInput`, `cardOffersInputFor`, `setCardOffers`, `setBonusManualSpent`, `BonusProgress`, `bonusProgress`, `IntroAprStatus`, `introAprStatus`, `introNoticeKey`, `bonusNoticeKey`, `OfferNotice`, `offerNotices` +11 more · used by 8: components/AddDebtModal.tsx, components/AnnualReportView.tsx, components/CardBenefitsModal.tsx, components/CardOfferBanner.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/cardOffers.test.ts`</sub>
 
 ### **cardStatementImport.ts** — Card statement import (pure)
 Reads a card's statement file for the only three kinds of line Card insights cares about - a benefit credit, the annual fee and an interest charge - and records them straight on that card.
-<sub>~400 lines · exports: `STATEMENT_JOIN_DAYS`, `StatementLine`, `CardStatementPlan`, `statementRecordId`, `planCardStatementImport`, `StatementReadResult`, `readStatementLines` · used by 2: components/CardStatementImport.tsx, services/cardStatementFile.ts · tests: cardStatementImport.test.ts</sub>
+<sub>~400 lines · exports: `STATEMENT_JOIN_DAYS`, `StatementLine`, `CardStatementPlan`, `statementRecordId`, `planCardStatementImport`, `StatementReadResult`, `readStatementLines` · used by 2: components/CardStatementImport.tsx, services/cardStatementFile.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/cardStatementImport.test.ts`</sub>
 
 ### **cashFlow.ts** — Cash-Flow Projection Math
 Pure logic behind the Budget tab's month-start cash-flow feature: the user records their real checking balance at the start of each month (ground truth, self-correcting - deliberately chosen over a rollover chain that re-derives every prior month), and the …
-<sub>~150 lines · exports: `MonthStartBalanceMap`, `previousMonthKey`, `parseMonthStartBalances`, `CashFlowProjection`, `computeCashFlow`, `Reconciliation`, `computeReconciliation`, `computeMonthReconciliationDelta`, `roundCashAmount` · used by 5: components/CashFlowCard.tsx, components/MonthBalancePromptModal.tsx, screens/BudgetScreen.tsx, storage/monthlyBalanceStorage.ts, … · tests: cashFlow.test.ts</sub>
+<sub>~150 lines · exports: `MonthStartBalanceMap`, `previousMonthKey`, `parseMonthStartBalances`, `CashFlowProjection`, `computeCashFlow`, `Reconciliation`, `computeReconciliation`, `computeMonthReconciliationDelta`, `roundCashAmount` · used by 5: components/CashFlowCard.tsx, components/MonthBalancePromptModal.tsx, screens/BudgetScreen.tsx, storage/monthlyBalanceStorage.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/cashFlow.test.ts`</sub>
 
 ### **categoryBucketResolve.ts** — Category Bucket Resolution
 Maps the selected month's spend categories onto their 50/30/20 bucket - user override first, then the built-in/custom-category default - and groups them into the per-bucket lists the Budget bucket card renders.
-<sub>~80 lines · exports: `CategoryBucketLine`, `CategoryBucketResolution`, `CategoryBucketResolveInput`, `resolveCategoryBuckets` · used by 1: screens/BudgetScreen.tsx · tests: categoryBucketResolve.test.ts</sub>
+<sub>~80 lines · exports: `CategoryBucketLine`, `CategoryBucketResolution`, `CategoryBucketResolveInput`, `resolveCategoryBuckets` · used by 1: screens/BudgetScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/categoryBucketResolve.test.ts`</sub>
 
 ### **categoryVisibility.ts** — Category Visibility
 Which built-in categories a picker offers. The built-in list itself is fixed (`BUDGET_CATEGORIES` is a wire/validation contract - entries, limits, sync and imports all key on those names), so "deleting" a built-in means hiding it: it leaves every picker, the …
-<sub>~60 lines · exports: `SELECTABLE_BUILT_IN_CATEGORIES`, `PROTECTED_BUILT_IN_CATEGORIES`, `canHideBuiltInCategory`, `parseHiddenBuiltInCategories`, `visibleBuiltInCategories` · used by 4: categories/CustomCategoriesProvider.tsx, components/CategoryPillPicker.tsx, components/ManageCategoriesModal.tsx, storage/hiddenCategoriesStorage.ts · tests: categoryVisibility.test.ts</sub>
+<sub>~60 lines · exports: `SELECTABLE_BUILT_IN_CATEGORIES`, `PROTECTED_BUILT_IN_CATEGORIES`, `canHideBuiltInCategory`, `parseHiddenBuiltInCategories`, `visibleBuiltInCategories` · used by 4: categories/CustomCategoriesProvider.tsx, components/CategoryPillPicker.tsx, components/ManageCategoriesModal.tsx, storage/hiddenCategoriesStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/categoryVisibility.test.ts`</sub>
 
 ### **chartCalculators.ts** — Charts Screen Calculators
 Pure math behind the Charts-tab financial tools: loan amortization summaries + CSV export shaping, the refinance break-even comparison, emergency-fund targets, the Rule of 72, and the budget-derived average monthly expenses.
-<sub>~350 lines · exports: `LoanScheduleRow`, `buildLoanScheduleCsv`, `buildLoanScheduleFilename`, `LoanYearlySummaryRow`, `buildLoanYearlySummary`, `LoanCostSummary`, `summarizeLoanCosts`, `calcRuleOf72Years`, `sumRefinanceBalance`, `calcBalanceWeightedRate`, `calcAutoFillYearsRemaining`, `RefiComparisonInput`, `RefiComparison`, `calcRefiComparison` +4 more · used by 2: components/LoanCalculatorCard.tsx, screens/ChartsScreen.tsx · tests: chartCalculators.test.ts</sub>
+<sub>~350 lines · exports: `LoanScheduleRow`, `buildLoanScheduleCsv`, `buildLoanScheduleFilename`, `LoanYearlySummaryRow`, `buildLoanYearlySummary`, `LoanCostSummary`, `summarizeLoanCosts`, `calcRuleOf72Years`, `sumRefinanceBalance`, `calcBalanceWeightedRate`, `calcAutoFillYearsRemaining`, `RefiComparisonInput`, `RefiComparison`, `calcRefiComparison` +4 more · used by 2: components/LoanCalculatorCard.tsx, screens/ChartsScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/chartCalculators.test.ts`</sub>
 
 ### **chartScrub.ts** — Chart scrub math
 Pure helper behind "drag a finger along the line" readouts (Bridge net worth history). Kept out of the component so it can be unit tested on Node: the component only maps touch x -> point index and renders.
-<sub>~30 lines · exports: `scrubIndexForX` · used by 2: components/CashFlowChart.tsx, components/NetWorthHistoryCard.tsx · tests: chartScrub.test.ts</sub>
+<sub>~30 lines · exports: `scrubIndexForX` · used by 2: components/CashFlowChart.tsx, components/NetWorthHistoryCard.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/chartScrub.test.ts`</sub>
 
 ### **crashRecovery.ts** — Crash Recovery
 Pure logic behind the crash screen (components/AppErrorBoundary). Before it existed, any render error closed the app outright. "Try again" re-mounts the crashed tree, which fixes a one-off error but just crashes again when the cause is persistent.
-<sub>~30 lines · exports: `CRASH_LOOP_WINDOW_MS`, `CRASH_LOOP_THRESHOLD`, `CrashHistory`, `recordCrash`, `isCrashLoop` · used by 1: components/AppErrorBoundary.tsx · tests: crashRecovery.test.ts</sub>
+<sub>~30 lines · exports: `CRASH_LOOP_WINDOW_MS`, `CRASH_LOOP_THRESHOLD`, `CrashHistory`, `recordCrash`, `isCrashLoop` · used by 1: components/AppErrorBoundary.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/crashRecovery.test.ts`</sub>
 
 ### **currencyConversion.ts** — Currency Conversion
 Pure conversion math plus the built-in static rate table. The "Convert my amounts" currency switch feeds live rates in (see exchangeRates.ts); these functions take an optional rates table and default to the static one, so they work offline and in tests with …
-<sub>~90 lines · exports: `USD_EXCHANGE_RATES`, `convertFromUsd`, `roundLocalTarget`, `localizeUsdTarget`, `convertAmount` · used by 7: components/CurrencyExchangeCard.tsx, currency/CurrencyProvider.tsx, storage/debtMilestoneStorage.ts, currencyMigration.ts, … · tests: currencyConversion.test.ts, exchangeCalculator.test.ts, exchangeRates.test.ts</sub>
+<sub>~90 lines · exports: `USD_EXCHANGE_RATES`, `convertFromUsd`, `roundLocalTarget`, `localizeUsdTarget`, `convertAmount` · used by 7: components/CurrencyExchangeCard.tsx, currency/CurrencyProvider.tsx, storage/debtMilestoneStorage.ts, currencyMigration.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/currencyConversion.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/exchangeCalculator.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/exchangeRates.test.ts`</sub>
 
 ### **currencyMigration.ts** — Currency Migration
 One-time conversion of every stored monetary value from one currency to another, used by the "Convert my amounts" option when the user changes their currency in Profile.
-<sub>~250 lines · exports: `CurrencyMigrationResult`, `convertAllStoredData` · used by 1: screens/profile/SettingsSection.tsx · tests: currencyMigration.test.ts</sub>
+<sub>~250 lines · exports: `CurrencyMigrationResult`, `convertAllStoredData` · used by 1: screens/profile/SettingsSection.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/currencyMigration.test.ts`</sub>
 
 ### **currencyPreferences.ts** — Currency Preference Lookup
 Validates and resolves currency preference ids against the supported options list. The lookup map has no prototype, so ids like "toString" can never match.
-<sub>~40 lines · exports: `isCurrencyPreferenceId`, `getCurrencyPreferenceOption` · used by 6: currency/CurrencyProvider.tsx, screens/profile/SettingsSection.tsx, storage/debtMilestoneStorage.ts, storage/netWorthSnapshotStorage.ts, … · tests: currencyPreferences.test.ts</sub>
+<sub>~40 lines · exports: `isCurrencyPreferenceId`, `getCurrencyPreferenceOption` · used by 6: currency/CurrencyProvider.tsx, screens/profile/SettingsSection.tsx, storage/debtMilestoneStorage.ts, storage/netWorthSnapshotStorage.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/currencyPreferences.test.ts`</sub>
 
 ### **dateFormat.ts** — Date Display Formatters
 Shared, display-only date formatting. MONTH_LABELS + formatYearMonthLabel used to be declared verbatim in three modals (Add/Edit budget entry, AddDebt) and formatDayLabel twice more - per-file copies of locale behavior are exactly how one screen ends up …
-<sub>~70 lines · exports: `MONTH_LABELS`, `formatYearMonthLabel`, `formatDayLabel` · used by 7: components/BudgetEntryModal.tsx, components/BusinessTenantsPanel.tsx, components/LoansModal.tsx, components/NetWorthHistoryCard.tsx, … · tests: dateFormat.test.ts, reviewInboxSections.test.ts</sub>
+<sub>~70 lines · exports: `MONTH_LABELS`, `formatYearMonthLabel`, `formatDayLabel` · used by 7: components/BudgetEntryModal.tsx, components/BusinessTenantsPanel.tsx, components/LoansModal.tsx, components/NetWorthHistoryCard.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/dateFormat.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/reviewInboxSections.test.ts`</sub>
 
 ### **debtDueCalendar.ts** — Debt Due Calendar
 Pure due-date math for debts: the effective due day (default 15, clamped to short months), whether a payment was already made in a month, the early-payment window, upcoming dues, and the dismissal key used by storage/debtDueReminderStorage.ts.
-<sub>~300 lines · exports: `DEFAULT_DEBT_PAYMENT_DUE_DAY`, `UpcomingDebtDue`, `getEffectivePaymentDueDay`, `clampDueDayToMonth`, `dismissalKey`, `paymentMonthKey`, `hasPaymentInMonth`, `EARLY_PAYMENT_WINDOW_DAYS`, `hasEarlyPaymentForDueDate`, `overdueDebtDuesThisMonth`, `upcomingDebtDuesWithin`, `debtsDueOrOverdueNeedingPrompt`, `debtsDueTodayNeedingPrompt` · used by 14: components/AddDebtModal.tsx, components/CardBenefitsModal.tsx, components/DebtDuePaymentPromptModal.tsx, components/DebtDueReminderBanner.tsx, … · tests: debtDueCalendar.test.ts, debtPaymentPlan.test.ts</sub>
+<sub>~300 lines · exports: `DEFAULT_DEBT_PAYMENT_DUE_DAY`, `UpcomingDebtDue`, `getEffectivePaymentDueDay`, `clampDueDayToMonth`, `dismissalKey`, `paymentMonthKey`, `hasPaymentInMonth`, `EARLY_PAYMENT_WINDOW_DAYS`, `hasEarlyPaymentForDueDate`, `overdueDebtDuesThisMonth`, `upcomingDebtDuesWithin`, `debtsDueOrOverdueNeedingPrompt`, `debtsDueTodayNeedingPrompt` · used by 14: components/AddDebtModal.tsx, components/CardBenefitsModal.tsx, components/DebtDuePaymentPromptModal.tsx, components/DebtDueReminderBanner.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/debtDueCalendar.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/debtPaymentPlan.test.ts`</sub>
 
 ### **debtFreeCountdown.ts** — Debt-Free Countdown
 Pure math behind the Debt-Free Countdown card on the Debt Tracker: how fast the user is actually paying (payment velocity from their real payment history), the projected debt-free date at that pace (reusing simulatePayoffPlan), and the calendar-aware …
-<sub>~250 lines · exports: `PaymentLike`, `VelocityBasis`, `PaymentVelocity`, `CountdownStatus`, `DebtFreeProjection`, `addMonthsClamped`, `diffCalendarYMD`, `calcPaymentVelocity`, `projectDebtFree` · used by 2: components/DebtFreeCountdownCard.tsx, netWorthProjection.ts · tests: debtFreeCountdown.test.ts</sub>
+<sub>~250 lines · exports: `PaymentLike`, `VelocityBasis`, `PaymentVelocity`, `CountdownStatus`, `DebtFreeProjection`, `addMonthsClamped`, `diffCalendarYMD`, `calcPaymentVelocity`, `projectDebtFree` · used by 2: components/DebtFreeCountdownCard.tsx, netWorthProjection.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/debtFreeCountdown.test.ts`</sub>
 
 ### **debtPaymentDedupe.ts** — Duplicate Minimum-Payment Detection
 Two devices can both answer the "minimum due today" prompt for the same debt in the same month before they've synced.
-<sub>~150 lines · exports: `MINIMUM_DUE_PAYMENT_ID_PREFIX`, `minimumDuePaymentId`, `PaymentDedupeResult`, `dedupeMinimumDuePayments` · used by 5: components/DebtDueReminderHost.tsx, screens/DebtTrackerScreen.tsx, storage/debtStorage.ts, sync/diffEngine.ts, … · tests: reviewInboxService.test.ts, debtStorage.test.ts, debtPaymentDedupe.test.ts, inboxDebtPayments.test.ts</sub>
+<sub>~150 lines · exports: `MINIMUM_DUE_PAYMENT_ID_PREFIX`, `minimumDuePaymentId`, `PaymentDedupeResult`, `dedupeMinimumDuePayments` · used by 5: components/DebtDueReminderHost.tsx, screens/DebtTrackerScreen.tsx, storage/debtStorage.ts, sync/diffEngine.ts, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/reviewInboxService.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/debtStorage.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/debtPaymentDedupe.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/inboxDebtPayments.test.ts`</sub>
 
 ### **debtPaymentPlan.ts** — Debt Payment Plan
 Builds the per-debt "Debt Payments" lines for one budget month: current and future months budget each active debt at the larger of paid-so-far and its minimum payment, so the month's Spent and Net reflect planned payments.
-<sub>~50 lines · exports: `DebtPaymentPlanLine`, `buildDebtPaymentPlanForMonth` · used by 3: screens/BudgetScreen.tsx, cashFlow.ts, expenseCategoryRows.ts · tests: debtPaymentPlan.test.ts</sub>
+<sub>~50 lines · exports: `DebtPaymentPlanLine`, `buildDebtPaymentPlanForMonth` · used by 3: screens/BudgetScreen.tsx, cashFlow.ts, expenseCategoryRows.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/debtPaymentPlan.test.ts`</sub>
 
 ### **debtTrackerMath.ts** — Debt Tracker Math
 The pure derivations behind the Debts tab: the headline payoff totals, the "Build Your Ark" milestone progress ring for each step, and the strategy-aware payoff ordering of the debt list.
-<sub>~350 lines · exports: `DebtTotals`, `summarizeDebtTotals`, `ComputedMilestone`, `MilestoneProgressInput`, `computeMilestoneProgress`, `PayoffStrategy`, `shouldPromoteSecuredDebts`, `sortDebtsForPayoff` · used by 1: screens/DebtTrackerScreen.tsx · tests: debtTrackerMath.test.ts</sub>
+<sub>~350 lines · exports: `DebtTotals`, `summarizeDebtTotals`, `ComputedMilestone`, `MilestoneProgressInput`, `computeMilestoneProgress`, `PayoffStrategy`, `shouldPromoteSecuredDebts`, `sortDebtsForPayoff` · used by 1: screens/DebtTrackerScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/debtTrackerMath.test.ts`</sub>
 
 ### **emergencyFund.ts** — Emergency Fund Resolution
 Where the emergency-fund value comes from. When the user designates one or more savings accounts as their emergency fund (AssetAccount.isEmergencyFund, set in the Bridge account editor), the fund is "linked": its value is the sum of those accounts' balances - …
-<sub>~100 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `resolveEmergencyFundAmount`, `sumSavingsReserve`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 7: data/achievementDefs.ts, screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, screens/ChartsScreen.tsx, … · tests: emergencyFund.test.ts</sub>
+<sub>~100 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `resolveEmergencyFundAmount`, `sumSavingsReserve`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 7: data/achievementDefs.ts, screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, screens/ChartsScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`</sub>
 
 ### **entryDate.ts** — Entry Date Helpers
 Single home for building and reading budget-entry dates. These used to be duplicated in AddBudgetEntryModal and EditBudgetEntryModal, and the copies drifted: the UTC-noon fix (see buildEntryDateISO) landed only in Add, so re-saving an entry in Edit could …
-<sub>~100 lines · exports: `DEFAULT_RECURRENCE_DAY`, `localYearMonth`, `lastDayOfYearMonth`, `buildEntryDateISO`, `dayOfMonthFromIso`, `WEEKDAY_SHORT_LABELS`, `buildMonthDayGrid`, `buildMonthDayRows`, `buildDueDayPickerRows` · used by 11: components/AddDebtModal.tsx, components/BudgetEntryModal.tsx, components/DatePickerFields.tsx, components/MonthDayCalendar.tsx, … · tests: entryDate.test.ts</sub>
+<sub>~100 lines · exports: `DEFAULT_RECURRENCE_DAY`, `localYearMonth`, `lastDayOfYearMonth`, `buildEntryDateISO`, `dayOfMonthFromIso`, `WEEKDAY_SHORT_LABELS`, `buildMonthDayGrid`, `buildMonthDayRows`, `buildDueDayPickerRows` · used by 11: components/AddDebtModal.tsx, components/BudgetEntryModal.tsx, components/DatePickerFields.tsx, components/MonthDayCalendar.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/entryDate.test.ts`</sub>
 
 ### **entryMemory.ts** — Entry Memory
 What the Add Entry form remembers about past entries so the next one is a tap, not a retype: every distinct description the user has logged, with the category it was last filed under.
-<sub>~150 lines · exports: `DescriptionMemory`, `normalizeDescription`, `buildDescriptionMemory`, `SuggestDescriptionsOptions`, `DEFAULT_SUGGESTION_LIMIT`, `suggestDescriptions`, `categoryForDescription` · used by 1: components/BudgetEntryModal.tsx · tests: entryMemory.test.ts</sub>
+<sub>~150 lines · exports: `DescriptionMemory`, `normalizeDescription`, `buildDescriptionMemory`, `SuggestDescriptionsOptions`, `DEFAULT_SUGGESTION_LIMIT`, `suggestDescriptions`, `categoryForDescription` · used by 1: components/BudgetEntryModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/entryMemory.test.ts`</sub>
 
 ### **entryPeople.ts** — Entry People (pure)
 "Who was this spending for" can be MORE than one person: a grocery run is the whole family's, not one member's.
-<sub>~70 lines · exports: `EntryPeopleFields`, `entryPersonIds`, `personAssignmentFields`, `personShare`, `formatPersonNames` · used by 14: components/BudgetEntryModal.tsx, components/ManagePeopleModal.tsx, components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, … · tests: entryPeople.test.ts</sub>
+<sub>~70 lines · exports: `EntryPeopleFields`, `entryPersonIds`, `personAssignmentFields`, `personShare`, `formatPersonNames` · used by 14: components/BudgetEntryModal.tsx, components/ManagePeopleModal.tsx, components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/entryPeople.test.ts`</sub>
 
 ### **errorMessage.ts** — Error -> user-facing message
 One place that turns a thrown value into a sentence a modal can show inline. Storage errors in this codebase already carry plain-language messages (EncryptionUnavailableError, DecryptionError, the validators' "Import rejected: ..." strings), so those pass …
-<sub>~20 lines · exports: `describeError` · used by 19: components/AutoBackupModal.tsx, components/BudgetLimitsModal.tsx, components/BusinessTenantsPanel.tsx, components/ConnectionsModal.tsx, … · tests: errorMessage.test.ts</sub>
+<sub>~20 lines · exports: `describeError` · used by 19: components/AutoBackupModal.tsx, components/BudgetLimitsModal.tsx, components/BusinessTenantsPanel.tsx, components/ConnectionsModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/errorMessage.test.ts`</sub>
 
 ### **exchangeCalculator.ts** — Currency Exchange Calculator helpers
 Pure logic behind the Currency Exchange tool on the Charts tab: parsing the typed amount, cross-rate math between two supported currencies, and the human-readable "rates last updated" line.
-<sub>~150 lines · exports: `ExchangeCurrency`, `EXCHANGE_CURRENCIES`, `MAX_EXCHANGE_AMOUNT`, `parseAmountInput`, `crossRate`, `formatCrossRate`, `formatAmountInCurrency`, `describeRatesSnapshot` · used by 1: components/CurrencyExchangeCard.tsx · tests: exchangeCalculator.test.ts</sub>
+<sub>~150 lines · exports: `ExchangeCurrency`, `EXCHANGE_CURRENCIES`, `MAX_EXCHANGE_AMOUNT`, `parseAmountInput`, `crossRate`, `formatCrossRate`, `formatAmountInCurrency`, `describeRatesSnapshot` · used by 1: components/CurrencyExchangeCard.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/exchangeCalculator.test.ts`</sub>
 
 ### **exchangeRates.ts** — Exchange Rates (live, with fallback)
 Supplies USD-based exchange rates for the "Convert my amounts" currency switch. Rates resolve through a best-available chain:
-<sub>~200 lines · exports: `RatesSource`, `RatesSnapshot`, `fetchLiveRates`, `getStoredRates`, `getCurrentRates`, `getConverterRates` · used by 5: components/CurrencyExchangeCard.tsx, currency/CurrencyProvider.tsx, screens/profile/SettingsSection.tsx, storage/netWorthSnapshotStorage.ts, … · tests: exchangeRates.test.ts</sub>
+<sub>~200 lines · exports: `RatesSource`, `RatesSnapshot`, `fetchLiveRates`, `getStoredRates`, `getCurrentRates`, `getConverterRates` · used by 5: components/CurrencyExchangeCard.tsx, currency/CurrencyProvider.tsx, screens/profile/SettingsSection.tsx, storage/netWorthSnapshotStorage.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/exchangeRates.test.ts`</sub>
 
 ### **expenseCategoryRows.ts** — Expense Category Rows
 Builds the Budget tab's Spending rows: one row per expense category with its spend, limit, ratio and expandable entry list - including the three synthetic "Debt Payments" entries (`payment-`, `debt-min-topup-`, `auto-debt-`) derived from the debt tracker …
-<sub>~200 lines · exports: `ExpenseCategoryEntry`, `ExpenseCategoryRow`, `ExpenseCategoryRowsInput`, `buildExpenseCategoryRows` · used by 2: components/SpendingCard.tsx, screens/BudgetScreen.tsx · tests: expenseCategoryRows.test.ts, refunds.test.ts</sub>
+<sub>~200 lines · exports: `ExpenseCategoryEntry`, `ExpenseCategoryRow`, `ExpenseCategoryRowsInput`, `buildExpenseCategoryRows` · used by 2: components/SpendingCard.tsx, screens/BudgetScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/expenseCategoryRows.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/refunds.test.ts`</sub>
 
 ### **exportData.ts** — Data Export Utility
 Collects all user data from encrypted storage and exports it as a backup FILE handed to the native share sheet (expo-sharing). Supports optional password-based encryption for secure exports.
-<sub>~300 lines · exports: `ENCRYPTED_EXPORT_PREFIX`, `ENCRYPTED_EXPORT_PREFIX_V2`, `buildExportMessage`, `buildExportFilename`, `shareExportMessage`, `exportAllData` · used by 3: screens/profile/DataSection.tsx, services/autoBackup/autoBackupRunner.ts, importData.ts · tests: exportData.test.ts</sub>
+<sub>~300 lines · exports: `ENCRYPTED_EXPORT_PREFIX`, `ENCRYPTED_EXPORT_PREFIX_V2`, `buildExportMessage`, `buildExportFilename`, `shareExportMessage`, `exportAllData` · used by 3: screens/profile/DataSection.tsx, services/autoBackup/autoBackupRunner.ts, importData.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/exportData.test.ts`</sub>
 
 ### **exportEncryption.ts** — Export Envelope Encryption (v3)
 The password-protected export format, in a module with no react-native or storage dependencies so both the export writer (utils/exportData.ts) and the import reader (utils/importData.ts) - and pure-logic tests - share one implementation.
-<sub>~150 lines · exports: `ENCRYPTED_EXPORT_PREFIX_V3`, `EXPORT_KDF_ITERATIONS`, `__setPbkdf2IterationsForTests`, `EXPORT_DECRYPT_ERROR_MESSAGE`, `encryptExportEnvelopeV3`, `decryptExportEnvelopeV3` · used by 2: exportData.ts, importData.ts · tests: exportData.test.ts, exportEncryption.test.ts</sub>
+<sub>~150 lines · exports: `ENCRYPTED_EXPORT_PREFIX_V3`, `EXPORT_KDF_ITERATIONS`, `__setPbkdf2IterationsForTests`, `EXPORT_DECRYPT_ERROR_MESSAGE`, `encryptExportEnvelopeV3`, `decryptExportEnvelopeV3` · used by 2: exportData.ts, importData.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/exportData.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/exportEncryption.test.ts`</sub>
 
 ### **exportPassword.ts** — Export Password Check
 An encrypted backup is only as recoverable as the password typed when it was made: there is no server and no reset, so a typo in a masked field produces a file nobody can ever open.
-<sub>~40 lines · exports: `EXPORT_PASSWORD_MIN_LENGTH`, `ExportPasswordCheck`, `checkExportPassword` · used by 1: screens/profile/DataSection.tsx · tests: exportPassword.test.ts</sub>
+<sub>~40 lines · exports: `EXPORT_PASSWORD_MIN_LENGTH`, `ExportPasswordCheck`, `checkExportPassword` · used by 1: screens/profile/DataSection.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/exportPassword.test.ts`</sub>
 
 ### **featureGuideSearch.ts** — feature guide keyword search (pure).
 Powers the search bar in the Feature guide (FeatureGuideModal): type "receipt" or "payday" and land on the feature, its where-to-find breadcrumb and its how-to steps.
-<sub>~80 lines · exports: `searchFeatureGuide` · used by 1: components/FeatureGuideModal.tsx · tests: featureGuideSearch.test.ts</sub>
+<sub>~80 lines · exports: `searchFeatureGuide` · used by 1: components/FeatureGuideModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/featureGuideSearch.test.ts`</sub>
 
 ### **firstRunHold.ts** — First-Run Hold
 Decides when the app-level pop-ups (the automatic OTA check and its "Update Ready" dialog, the "what's new" prompt, the feature-debut carousel, the minimum-due prompt) may run.
-<sub>~70 lines · exports: `FirstRunHold`, `OnboardingFinish`, `firstRunHoldAfterOnboarding`, `TourState`, `releaseHoldForTour`, `releaseHoldOnResume`, `isQuietForPrompts` · used by 1: App.tsx · tests: firstRunHold.test.ts</sub>
+<sub>~70 lines · exports: `FirstRunHold`, `OnboardingFinish`, `firstRunHoldAfterOnboarding`, `TourState`, `releaseHoldForTour`, `releaseHoldOnResume`, `isQuietForPrompts` · used by 1: App.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/firstRunHold.test.ts`</sub>
 
 ### **githubReleaseNotes.ts** — GitHub Release Notes
 Builds the body of a GitHub Release from the same notes the app shows. Release Please writes a list of commit subjects, cut off mid-sentence and meaningless to someone downloading the desktop app.
-<sub>~150 lines · exports: `CHANGELOG_START`, `CHANGELOG_END`, `GITHUB_RELEASE_BODY_MAX`, `versionFromTag`, `findReleaseNote`, `splitHighlight`, `extractMarkdownSection`, `extractOriginalChangelog`, `releaseTitle`, `GitHubReleaseInput`, `renderGitHubReleaseBody` · used by: none (entry point, dynamic import, or dead?) · tests: githubReleaseNotes.test.ts</sub>
+<sub>~150 lines · exports: `CHANGELOG_START`, `CHANGELOG_END`, `GITHUB_RELEASE_BODY_MAX`, `versionFromTag`, `findReleaseNote`, `splitHighlight`, `extractMarkdownSection`, `extractOriginalChangelog`, `releaseTitle`, `GitHubReleaseInput`, `renderGitHubReleaseBody` · used by: no indexed source importers · tests: `npm test -- --runTestsByPath src/utils/__tests__/githubReleaseNotes.test.ts`</sub>
 
 ### **guideSearch.ts** — onboarding guide keyword search (pure).
 Powers the tab-by-tab tour search in the Feature guide (FeatureGuideModal): type "receipt" or "credit card" and land on how the feature works and where to find it.
-<sub>~100 lines · exports: `GuideSearchResult`, `searchGuide` · used by 1: components/FeatureGuideModal.tsx · tests: guideSearch.test.ts</sub>
+<sub>~100 lines · exports: `GuideSearchResult`, `searchGuide` · used by 1: components/FeatureGuideModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/guideSearch.test.ts`</sub>
 
 ### **haptics.ts** — Haptic feedback wrapper
 Thin wrapper around expo-haptics that: - Caches the user's haptics preference in memory so we don't hit storage on every fire. - Fails silently - haptics are progressive enhancement, never block UX.
-<sub>~70 lines · exports: `HapticMoment`, `setHapticsCache`, `triggerHaptic` · used by 49: components/AchievementUnlockModal.tsx, components/AnnualReportView.tsx, components/AppLockGate.tsx, components/AppLockSetupModal.tsx, … · tests: haptics.test.ts</sub>
+<sub>~70 lines · exports: `HapticMoment`, `setHapticsCache`, `triggerHaptic` · used by 49: components/AchievementUnlockModal.tsx, components/AnnualReportView.tsx, components/AppLockGate.tsx, components/AppLockSetupModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/haptics.test.ts`</sub>
 
 ### **holdingsMath.ts** — Holdings Math
 Pure helpers for the Live Stock Holdings feature: the daily-refresh gate, market-value math, and symbol collection.
-<sub>~200 lines · exports: `QUOTE_REFRESH_INTERVAL_MS`, `isValidSymbol`, `normalizeSymbol`, `quoteCurrency`, `HoldingValueOptions`, `isQuoteRefreshDue`, `HoldingKind`, `holdingKind`, `collectSymbols`, `holdingMarketValue`, `holdingsTotalValue`, `accountHoldingsValue`, `holdingGainLoss` · used by 10: components/NetWorthHistoryCard.tsx, screens/BridgeScreen.tsx, services/quotesService.ts, storage/netWorthSnapshotStorage.ts, … · tests: holdingsMath.test.ts</sub>
+<sub>~200 lines · exports: `QUOTE_REFRESH_INTERVAL_MS`, `isValidSymbol`, `normalizeSymbol`, `quoteCurrency`, `HoldingValueOptions`, `isQuoteRefreshDue`, `HoldingKind`, `holdingKind`, `collectSymbols`, `holdingMarketValue`, `holdingsTotalValue`, `accountHoldingsValue`, `holdingGainLoss` · used by 10: components/NetWorthHistoryCard.tsx, screens/BridgeScreen.tsx, services/quotesService.ts, storage/netWorthSnapshotStorage.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/holdingsMath.test.ts`</sub>
 
 ### **importData.ts** — Data Import Utility
 Two import paths: 1. importData() - opens a document picker to select a JSON file 2. importFromString() - accepts a raw JSON string (e.g. pasted text)
-<sub>~2000 lines · exports: `BACKUP_STORAGE_KEYS`, `ImportResult`, `isEncryptedExport`, `PasswordRequiredError`, `isPasswordRequiredError`, `ImportDecryptError`, `isImportDecryptError`, `ImportOptions`, `importFromString`, `openDocumentPicker`, `pickImportFile`, `importData` · used by 5: components/AddConnectionModal.tsx, components/AutoBackupModal.tsx, screens/profile/DataSection.tsx, services/cardStatementFile.ts, … · tests: demoDataGenerator.test.ts, demoDataStartupSmoke.test.ts, exportData.test.ts, importData.merge.test.ts, importData.test.ts</sub>
+<sub>~2000 lines · exports: `BACKUP_STORAGE_KEYS`, `ImportResult`, `isEncryptedExport`, `PasswordRequiredError`, `isPasswordRequiredError`, `ImportDecryptError`, `isImportDecryptError`, `ImportOptions`, `importFromString`, `openDocumentPicker`, `pickImportFile`, `importData` · used by 5: components/AddConnectionModal.tsx, components/AutoBackupModal.tsx, screens/profile/DataSection.tsx, services/cardStatementFile.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/demoDataGenerator.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/exportData.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/importData.merge.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/importData.test.ts`</sub>
 
 ### **importPresets.ts** — Import Presets (YNAB / Mint / Monarch)
 Pure column mappings for the transaction CSVs the common budgeting apps export, so switching to BudgetArk is a one-tap import instead of a hand-edited sheet.
-<sub>~250 lines · exports: `ImportPresetId`, `ImportPreset`, `IMPORT_PRESETS`, `PresetEntryRow`, `detectImportPreset`, `parseMoney`, `PRESET_CATEGORY_RULES`, `keywordMatches`, `mapPresetCategory`, `presetRowToEntryRow` · used by 2: bankCsvImport.ts, spreadsheetImport.ts · tests: importPresets.test.ts</sub>
+<sub>~250 lines · exports: `ImportPresetId`, `ImportPreset`, `IMPORT_PRESETS`, `PresetEntryRow`, `detectImportPreset`, `parseMoney`, `PRESET_CATEGORY_RULES`, `keywordMatches`, `mapPresetCategory`, `presetRowToEntryRow` · used by 2: bankCsvImport.ts, spreadsheetImport.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/importPresets.test.ts`</sub>
 
 ### **inboxApprovedHistory.ts** — Review Inbox Approved History
 The Review Inbox's "Recently approved" list, the counterpart to "Recently skipped": an approval used to leave the sheet for good, so a wrong category or name meant closing the inbox and hunting the entry down in the Budget tab (user request: change an …
-<sub>~100 lines · exports: `APPROVED_HISTORY_DAYS`, `MAX_APPROVED_HISTORY`, `recentApprovedEntries`, `ApprovedEntryEdit`, `approvedEntryDraft`, `approvedEntryPatch` · used by 1: components/ReviewInboxModal.tsx · tests: inboxApprovedHistory.test.ts</sub>
+<sub>~100 lines · exports: `APPROVED_HISTORY_DAYS`, `MAX_APPROVED_HISTORY`, `recentApprovedEntries`, `ApprovedEntryEdit`, `approvedEntryDraft`, `approvedEntryPatch` · used by 1: components/ReviewInboxModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/inboxApprovedHistory.test.ts`</sub>
 
 ### **inboxDebtPayments.ts** — Review Inbox Debt Payments
 The Budget tab's "Debt Payments" rows are not budget entries: they are derived from the Debt tracker (each debt's minimum, or the payments logged against it - see expenseCategoryRows.ts).
-<sub>~200 lines · exports: `DEBT_OPTION_PREFIX`, `debtOptionId`, `debtIdFromOption`, `DebtCandidateQuery`, `rankDebtCandidates`, `INBOX_PAYMENT_ID_PREFIX`, `inboxPaymentId`, `isInboxPaymentId`, `PAYMENT_MATCH_WINDOW_DAYS`, `nearbyManualPayments`, `findAlreadyLoggedPayment`, `findPromptPaymentToReplace` · used by 3: components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, services/connections/reviewInboxService.ts · tests: reviewInboxService.test.ts, inboxDebtPayments.test.ts</sub>
+<sub>~200 lines · exports: `DEBT_OPTION_PREFIX`, `debtOptionId`, `debtIdFromOption`, `DebtCandidateQuery`, `rankDebtCandidates`, `INBOX_PAYMENT_ID_PREFIX`, `inboxPaymentId`, `isInboxPaymentId`, `PAYMENT_MATCH_WINDOW_DAYS`, `nearbyManualPayments`, `findAlreadyLoggedPayment`, `findPromptPaymentToReplace` · used by 3: components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, services/connections/reviewInboxService.ts · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/reviewInboxService.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/inboxDebtPayments.test.ts`</sub>
 
 ### **inboxScrollAnchor.ts** — Inbox Scroll Anchor
 Where the Review Inbox list should sit after a card is approved or skipped. The actioned card vanishes from the SectionList - together with its tall expanded editor and, on iOS, the keyboard inset that let the user scroll past the end - so the list content …
-<sub>~40 lines · exports: `anchoredScrollOffset` · used by 1: components/ReviewInboxModal.tsx · tests: inboxScrollAnchor.test.ts</sub>
+<sub>~40 lines · exports: `anchoredScrollOffset` · used by 1: components/ReviewInboxModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/inboxScrollAnchor.test.ts`</sub>
 
 ### **iosNativeShare.ts**
 iOS helpers for presenting UIActivityViewController safely from React Native.
-<sub>~80 lines · exports: `ShareFileOptions`, `waitForIosModalTeardown`, `shareLocalFile` · used by 7: components/AppLockSetupModal.tsx, components/AutoBackupModal.tsx, components/BusinessReportModal.tsx, screens/profile/DataSection.tsx, … · tests: iosNativeShare.test.ts</sub>
+<sub>~80 lines · exports: `ShareFileOptions`, `waitForIosModalTeardown`, `shareLocalFile` · used by 7: components/AppLockSetupModal.tsx, components/AutoBackupModal.tsx, components/BusinessReportModal.tsx, screens/profile/DataSection.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/iosNativeShare.test.ts`</sub>
 
 ### **lessonRoutes.ts** — Lesson route parsing
 A lesson's "Open the calculator" CTA carries a free-form route string. Routes into the Charts tab must name WHICH calculator to open, because the lesson modal already sits on top of that tab: a bare "charts" route can only close the lesson, which reads as a …
-<sub>~40 lines · exports: `CHARTS_TOOL_KEYS`, `ChartsToolKey`, `parseChartsToolRoute` · used by 1: screens/ChartsScreen.tsx · tests: lessonRoutes.test.ts</sub>
+<sub>~40 lines · exports: `CHARTS_TOOL_KEYS`, `ChartsToolKey`, `parseChartsToolRoute` · used by 1: screens/ChartsScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/lessonRoutes.test.ts`</sub>
 
 ### **limitsSheet.ts** — Limits Sheet
 The one-screen view of category limits: every expense category (built- in and custom) with the limit in force for the viewed month, last month's limit, and what the category actually averaged over the preceding months - so a limit can be set before there is …
-<sub>~150 lines · exports: `BudgetLimitHistory`, `LimitSheetRow`, `LIMIT_LOOKBACK_MONTHS`, `resolveLimitsForMonth`, `LimitSheetInput`, `buildLimitSheetRows`, `suggestLimitFromAverage`, `limitsFromDrafts` · used by 1: components/BudgetLimitsModal.tsx · tests: limitsSheet.test.ts</sub>
+<sub>~150 lines · exports: `BudgetLimitHistory`, `LimitSheetRow`, `LIMIT_LOOKBACK_MONTHS`, `resolveLimitsForMonth`, `LimitSheetInput`, `buildLimitSheetRows`, `suggestLimitFromAverage`, `limitsFromDrafts` · used by 1: components/BudgetLimitsModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/limitsSheet.test.ts`</sub>
 
 ### **linkedAccountRecurring.ts** — Linked Account Recurring Contributions
 Catches up recurring budget entries linked to an asset account (e.g. a monthly transfer into savings): applies every missed month's contribution to the account balance (driven by linkedAccountRecurringApply.ts).
-<sub>~100 lines · exports: `applyMissedRecurringLinkedAccountContributions` · used by 1: linkedAccountRecurringApply.ts · tests: linkedAccountRecurring.test.ts</sub>
+<sub>~100 lines · exports: `applyMissedRecurringLinkedAccountContributions` · used by 1: linkedAccountRecurringApply.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/linkedAccountRecurring.test.ts`</sub>
 
 ### **linkedAccountRecurringApply.ts** — Linked-Account Recurring Contributions: apply + persist
 The one place the apply-then-save sequence for missed recurring contributions lives.
-<sub>~50 lines · exports: `AppliedContributions`, `applyAndPersistMissedContributions` · used by 2: screens/BridgeScreen.tsx, screens/BudgetScreen.tsx · tests: demoDataStartupSmoke.test.ts, linkedAccountRecurringApply.test.ts</sub>
+<sub>~50 lines · exports: `AppliedContributions`, `applyAndPersistMissedContributions` · used by 2: screens/BridgeScreen.tsx, screens/BudgetScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/linkedAccountRecurringApply.test.ts`</sub>
 
 ### **loans.ts** — Loans (money lent out)
 Pure rules for "Owed to You": an expense marked with `lentTo` is money the user expects back, and `loanRepayments` on the same entry record what has come back so far.
-<sub>~300 lines · exports: `LENT_TO_MAX_LENGTH`, `MAX_LOAN_REPAYMENTS`, `LOAN_REPAYMENT_NOTE_MAX_LENGTH`, `normalizeLentTo`, `normalizeRepaymentNote`, `borrowerKey`, `isLoanEntry`, `loanRepaidTotal`, `loanOutstanding`, `LoanLine`, `BorrowerBalance`, `LoanLedger`, `buildLoanLedger`, `lentToSuggestions` +6 more · used by 10: components/BudgetEntryModal.tsx, components/LoansModal.tsx, components/ReviewInboxModal.tsx, services/connections/reviewInboxService.ts, … · tests: loans.test.ts</sub>
+<sub>~300 lines · exports: `LENT_TO_MAX_LENGTH`, `MAX_LOAN_REPAYMENTS`, `LOAN_REPAYMENT_NOTE_MAX_LENGTH`, `normalizeLentTo`, `normalizeRepaymentNote`, `borrowerKey`, `isLoanEntry`, `loanRepaidTotal`, `loanOutstanding`, `LoanLine`, `BorrowerBalance`, `LoanLedger`, `buildLoanLedger`, `lentToSuggestions` +6 more · used by 10: components/BudgetEntryModal.tsx, components/LoansModal.tsx, components/ReviewInboxModal.tsx, services/connections/reviewInboxService.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/loans.test.ts`</sub>
 
 ### **merchantRuleUpdate.ts** — Merchant Rule Update Builder
 Turns the Merchant Rules editor's draft fields into the change payload `reviewInboxService.changeMerchantRule` consumes, where `undefined` means "leave the stored value alone" and `null` means "clear it".
-<sub>~80 lines · exports: `MerchantRuleAction`, `MerchantRuleEditForm`, `MerchantRuleUpdate`, `buildMerchantRuleUpdate` · used by 1: components/MerchantRulesModal.tsx · tests: merchantRuleUpdate.test.ts</sub>
+<sub>~80 lines · exports: `MerchantRuleAction`, `MerchantRuleEditForm`, `MerchantRuleUpdate`, `buildMerchantRuleUpdate` · used by 1: components/MerchantRulesModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/merchantRuleUpdate.test.ts`</sub>
 
 ### **money.ts** — Money Math
 The one shared cent-rounding helper. Three independent copies used to exist (connections/types, paycheckMath, an inline in currencyConversion), which is exactly how rounding rules drift; new money math should import from here.
-<sub>~30 lines · exports: `roundToCents`, `formatBankBalance` · used by 19: components/ConnectionsModal.tsx, components/TipJarModal.tsx, services/connections/debtBalances.ts, services/connections/reviewInboxService.ts, … · tests: money.test.ts</sub>
+<sub>~30 lines · exports: `roundToCents`, `formatBankBalance` · used by 19: components/ConnectionsModal.tsx, components/TipJarModal.tsx, services/connections/debtBalances.ts, services/connections/reviewInboxService.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/money.test.ts`</sub>
 
 ### **netWorth.ts** — Net Worth Totals
 Pure net-worth calculation: total assets (asset accounts, savings goals, savings-category budget entries not already credited to an account, and holdings at live quotes) minus total debt.
-<sub>~100 lines · exports: `NetWorthTotals`, `calculateNetWorthTotals` · used by 2: screens/BridgeScreen.tsx, storage/netWorthSnapshotStorage.ts · tests: demoDataStartupSmoke.test.ts, netWorth.test.ts</sub>
+<sub>~100 lines · exports: `NetWorthTotals`, `calculateNetWorthTotals` · used by 2: screens/BridgeScreen.tsx, storage/netWorthSnapshotStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/netWorth.test.ts`</sub>
 
 ### **netWorthAttribution.ts** — Net Worth Attribution
 Why: the Bridge chart says net worth moved by some amount, but not whether the user did that or the stock market did. A good month of saving hidden behind a market drop reads as failure, and a lucky month reads as discipline.
-<sub>~300 lines · exports: `QuotePricePoint`, `QuotePriceHistory`, `MAX_PRICE_POINTS_PER_SYMBOL`, `upsertQuotePrices`, `sanitizeQuotePriceHistory`, `NetWorthAttribution`, `computeNetWorthAttribution` · used by 3: components/NetWorthHistoryCard.tsx, screens/BridgeScreen.tsx, storage/quotePriceHistoryStorage.ts · tests: netWorthAttribution.test.ts</sub>
+<sub>~300 lines · exports: `QuotePricePoint`, `QuotePriceHistory`, `MAX_PRICE_POINTS_PER_SYMBOL`, `upsertQuotePrices`, `sanitizeQuotePriceHistory`, `NetWorthAttribution`, `computeNetWorthAttribution` · used by 3: components/NetWorthHistoryCard.tsx, screens/BridgeScreen.tsx, storage/quotePriceHistoryStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/netWorthAttribution.test.ts`</sub>
 
 ### **netWorthProjection.ts** — Net Worth Projection & Goal
 Pure math behind the Bridge's "Where this is heading" card: the net-worth line carried forward from today.
-<sub>~300 lines · exports: `SURPLUS_LOOKBACK_MONTHS`, `PROJECTION_MAX_MONTHS`, `PROJECTION_DEFAULT_MONTHS`, `MAX_GOAL_AMOUNT`, `NetWorthGoal`, `parseNetWorthGoal`, `SurplusEstimate`, `estimateMonthlySurplus`, `projectDebtBalances`, `simulateMinimums`, `currentMinimums`, `ProjectionPoint`, `projectNetWorth`, `monthsUntilGoal` +4 more · used by 2: components/NetWorthProjectionCard.tsx, storage/netWorthGoalStorage.ts · tests: netWorthProjection.test.ts</sub>
+<sub>~300 lines · exports: `SURPLUS_LOOKBACK_MONTHS`, `PROJECTION_MAX_MONTHS`, `PROJECTION_DEFAULT_MONTHS`, `MAX_GOAL_AMOUNT`, `NetWorthGoal`, `parseNetWorthGoal`, `SurplusEstimate`, `estimateMonthlySurplus`, `projectDebtBalances`, `simulateMinimums`, `currentMinimums`, `ProjectionPoint`, `projectNetWorth`, `monthsUntilGoal` +4 more · used by 2: components/NetWorthProjectionCard.tsx, storage/netWorthGoalStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/netWorthProjection.test.ts`</sub>
 
 ### **parseMoneyInput.ts** — Money Input Parser
 The one parser for free-typed money fields. Five copies used to exist with three different comma rules ("1,5" was 15 in the search filter, 1.5 in the balance prompt, and 1 in the purchase planner) - exactly the kind of drift a shared helper prevents.
-<sub>~60 lines · exports: `MAX_MONEY_INPUT`, `ParseMoneyOptions`, `parseMoneyInput` · used by 21: components/AddDebtModal.tsx, components/BudgetEntryModal.tsx, components/BusinessTenantsPanel.tsx, components/CardBenefitsModal.tsx, … · tests: parseMoneyInput.test.ts</sub>
+<sub>~60 lines · exports: `MAX_MONEY_INPUT`, `ParseMoneyOptions`, `parseMoneyInput` · used by 21: components/AddDebtModal.tsx, components/BudgetEntryModal.tsx, components/BusinessTenantsPanel.tsx, components/CardBenefitsModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/parseMoneyInput.test.ts`</sub>
 
 ### **paycheckCycle.ts** — Paycheck Cycle
 Pure logic behind the Budget tab's "Until payday" card: the user's pay schedule (weekly / biweekly anchored on a known payday, semimonthly or monthly on fixed days of the month), the pay period today falls in, what is still due before the next check (unpaid …
-<sub>~350 lines · exports: `LAST_DAY`, `SEMIMONTHLY_PRESETS`, `PaycheckCycleSettings`, `parseLocalDate`, `toLocalDateKey`, `parsePaycheckCycleSettings`, `listPaydays`, `PayPeriod`, `currentPayPeriod`, `DueItem`, `PaycheckPeriodView`, `ledgerSoFarThisMonth`, `buildPaycheckPeriodView`, `formatPaydayLabel` +2 more · used by 4: components/BusinessTenantsPanel.tsx, components/LoansModal.tsx, components/PaycheckCycleCard.tsx, storage/paycheckCycleStorage.ts · tests: paycheckCycle.test.ts</sub>
+<sub>~350 lines · exports: `PayFrequency`, `PAY_FREQUENCIES`, `LAST_DAY`, `SEMIMONTHLY_PRESETS`, `PaycheckCycleSettings`, `parseLocalDate`, `toLocalDateKey`, `parsePaycheckCycleSettings`, `listPaydays`, `PayPeriod`, `currentPayPeriod`, `DueItem`, `PaycheckPeriodView`, `ledgerSoFarThisMonth` +2 more · used by 4: components/BusinessTenantsPanel.tsx, components/LoansModal.tsx, components/PaycheckCycleCard.tsx, storage/paycheckCycleStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/paycheckCycle.test.ts`</sub>
 
 ### **paycheckMath.ts** — Paycheck Math
 Pure helpers for the W-2 / 1099 income-type fields on budget entries: the per-entry 1099 tax set-aside and the monthly rollups (401(k) contributed, tax dollars to reserve) shown on the Budget summary card.
-<sub>~90 lines · exports: `clampTaxSetAsideRate`, `taxSetAsideForEntry`, `retirementContributionForEntry`, `PaycheckSummary`, `summarizePaychecks` · used by 3: components/BudgetEntryModal.tsx, screens/BudgetScreen.tsx, quarterlyTax.ts · tests: paycheckMath.test.ts</sub>
+<sub>~90 lines · exports: `clampTaxSetAsideRate`, `taxSetAsideForEntry`, `retirementContributionForEntry`, `PaycheckSummary`, `summarizePaychecks` · used by 3: components/BudgetEntryModal.tsx, screens/BudgetScreen.tsx, quarterlyTax.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/paycheckMath.test.ts`</sub>
 
 ### **paymentReminderPlanner.ts** — payment reminder planner (pure).
 Plans the opt-in local "something is due" notifications: recurring bills from the Bill Calendar, credit card minimums and loan payments.
-<sub>~250 lines · exports: `PAYMENT_REMINDER_WINDOW_DAYS`, `MAX_SCHEDULED_PAYMENT_REMINDERS`, `PaymentReminderKind`, `PaymentReminderTarget`, `PlannedPaymentReminder`, `paymentReminderMessages`, `PlanPaymentRemindersInput`, `anyPaymentReminderEnabled`, `planPaymentReminders` · used by 1: notifications/paymentReminders.ts · tests: paymentReminders.test.ts, paymentReminderPlanner.test.ts</sub>
+<sub>~250 lines · exports: `PAYMENT_REMINDER_WINDOW_DAYS`, `MAX_SCHEDULED_PAYMENT_REMINDERS`, `PaymentReminderKind`, `PaymentReminderTarget`, `PlannedPaymentReminder`, `paymentReminderMessages`, `PlanPaymentRemindersInput`, `anyPaymentReminderEnabled`, `planPaymentReminders` · used by 1: notifications/paymentReminders.ts · tests: `npm test -- --runTestsByPath src/notifications/__tests__/paymentReminders.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/paymentReminderPlanner.test.ts`</sub>
 
 ### **paymentUrl.ts** — Payment URL Sanitizer
 Validates the optional "pay here" link on bills and debts. Records can arrive from a partner via sync, so anything other than http(s) is rejected (javascript:, data:, file:, app deep links), control characters are stripped, a missing scheme becomes https://, …
-<sub>~80 lines · exports: `normalizePaymentUrl`, `isAcceptablePaymentUrl` · used by 4: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, recordValidators.ts, spreadsheetImport.ts · tests: paymentUrl.test.ts</sub>
+<sub>~80 lines · exports: `normalizePaymentUrl`, `isAcceptablePaymentUrl` · used by 4: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, recordValidators.ts, spreadsheetImport.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/paymentUrl.test.ts`</sub>
 
 ### **personReport.ts** — Person spending report (who-spent-what view)
 Pure helpers behind PersonReportModal: aggregate one calendar year of person-assigned expenses per person, expand recurring entries with the app's cadence logic (so the report matches what each month's Budget screen shows), and render a one-way CSV for …
-<sub>~300 lines · exports: `PersonReportLine`, `PersonReportGroup`, `PersonReport`, `computePersonReport`, `buildPersonReportCsv` · used by 1: components/PersonReportModal.tsx · tests: personReport.test.ts</sub>
+<sub>~300 lines · exports: `PersonReportLine`, `PersonReportGroup`, `PersonReport`, `computePersonReport`, `buildPersonReportCsv` · used by 1: components/PersonReportModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/personReport.test.ts`</sub>
 
 ### **personalInflation.ts** — Personal Inflation Rate
 Pure math behind the Charts-tab "Personal Inflation" tool: the user's own price change, measured on their own basket.
-<sub>~200 lines · exports: `INFLATION_WINDOW_MONTHS`, `INFLATION_MIN_TRACKED_MONTHS`, `INFLATION_INLINE_BAND`, `INFLATION_EXCLUDED_CATEGORIES`, `InflationCategoryRow`, `PersonalInflationResult`, `computePersonalInflation`, `HeadlineComparison`, `compareToHeadline`, `formatRate` · used by 1: components/PersonalInflationCard.tsx · tests: personalInflation.test.ts</sub>
+<sub>~200 lines · exports: `INFLATION_WINDOW_MONTHS`, `INFLATION_MIN_TRACKED_MONTHS`, `INFLATION_INLINE_BAND`, `INFLATION_EXCLUDED_CATEGORIES`, `InflationCategoryRow`, `PersonalInflationResult`, `computePersonalInflation`, `HeadlineComparison`, `compareToHeadline`, `formatRate` · used by 1: components/PersonalInflationCard.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/personalInflation.test.ts`</sub>
 
 ### **purchasePlanSettings.ts** — Purchase Plan Settings
 The plan list's ranking method, allocation mode, and combined monthly set-aside, plus the planner tool's cost-analysis inputs (hours per week, a typed hourly take-home, the finance-vs-save APR and term), as one device-local record (persisted by …
-<sub>~100 lines · exports: `PurchasePlanSettings`, `DEFAULT_PURCHASE_PLAN_SETTINGS`, `hasPurchasePlanPatchFields`, `overlayPendingPurchasePlanPatch`, `MAX_COMBINED_MONTHLY`, `MAX_HOURS_PER_WEEK`, `MAX_HOURLY_RATE`, `MAX_FINANCE_APR`, `MAX_FINANCE_TERM_MONTHS`, `parsePurchasePlanSettings` · used by 3: components/PurchasePlanList.tsx, components/PurchasePlannerCard.tsx, storage/purchasePlanSettingsStorage.ts · tests: purchasePlanSettingsStorage.test.ts, purchasePlanSettings.test.ts</sub>
+<sub>~100 lines · exports: `PurchasePlanSettings`, `DEFAULT_PURCHASE_PLAN_SETTINGS`, `hasPurchasePlanPatchFields`, `overlayPendingPurchasePlanPatch`, `MAX_COMBINED_MONTHLY`, `MAX_HOURS_PER_WEEK`, `MAX_HOURLY_RATE`, `MAX_FINANCE_APR`, `MAX_FINANCE_TERM_MONTHS`, `parsePurchasePlanSettings` · used by 3: components/PurchasePlanList.tsx, components/PurchasePlannerCard.tsx, storage/purchasePlanSettingsStorage.ts · tests: `npm test -- --runTestsByPath src/storage/__tests__/purchasePlanSettingsStorage.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/purchasePlanSettings.test.ts`</sub>
 
 ### **purchasePlanner.ts** — Purchase Planner (sinking funds)
 Pure math behind the Charts-tab "Plan a Purchase" tool: monthly cash flow derived from budget history, the save-up timeline for a purchase, whether a monthly set-aside fits the user's free cash flow, and Ark-milestone-aware guidance so a purchase plan never …
-<sub>~1000 lines · exports: `PURCHASE_LOOKBACK_MONTHS`, `MonthlyCashFlow`, `calcMonthlyCashFlow`, `PurchaseTimeline`, `calcPurchaseTimeline`, `monthsToTargetMonth`, `monthsUntilTarget`, `calcRequiredMonthly`, `PurchaseFit`, `PURCHASE_FIT_COMFORT_SHARE`, `assessPurchaseFit`, `ArkGuidanceTone`, `ArkPurchaseGuidance`, `buildArkPurchaseGuidance` +52 more · used by 7: components/PurchasePlanChart.tsx, components/PurchasePlanList.tsx, components/PurchasePlannerCard.tsx, components/ReviewInboxModal.tsx, … · tests: purchasePlanner.test.ts</sub>
+<sub>~1000 lines · exports: `PURCHASE_LOOKBACK_MONTHS`, `MonthlyCashFlow`, `calcMonthlyCashFlow`, `PurchaseTimeline`, `calcPurchaseTimeline`, `monthsToTargetMonth`, `monthsUntilTarget`, `calcRequiredMonthly`, `PurchaseFit`, `PURCHASE_FIT_COMFORT_SHARE`, `assessPurchaseFit`, `ArkGuidanceTone`, `ArkPurchaseGuidance`, `buildArkPurchaseGuidance` +52 more · used by 7: components/PurchasePlanChart.tsx, components/PurchasePlanList.tsx, components/PurchasePlannerCard.tsx, components/ReviewInboxModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/purchasePlanner.test.ts`</sub>
 
 ### **quarterlyTax.ts** — Quarterly Estimated Tax
 Pure math behind the Charts-tab "Quarterly Taxes" tool for 1099 income: per IRS quarter, the 1099 income logged, the dollars the per-entry set-aside rate already reserved (paycheckMath), and an estimated payment due.
-<sub>~300 lines · exports: `QuarterIndex`, `TaxQuarterDef`, `TAX_QUARTERS`, `SE_NET_EARNINGS_FACTOR`, `DUE_SOON_DAYS`, `quarterKey`, `quarterDueDate`, `SelfEmploymentTax`, `calcSelfEmploymentTax`, `AnnualTaxEstimate`, `estimateAnnualTaxOn1099`, `QuarterPaidRecord`, `QuarterStatus`, `QuarterRow` +5 more · used by 2: components/QuarterlyTaxCard.tsx, storage/quarterlyTaxPaidStorage.ts · tests: quarterlyTax.test.ts</sub>
+<sub>~300 lines · exports: `QuarterIndex`, `TaxQuarterDef`, `TAX_QUARTERS`, `SE_NET_EARNINGS_FACTOR`, `DUE_SOON_DAYS`, `quarterKey`, `quarterDueDate`, `SelfEmploymentTax`, `calcSelfEmploymentTax`, `AnnualTaxEstimate`, `estimateAnnualTaxOn1099`, `QuarterPaidRecord`, `QuarterStatus`, `QuarterRow` +5 more · used by 2: components/QuarterlyTaxCard.tsx, storage/quarterlyTaxPaidStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/quarterlyTax.test.ts`</sub>
 
 ### **quickAddLink.ts** — Quick-add deep link build + validation
 The home-screen Quick Entry widget deep-links into the app with `budgetark://quick-add?category=<name>`. This module is the single source of truth for building those URIs (widget side) and validating them (app side), so the two can never drift.
-<sub>~100 lines · exports: `QUICK_ADD_SCHEME`, `QUICK_ADD_HOST`, `QuickAddLink`, `buildQuickAddUri`, `parseQuickAddUri` · used by 2: components/QuickAddLinkHost.tsx, widgets/QuickEntryWidget.tsx · tests: quickAddLink.test.ts</sub>
+<sub>~100 lines · exports: `QUICK_ADD_SCHEME`, `QUICK_ADD_HOST`, `QuickAddLink`, `buildQuickAddUri`, `parseQuickAddUri` · used by 2: components/QuickAddLinkHost.tsx, widgets/QuickEntryWidget.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/quickAddLink.test.ts`</sub>
 
 ### **quickStart.ts** — Quick Start
 Turns an onboarding template (data/quickStartTemplates) plus the two numbers the user may have typed - monthly take-home pay and the housing payment - into what gets written: category limits for the current month and up to two recurring entries.
-<sub>~100 lines · exports: `QuickStartInputs`, `QuickStartSeed`, `parseQuickStartAmount`, `buildQuickStartSeed` · used by 1: screens/OnboardingScreen.tsx · tests: quickStart.test.ts</sub>
+<sub>~100 lines · exports: `QuickStartInputs`, `QuickStartSeed`, `parseQuickStartAmount`, `buildQuickStartSeed` · used by 1: screens/OnboardingScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/quickStart.test.ts`</sub>
 
 ### **receiptExport.ts** — Receipt zip export planning (pure)
 Turns a BusinessReport + the underlying entries into the list of photos a "receipts for <year>" zip should contain, with accountant-friendly file names that line up with the report CSV's rows:
-<sub>~80 lines · exports: `PlannedReceiptFile`, `planReceiptExport` · used by 1: services/attachments/receiptZipExport.ts · tests: receiptExport.test.ts</sub>
+<sub>~80 lines · exports: `PlannedReceiptFile`, `planReceiptExport` · used by 1: services/attachments/receiptZipExport.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/receiptExport.test.ts`</sub>
 
 ### **recordTimestamps.ts** — Record Timestamp Helpers
 `updatedAt` drives every last-write-wins decision (partner sync, JSON import) and the outgoing-diff watermark filter.
-<sub>~60 lines · exports: `Timestamped`, `ensureUpdatedAt`, `timestampMs` · used by 7: storage/assetAccountStorage.ts, storage/businessStorage.ts, storage/customCategoriesStorage.ts, storage/holdingsStorage.ts, … · tests: recordTimestamps.test.ts</sub>
+<sub>~60 lines · exports: `Timestamped`, `ensureUpdatedAt`, `timestampMs` · used by 7: storage/assetAccountStorage.ts, storage/businessStorage.ts, storage/customCategoriesStorage.ts, storage/holdingsStorage.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/recordTimestamps.test.ts`</sub>
 
 ### **recordValidators.ts** — Shared Record Validators
 Per-record shape/range validators reused by the JSON import path (src/utils/importData.ts) and the LAN-sync receive path (src/sync/diffEngine.ts). Both paths cross a trust boundary into persistent storage, so they share the same gate.
-<sub>~800 lines · exports: `VALIDATOR_LIMITS`, `isObject`, `isValidDateValue`, `isSafeText`, `isSafeOptionalDescription`, `isSafeNumber`, `MAX_IMPORTED_CATEGORY_NAME_LENGTH`, `isValidImportCategory`, `normalizeImportCategory`, `NEGATIVE_AMOUNT_CATEGORIES`, `isDebtItem`, `isPaymentItem`, `isEntryAttachmentsValue`, `isLoanRepaymentsValue` +19 more · used by 5: storage/monthlyBalanceStorage.ts, sync/diffEngine.ts, cashFlow.ts, importData.ts, … · tests: cashFlow.test.ts, recordValidators.test.ts, refunds.test.ts</sub>
+<sub>~800 lines · exports: `VALIDATOR_LIMITS`, `isObject`, `isValidDateValue`, `isSafeText`, `isSafeOptionalDescription`, `isSafeNumber`, `MAX_IMPORTED_CATEGORY_NAME_LENGTH`, `isValidImportCategory`, `normalizeImportCategory`, `NEGATIVE_AMOUNT_CATEGORIES`, `isDebtItem`, `isPaymentItem`, `isEntryAttachmentsValue`, `isLoanRepaymentsValue` +19 more · used by 5: storage/monthlyBalanceStorage.ts, sync/diffEngine.ts, cashFlow.ts, importData.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/cashFlow.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/recordValidators.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/refunds.test.ts`</sub>
 
 ### **recurrence.ts** — Recurrence
 Pure recurrence math for recurring budget entries: interval (in months; entries saved before intervals existed count as monthly), whether an entry is active in a month, occurrence counts and occurrence months in a range.
-<sub>~150 lines · exports: `getRecurrenceInterval`, `getRecurrenceTag`, `isEntryActiveInMonth`, `countOccurrencesBetween`, `listOccurrenceMonths` · used by 9: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, components/SpendingCard.tsx, screens/BudgetScreen.tsx, … · tests: recurrence.test.ts</sub>
+<sub>~150 lines · exports: `getRecurrenceInterval`, `getRecurrenceTag`, `isEntryActiveInMonth`, `countOccurrencesBetween`, `listOccurrenceMonths` · used by 9: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, components/SpendingCard.tsx, screens/BudgetScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/recurrence.test.ts`</sub>
 
 ### **recurringBillDetection.ts** — Recurring Bill Detection
 The front half of bill fulfilment (utils/billFulfillment): a merchant that has charged once a month for RECURRING_BILL_MIN_MONTHS consecutive months, with no recurring bill on file for it, is almost certainly a bill the user never set up.
-<sub>~100 lines · exports: `RECURRING_BILL_MIN_MONTHS`, `RecurringBillSuggestion`, `DetectableTransaction`, `shiftMonthKey`, `detectRecurringBill` · used by 3: components/ReviewInboxModal.tsx, limitsSheet.ts, subscriptionDetective.ts · tests: recurringBillDetection.test.ts</sub>
+<sub>~100 lines · exports: `RECURRING_BILL_MIN_MONTHS`, `RecurringBillSuggestion`, `DetectableTransaction`, `shiftMonthKey`, `detectRecurringBill` · used by 3: components/ReviewInboxModal.tsx, limitsSheet.ts, subscriptionDetective.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/recurringBillDetection.test.ts`</sub>
 
 ### **refunds.ts** — Refunds (money back on a purchase)
 A return lands in the bank feed as a deposit, but it is not income: it is spending coming back.
-<sub>~50 lines · exports: `isRefundEntry`, `isEarnedIncome`, `countsAsSpending`, `spendingAmount` · used by 19: components/BudgetEntryModal.tsx, screens/BudgetScreen.tsx, annualReport.ts, billFulfillment.ts, … · tests: refunds.test.ts</sub>
+<sub>~50 lines · exports: `isRefundEntry`, `isEarnedIncome`, `countsAsSpending`, `spendingAmount` · used by 19: components/BudgetEntryModal.tsx, screens/BudgetScreen.tsx, annualReport.ts, billFulfillment.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/refunds.test.ts`</sub>
 
 ### **reviewInboxSections.ts** — Review Inbox Sections
 Groups pending bank transactions into the Review Inbox's SectionList sections: one dated section per posted day (newest first), then the two heuristic "Skip all" sections.
-<sub>~200 lines · exports: `InboxSection`, `duplicatesSectionTitle`, `transfersSectionTitle`, `buildInboxSections`, `merchantNoKeyTitle`, `buildInboxSectionsByMerchant`, `groupDefaultCategory` · used by 1: components/ReviewInboxModal.tsx · tests: reviewInboxSections.test.ts</sub>
+<sub>~200 lines · exports: `InboxSection`, `duplicatesSectionTitle`, `transfersSectionTitle`, `buildInboxSections`, `merchantNoKeyTitle`, `buildInboxSectionsByMerchant`, `groupDefaultCategory` · used by 1: components/ReviewInboxModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/reviewInboxSections.test.ts`</sub>
 
 ### **sanitize.ts**
 Strip control characters and null bytes, keeping normal whitespace (space, tab, newline).
-<sub>~10 lines · exports: `sanitizeTextInput` · used by 22: components/AddDebtModal.tsx, components/CardTypeField.tsx, components/FeatureGuideModal.tsx, components/GlobalSearchModal.tsx, … · tests: merchant.test.ts, sanitize.test.ts</sub>
+<sub>~10 lines · exports: `sanitizeTextInput` · used by 22: components/AddDebtModal.tsx, components/CardTypeField.tsx, components/FeatureGuideModal.tsx, components/GlobalSearchModal.tsx, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/merchant.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/sanitize.test.ts`</sub>
 
 ### **savingsGoals.ts** — Savings Goal Helpers
 Pure logic for savings-goal mutations shared by the Budget and Bridge screens. The emergency-fund contribution used to be a ~40-line handler copy-pasted into both screens (and already drifting between them); the pure update lives here now, and each screen …
-<sub>~50 lines · exports: `applyEmergencyFundContribution` · used by 2: screens/BridgeScreen.tsx, screens/BudgetScreen.tsx · tests: savingsGoals.test.ts</sub>
+<sub>~50 lines · exports: `applyEmergencyFundContribution` · used by 2: screens/BridgeScreen.tsx, screens/BudgetScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/savingsGoals.test.ts`</sub>
 
 ### **savingsInterest.ts** — Savings Interest
 Why: an APY typed on a cash account is only useful once it's turned into dollars a year and compared with what a typical high-yield account pays - that gap is the nudge to move idle cash.
-<sub>~100 lines · exports: `MAX_APY_PERCENT`, `REFERENCE_HYSA_APY`, `MIN_APY_GAP_TO_SHOW`, `parseApyInput`, `calcAnnualInterest`, `calcApyGap`, `formatApy`, `describeApy`, `describeApyGap` · used by 3: screens/BridgeScreen.tsx, accountEditorValidation.ts, spreadsheetImport.ts · tests: savingsInterest.test.ts</sub>
+<sub>~100 lines · exports: `MAX_APY_PERCENT`, `REFERENCE_HYSA_APY`, `MIN_APY_GAP_TO_SHOW`, `parseApyInput`, `calcAnnualInterest`, `calcApyGap`, `formatApy`, `describeApy`, `describeApyGap` · used by 3: screens/BridgeScreen.tsx, accountEditorValidation.ts, spreadsheetImport.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/savingsInterest.test.ts`</sub>
 
 ### **searchFilter.ts** — global search & advanced filters (pure).
 Powers the Search sheet reachable from the Debts and Budget tabs: one query box plus advanced filters (scope, entry type, categories, date range, amount range) over the three record collections - debts, debt payments, and budget entries.
-<sub>~350 lines · exports: `SearchScope`, `SearchEntryType`, `SearchDatePreset`, `SearchFilters`, `DEFAULT_SEARCH_FILTERS`, `SEARCH_SCOPE_OPTIONS`, `SEARCH_DATE_PRESET_OPTIONS`, `SEARCH_ENTRY_TYPE_OPTIONS`, `MAX_RESULTS_PER_GROUP`, `countActiveFilters`, `hasActiveSearch`, `PaymentSearchHit`, `SearchResults`, `DELETED_DEBT_NAME` +3 more · used by 1: components/GlobalSearchModal.tsx · tests: searchFilter.test.ts</sub>
+<sub>~350 lines · exports: `SearchScope`, `SearchEntryType`, `SearchDatePreset`, `SearchFilters`, `DEFAULT_SEARCH_FILTERS`, `SEARCH_SCOPE_OPTIONS`, `SEARCH_DATE_PRESET_OPTIONS`, `SEARCH_ENTRY_TYPE_OPTIONS`, `MAX_RESULTS_PER_GROUP`, `countActiveFilters`, `hasActiveSearch`, `PaymentSearchHit`, `SearchResults`, `DELETED_DEBT_NAME` +3 more · used by 1: components/GlobalSearchModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/searchFilter.test.ts`</sub>
 
 ### **shareTempFile.ts** — Share-Then-Delete for Temporary Export Files
 Every plaintext export (spreadsheet, business/person CSV, loan schedule) is written to a local file only so the native share sheet can hand it to the app the user picks.
-<sub>~50 lines · exports: `DeletableLocalFile`, `deleteLocalFileQuietly`, `shareLocalFileThenDelete` · used by 5: components/BusinessReportModal.tsx, components/LoanCalculatorCard.tsx, components/PersonReportModal.tsx, exportData.ts, … · tests: shareTempFile.test.ts</sub>
+<sub>~50 lines · exports: `DeletableLocalFile`, `deleteLocalFileQuietly`, `shareLocalFileThenDelete` · used by 5: components/BusinessReportModal.tsx, components/LoanCalculatorCard.tsx, components/PersonReportModal.tsx, exportData.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/shareTempFile.test.ts`</sub>
 
 ### **spreadsheetExport.ts** — Spreadsheet Export Utility
 Exports user data to .csv or .xlsx via expo-file-system + expo-sharing.
-<sub>~1500 lines · exports: `SpreadsheetFormat`, `SPREADSHEET_SCHEMA_VERSION`, `DERIVED_EMERGENCY_FUND_ID`, `DERIVED_RECURRING_PREFIX`, `SpreadsheetExportResult`, `SpreadsheetExportOptions`, `exportSpreadsheet` · used by 2: screens/profile/DataSection.tsx, spreadsheetImport.ts · tests: spreadsheetExport.csv.test.ts, spreadsheetExport.test.ts, spreadsheetRoundTrip.test.ts</sub>
+<sub>~1500 lines · exports: `SpreadsheetFormat`, `SPREADSHEET_SCHEMA_VERSION`, `DERIVED_EMERGENCY_FUND_ID`, `DERIVED_RECURRING_PREFIX`, `SpreadsheetExportResult`, `SpreadsheetExportOptions`, `exportSpreadsheet` · used by 2: screens/profile/DataSection.tsx, spreadsheetImport.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/spreadsheetExport.csv.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/spreadsheetExport.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/spreadsheetRoundTrip.test.ts`</sub>
 
 ### **spreadsheetImport.ts** — Spreadsheet Import Utility
 Reads .csv or .xlsx files via expo-document-picker, parses with SheetJS, normalizes rows into the BudgetArk JSON export shape, and pipes into the existing transactional import pipeline (importFromString).
-<sub>~1250 lines · exports: `SkippedRowInfo`, `SpreadsheetImportResult`, `importSpreadsheet` · used by 1: screens/profile/DataSection.tsx · tests: spreadsheetImport.rows.test.ts, spreadsheetImport.test.ts, spreadsheetRoundTrip.test.ts</sub>
+<sub>~1250 lines · exports: `SkippedRowInfo`, `SpreadsheetImportResult`, `importSpreadsheet` · used by 1: screens/profile/DataSection.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/spreadsheetImport.rows.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/spreadsheetImport.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/spreadsheetRoundTrip.test.ts`</sub>
 
 ### **subscriptionDetective.ts** — Subscription Detective
 Why: subscriptions hide in plain sight - a merchant that charges the same amount once a month (or once a year) with no recurring bill on file.
-<sub>~250 lines · exports: `SUBSCRIPTION_MIN_MONTHS`, `SUBSCRIPTION_MIN_YEARS`, `SUBSCRIPTION_LOOKBACK_MONTHS`, `SUBSCRIPTION_AMOUNT_TOLERANCE`, `SUBSCRIPTION_AMOUNT_TOLERANCE_FLOOR`, `SubscriptionCadence`, `DetectedSubscription`, `SubscriptionScan`, `amountsConsistent`, `detectSubscriptions`, `subscriptionBillFields`, `describeCadence` · used by 1: components/SubscriptionDetectiveCard.tsx · tests: subscriptionDetective.test.ts</sub>
+<sub>~250 lines · exports: `SUBSCRIPTION_MIN_MONTHS`, `SUBSCRIPTION_MIN_YEARS`, `SUBSCRIPTION_LOOKBACK_MONTHS`, `SUBSCRIPTION_AMOUNT_TOLERANCE`, `SUBSCRIPTION_AMOUNT_TOLERANCE_FLOOR`, `SubscriptionCadence`, `DetectedSubscription`, `SubscriptionScan`, `amountsConsistent`, `detectSubscriptions`, `subscriptionBillFields`, `describeCadence` · used by 1: components/SubscriptionDetectiveCard.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/subscriptionDetective.test.ts`</sub>
 
 ### **synthwaveFloor.ts** — Synthwave floor size
 The Synthwave theme's floor grid (components/SynthwaveGrid.tsx) is drawn FLOOR_HEIGHT units tall and scaled to its strip's height. On a phone the strip shows the middle of a 600-unit floor, where the lines visibly meet.
-<sub>~30 lines · exports: `FLOOR_HEIGHT`, `PHONE_FLOOR_WIDTH`, `FLOOR_SPACING`, `floorWidth` · used by 1: components/SynthwaveGrid.tsx · tests: synthwaveFloor.test.ts</sub>
+<sub>~30 lines · exports: `FLOOR_HEIGHT`, `PHONE_FLOOR_WIDTH`, `FLOOR_SPACING`, `floorWidth` · used by 1: components/SynthwaveGrid.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/synthwaveFloor.test.ts`</sub>
 
 ### **taxCalc.ts** — Take-Home Pay Math
 Pure functions behind the Charts-tab income tax calculator: marginal bracket math, FICA (Social Security + Medicare + Additional Medicare), state tax with the documented v1 approximations (see stateTaxData2026), and the take-home orchestrator.
-<sub>~200 lines · exports: `calcBracketTax`, `marginalRateFor`, `calcFederalTax`, `FicaBreakdown`, `calcFICA`, `calcStateTax`, `PAY_FREQUENCY_OPTIONS`, `TakeHomeInput`, `TakeHomeResult`, `calcTakeHome` · used by 2: components/TaxCalculatorCard.tsx, quarterlyTax.ts · tests: quarterlyTax.test.ts, taxCalc.test.ts</sub>
+<sub>~200 lines · exports: `calcBracketTax`, `marginalRateFor`, `calcFederalTax`, `FicaBreakdown`, `calcFICA`, `calcStateTax`, `PAY_FREQUENCY_OPTIONS`, `TakeHomeInput`, `TakeHomeResult`, `calcTakeHome` · used by 2: components/TaxCalculatorCard.tsx, quarterlyTax.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/quarterlyTax.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/taxCalc.test.ts`</sub>
 
 ### **tenants.ts** — Tenants (rent owed to a business)
 Pure rules for a rental business's tenants. A tenant has a monthly rent; every month from their first one the rent falls due, and every income entry tagged to them (`BudgetEntry.tenantId`) is a payment.
-<sub>~600 lines · exports: `MAX_RENT_AMOUNT`, `isMonthKey`, `isDateKey`, `isValidTenant`, `isTenantsValue`, `isRentalBusiness`, `businessTenants`, `normalizeTenantName`, `normalizeRentTerms`, `setRentFrom`, `TenantDraft`, `buildTenant`, `normalizeChargeNote`, `NewTenantChargeInput` +19 more · used by 8: components/BudgetEntryModal.tsx, components/BusinessTenantsPanel.tsx, components/ManageBusinessesModal.tsx, components/ReviewInboxModal.tsx, … · tests: tenants.test.ts</sub>
+<sub>~600 lines · exports: `MAX_RENT_AMOUNT`, `isMonthKey`, `isDateKey`, `isValidTenant`, `isTenantsValue`, `isRentalBusiness`, `businessTenants`, `normalizeTenantName`, `normalizeRentTerms`, `setRentFrom`, `TenantDraft`, `buildTenant`, `normalizeChargeNote`, `NewTenantChargeInput` +19 more · used by 8: components/BudgetEntryModal.tsx, components/BusinessTenantsPanel.tsx, components/ManageBusinessesModal.tsx, components/ReviewInboxModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/tenants.test.ts`</sub>
 
 ### **tipJarNudge.ts** — Tip Jar Nudge
 Decides when a "win" - a debt payment, a payoff, a bill settled against its budget line - earns a quiet Tip Jar mention, and what that mention says.
-<sub>~150 lines · exports: `WinKind`, `WinEvent`, `TipJarNudgeState`, `DEFAULT_TIP_NUDGE_STATE`, `TIP_NUDGE_WINS_BETWEEN`, `TIP_NUDGE_MIN_DAYS_BETWEEN`, `parseTipJarNudgeState`, `recordWinForNudge`, `TipNudgeCopy`, `tipNudgeCopyFor` · used by 8: components/DebtDueReminderHost.tsx, components/DebtPaymentCelebrationModal.tsx, components/DebtPayoffCelebrationModal.tsx, components/ReviewInboxModal.tsx, … · tests: tipJarNudgeStorage.test.ts, tipJarNudge.test.ts</sub>
+<sub>~150 lines · exports: `WinKind`, `WinEvent`, `TipJarNudgeState`, `DEFAULT_TIP_NUDGE_STATE`, `TIP_NUDGE_WINS_BETWEEN`, `TIP_NUDGE_MIN_DAYS_BETWEEN`, `parseTipJarNudgeState`, `recordWinForNudge`, `TipNudgeCopy`, `tipNudgeCopyFor` · used by 8: components/DebtDueReminderHost.tsx, components/DebtPaymentCelebrationModal.tsx, components/DebtPayoffCelebrationModal.tsx, components/ReviewInboxModal.tsx, … · tests: `npm test -- --runTestsByPath src/storage/__tests__/tipJarNudgeStorage.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/tipJarNudge.test.ts`</sub>
 
 ### **trackingReminderOffer.ts** — Tracking Reminder Offer
 Whether the Budget tab should show the one-time "want a nudge to keep tracking?" card. New installs answer the same question during onboarding (step 4 of 5); this card exists for phones that finished setup before that step existed, or skipped setup entirely.
-<sub>~30 lines · exports: `TrackingReminderOfferInputs`, `shouldOfferTrackingReminders` · used by 1: components/TrackingReminderOfferCard.tsx · tests: trackingReminderOffer.test.ts</sub>
+<sub>~30 lines · exports: `TrackingReminderOfferInputs`, `shouldOfferTrackingReminders` · used by 1: components/TrackingReminderOfferCard.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/trackingReminderOffer.test.ts`</sub>
 
 ### **trackingReminderPlanner.ts**
 Pure planning logic for expense-tracking check-in notifications.
-<sub>~300 lines · exports: `ReminderCadenceDays`, `ReminderHour`, `PaymentLeadDays`, `TrackingReminderSettings`, `DEFAULT_TRACKING_REMINDER_SETTINGS`, `REMINDER_WINDOW_DAYS`, `MAX_SCHEDULED_REMINDERS`, `PlannedReminder`, `checkInMessages`, `monthStartMessages`, `lastTrackedAt`, `PlanTrackingRemindersInput`, `planTrackingReminders` · used by 8: components/TrackingReminderOfferCard.tsx, components/TrackingRemindersModal.tsx, notifications/trackingReminders.ts, screens/OnboardingScreen.tsx, … · tests: cardFeeReminders.test.ts, paymentReminders.test.ts, trackingReminders.test.ts, trackingReminderSettingsStorage.test.ts, paymentReminderPlanner.test.ts +1 more</sub>
+<sub>~300 lines · exports: `ReminderCadenceDays`, `ReminderHour`, `PaymentLeadDays`, `TrackingReminderSettings`, `DEFAULT_TRACKING_REMINDER_SETTINGS`, `REMINDER_WINDOW_DAYS`, `MAX_SCHEDULED_REMINDERS`, `PlannedReminder`, `checkInMessages`, `monthStartMessages`, `lastTrackedAt`, `PlanTrackingRemindersInput`, `planTrackingReminders` · used by 8: components/TrackingReminderOfferCard.tsx, components/TrackingRemindersModal.tsx, notifications/trackingReminders.ts, screens/OnboardingScreen.tsx, … · tests: `npm test -- --runTestsByPath src/notifications/__tests__/cardFeeReminders.test.ts`, `npm test -- --runTestsByPath src/notifications/__tests__/paymentReminders.test.ts`, `npm test -- --runTestsByPath src/notifications/__tests__/trackingReminders.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/trackingReminderSettingsStorage.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/paymentReminderPlanner.test.ts` +1 more</sub>
 
 ### **trackingStrip.ts** — Tracking Strip
 The numbers behind the Bridge tab's tracking strip: month-to-date spend against the month's limits, how long since anything was logged, and the last few entries the user actually recorded.
-<sub>~100 lines · exports: `TrackingStripRow`, `TrackingStripSummary`, `DEFAULT_RECENT_COUNT`, `TrackingStripInput`, `buildTrackingStrip`, `describeDaysSince` · used by 1: components/TrackingStripCard.tsx · tests: trackingStrip.test.ts</sub>
+<sub>~100 lines · exports: `TrackingStripRow`, `TrackingStripSummary`, `DEFAULT_RECENT_COUNT`, `TrackingStripInput`, `buildTrackingStrip`, `describeDaysSince` · used by 1: components/TrackingStripCard.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/trackingStrip.test.ts`</sub>
 
 ### **unusualCharges.ts** — Unusual Charge Flags
 Why: a $340 charge from a merchant that usually bills $40, or a $600 first-ever charge, deserves a second look before it's approved - fraud, a price hike, or a double charge all look like this. The Review Inbox shows a warning line on such rows.
-<sub>~100 lines · exports: `UNUSUAL_MIN_HISTORY`, `UNUSUAL_RATIO`, `UNUSUAL_MIN_DELTA`, `FIRST_TIME_LARGE_AMOUNT`, `UnusualCharge`, `FlaggableTransaction`, `buildMerchantHistory`, `flagUnusualCharge`, `flagUnusualCharges`, `describeUnusualCharge` · used by 1: components/ReviewInboxModal.tsx · tests: unusualCharges.test.ts</sub>
+<sub>~100 lines · exports: `UNUSUAL_MIN_HISTORY`, `UNUSUAL_RATIO`, `UNUSUAL_MIN_DELTA`, `FIRST_TIME_LARGE_AMOUNT`, `UnusualCharge`, `FlaggableTransaction`, `buildMerchantHistory`, `flagUnusualCharge`, `flagUnusualCharges`, `describeUnusualCharge` · used by 1: components/ReviewInboxModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/unusualCharges.test.ts`</sub>
 
 ### **updateCheck.ts** — Update Check
 The one place an OTA update check runs. The app used to have two independent checkers - the automatic one in App.tsx and the "Check for Updates" row in Settings - each with its own in-flight flag and its own "Update Ready" dialog.
-<sub>~100 lines · exports: `AUTO_CHECK_INTERVAL_MS`, `UpdateCheckSource`, `UpdateCheckOutcome`, `UpdateCheckDeps`, `UpdateChecker`, `createUpdateChecker` · used by 2: App.tsx, components/UpdateCheckContext.tsx · tests: updateCheck.test.ts</sub>
+<sub>~100 lines · exports: `AUTO_CHECK_INTERVAL_MS`, `UpdateCheckSource`, `UpdateCheckOutcome`, `UpdateCheckDeps`, `UpdateChecker`, `createUpdateChecker` · used by 2: App.tsx, components/UpdateCheckContext.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/updateCheck.test.ts`</sub>
 
 ### **updateReleaseNotes.ts** — Update Release Notes
 Resolves what the "Update ready" dialog shows for an incoming OTA update: parses the release note stamped into the update message (tryParseReleaseNoteFromMessage, fail closed), falls back to the bundled notes, and shortens highlights to fit.
-<sub>~250 lines · exports: `UpdateReleaseNote`, `ResolvedUpdateInfo`, `OTA_MESSAGE_MAX`, `RELEASE_NOTES_WEBSITE_URL`, `RELEASE_NOTES_GITHUB_URL`, `countHiddenHighlights`, `normalizeVersionString`, `findReleaseNoteForVersion`, `HIGHLIGHT_SUMMARY_MAX`, `summarizeHighlight`, `tryParseReleaseNoteFromMessage`, `resolveUpdateInfo` · used by 2: App.tsx, updateCheck.ts · tests: releaseNotes.test.ts, githubReleaseNotes.test.ts, updateReleaseNotes.test.ts</sub>
+<sub>~250 lines · exports: `UpdateReleaseNote`, `ResolvedUpdateInfo`, `OTA_MESSAGE_MAX`, `RELEASE_NOTES_WEBSITE_URL`, `RELEASE_NOTES_GITHUB_URL`, `countHiddenHighlights`, `normalizeVersionString`, `findReleaseNoteForVersion`, `HIGHLIGHT_SUMMARY_MAX`, `summarizeHighlight`, `tryParseReleaseNoteFromMessage`, `resolveUpdateInfo` · used by 2: App.tsx, updateCheck.ts · tests: `npm test -- --runTestsByPath src/data/__tests__/releaseNotes.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/githubReleaseNotes.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/updateReleaseNotes.test.ts`</sub>
 
 ### **uuid.ts** — UUID Utility
 Cryptographically strong UUID v4 generator via the `uuid` package, which uses crypto.getRandomValues() under the hood.
-<sub>~10 lines · exports: `generateUUID` · used by 24: components/AddConnectionModal.tsx, components/BusinessTenantsPanel.tsx, components/ConnectionsModal.tsx, components/LoansModal.tsx, … · tests: uuid.test.ts</sub>
+<sub>~10 lines · exports: `generateUUID` · used by 24: components/AddConnectionModal.tsx, components/BusinessTenantsPanel.tsx, components/ConnectionsModal.tsx, components/LoansModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/uuid.test.ts`</sub>
 
 ### **versionGuard.ts** — Version Guard
 Compares semver-style version strings to prevent downgrade attacks via OTA updates. An update is rejected if its runtimeVersion is lower than the currently running runtimeVersion.
-<sub>~60 lines · exports: `compareVersions`, `isUpdateSafe` · used by 2: App.tsx, data/featureSpotlights.ts · tests: versionGuard.test.ts</sub>
+<sub>~60 lines · exports: `compareVersions`, `isUpdateSafe` · used by 2: App.tsx, data/featureSpotlights.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/versionGuard.test.ts`</sub>
 
 ### **whatIfSpending.ts** — "What If I Stopped Spending on X" projections
 Pure math behind the Charts-tab what-if tool: per-category average monthly spend derived from budget history, the debt-payoff impact of redirecting that money as an extra monthly payment, and the growth if it were saved/invested instead.
-<sub>~200 lines · exports: `WHAT_IF_LOOKBACK_MONTHS`, `CategorySpendOption`, `buildCategorySpendOptions`, `DebtRedirectImpact`, `calcDebtRedirectImpact`, `WHAT_IF_DEFAULT_RETURN_RATE`, `WHAT_IF_SAVINGS_YEARS`, `SavingsGrowthMark`, `buildSavingsGrowthMarks`, `formatWhatIfMonths`, `calcRedirectSliderMax` · used by 3: components/PurchasePlannerCard.tsx, components/WhatIfSpendingCard.tsx, screens/ChartsScreen.tsx · tests: whatIfSpending.test.ts</sub>
+<sub>~200 lines · exports: `WHAT_IF_LOOKBACK_MONTHS`, `CategorySpendOption`, `buildCategorySpendOptions`, `DebtRedirectImpact`, `calcDebtRedirectImpact`, `WHAT_IF_DEFAULT_RETURN_RATE`, `WHAT_IF_SAVINGS_YEARS`, `SavingsGrowthMark`, `buildSavingsGrowthMarks`, `formatWhatIfMonths`, `calcRedirectSliderMax` · used by 3: components/PurchasePlannerCard.tsx, components/WhatIfSpendingCard.tsx, screens/ChartsScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/whatIfSpending.test.ts`</sub>

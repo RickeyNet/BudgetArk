@@ -50,10 +50,15 @@ comment. A file showing "—" has no header: add one when you touch it.
   lists every top-level declaration and, inside the component, each
   handler, memo, effect and the JSX return with its line range (88 lines
   for a 3k-line screen); read only the range you need.
-- **"used by" is the blast radius.** Change an export → check those files.
+- **"used by" lists direct source importers.** A platform suffix identifies which Metro implementation they load; package shims point to the Metro config that selects them.
   `types/index.ts` and `CurrencyProvider` are used by 50-200 files: widen
   types, don't rename.
-- **"tests:" names the suite to run:** `npx jest <name>`.
+- **File or symbol?** `npm run index:lookup -- src/sync/types.ts` lists all module importers, exports and test commands. `npm run index:lookup -- SyncDiff` instead prints the export location and external reference lines, labeled type or runtime. Symbol lookup follows statically resolved TypeScript bindings, including aliases; computed/dynamic accesses are not a call graph.
+- **Starting from a UI label?** `npm run index:copy -- "Skip all"` finds every exact English text match, its runtime key, English source line, and literal translation calls. A key works too: `npm run index:copy -- budget.inbox.bulk.skipAll`. Plural forms share base-key call sites. Each literal branch of `?:`, `??` and `||` counts as a call site, as do a same-file key table's values (`t(ERROR_KEYS[field])`), a one-expression key helper's branches and a field of the rows a callback iterates (`rows.map((r) => t(r.title))`), marked `(via NAME)`. Template keys that start with a namespace, such as `` `budget.cards.paycheck.frequency.${frequency}` `` are listed as *possible* call sites when the key fits their pattern, with a same-file const template spliced in (`` `${base}.name` ``); the runtime value is not checked. `npm run index:copy -- --dynamic` lists every call whose key is an expression, including the ones with too little literal text to match.
+- **"tests:" gives commands to run from the repo root.** App and desktop use Jest, the Worker uses its own Vitest project, and index tooling uses Node's test runner. Test helpers are labeled separately.
+- **"Also checked by" names contract suites.** The reset and network allowlist suites scan files without importing them; the sync contract pins the wire type. Shared scans appear once per directory in Markdown and on each applicable path lookup.
+- **Trace workflow commands in either direction.** Look up `.github/workflows/security.yml` for its npm script and local Node targets, or `scripts/audit-gate.mjs` for the workflow that invokes it. The index follows literal commands, nested package scripts, and named matrix choices; it does not execute shell code.
+- **JSON backup fields and restore destinations are separate** in the [storage-key map](map/storage-keys.md). Check the outgoing fields and exclusions as well as the restore mode when changing a stored record.
 - Map entries are as fresh as the last `npm run index:agents`; if a file
   you need isn't listed, it's new - grep the source.
 
@@ -71,7 +76,7 @@ comment. A file showing "—" has no header: add one when you touch it.
 | export / import / backups | `utils/exportData.ts`, `utils/importData.ts`, `services/autoBackup/` | `utils/spreadsheet*.ts`, `exportData.test.ts` (secret-key regression) |
 | receipts / attachments | `src/services/attachments/` | rule 6 in CLAUDE.md |
 | notifications | `src/notifications/` + `components/*ReminderHost.tsx` | rule 11 (generic copy only) |
-| deep links / widget | `utils/quickAddLink.ts`, `components/QuickAddLinkHost.tsx`, `src/widgets/` | `RootTabParamList` in `types/index.ts` |
+| deep links / widget | `utils/quickAddLink.ts`, `components/QuickAddLinkHost.tsx`, `src/widgets/` (Android), `targets/quickentry/index.swift` (iOS) | `RootTabParamList` in `types/index.ts` |
 | strings / translations | `src/i18n/locales/en/<ns>.ts` | `src/i18n/GLOSSARY.md`; all 6 langs or typecheck fails |
 | colors / themes / density | `src/theme/` | CLAUDE.md "Adding a theme" |
 | onboarding, coachmarks, spotlights | `src/onboarding/`, `screens/OnboardingScreen.tsx`, `data/featureSpotlights.ts` | |
@@ -79,7 +84,7 @@ comment. A file showing "—" has no header: add one when you touch it.
 | desktop (Electron) | `desktop/main/` + `src/platform/desktop*Policy.ts` | `map/desktop.md`, `map/platform.md` |
 | stock quotes / Worker | `services/quotesService.ts`, `config/quotesConfig.ts`, `worker/quotes-proxy/` | rules 7-10; worker has own tsconfig |
 | release notes / version | `src/data/releaseNotes.ts` + `RELEASE_NOTES.md` + `app.json` | [recipes.md#release-note](recipes.md#release-note) |
-| CI, scripts | `.github/workflows/`, `scripts/` | `map/tooling.md` |
+| CI, scripts | [workflow and script map](map/tooling.md); `.github/workflows/ci.yml` for quality gates | `scripts/`; commands in `package.json` |
 
 ## Known traps (pointers - details in the CLAUDE.md files)
 

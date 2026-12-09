@@ -6,11 +6,15 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ## `src/achievements/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **AchievementsProvider.tsx** — Achievements Provider
 Global context that owns the unlock state and celebration queue. Any screen can call `runCheck()` from `useAchievements()` after a meaningful write to trigger evaluation + immediate celebration of any badges that just crossed the threshold.
 <sub>~150 lines · exports: `AchievementsProvider`, `useAchievements` · used by 8: App.tsx, components/AutoBackupModal.tsx, lessons/LessonScreen.tsx, screens/BridgeScreen.tsx, …</sub>
 
 ## `src/categories/`
+
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
 
 ### **CustomCategoriesProvider.tsx** — Custom Categories Provider
 Global context owning the user's category customisation so pickers, the Budget screen, and the manage modal all read one reactive source instead of each re-reading storage: the custom category list, plus which built-in categories the user has hidden …
@@ -18,33 +22,35 @@ Global context owning the user's category customisation so pickers, the Budget s
 
 ## `src/data/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **achievementDefs.ts** — Achievement Definitions
 Source of truth for every Ark badge. Each definition is pure data plus a `check(ctx)` predicate that runs against the user's existing storage - no separate "earn" event is fired anywhere in the app.
-<sub>~750 lines · exports: `AchievementContext`, `AchievementProgress`, `AchievementDef`, `TIER_ORDER`, `ACHIEVEMENT_DEFS`, `ACHIEVEMENT_DEFS_BY_ID`, `TOTAL_ACHIEVEMENTS` · used by 5: achievements/AchievementsProvider.tsx, components/AchievementUnlockModal.tsx, screens/AchievementsScreen.tsx, screens/BridgeScreen.tsx, … · tests: achievementDefs.test.ts</sub>
+<sub>~750 lines · exports: `AchievementContext`, `AchievementProgress`, `AchievementDef`, `TIER_ORDER`, `ACHIEVEMENT_DEFS`, `ACHIEVEMENT_DEFS_BY_ID`, `TOTAL_ACHIEVEMENTS` · used by 5: achievements/AchievementsProvider.tsx, components/AchievementUnlockModal.tsx, screens/AchievementsScreen.tsx, screens/BridgeScreen.tsx, … · tests: `npm test -- --runTestsByPath src/data/__tests__/achievementDefs.test.ts`</sub>
 
 ### **cardBenefitDetails.ts** — Card Benefit Details
 The fine print behind a benefit: what counts, what does not, and the dates an issuer has put on it.
-<sub>~250 lines · exports: `BENEFIT_DETAIL_KEYS`, `benefitDetailsFor` · used by 1: components/CardBenefitDetail.tsx · tests: cardBenefitDetails.test.ts</sub>
+<sub>~250 lines · exports: `BENEFIT_DETAIL_KEYS`, `benefitDetailsFor` · used by 1: components/CardBenefitDetail.tsx · tests: `npm test -- --runTestsByPath src/data/__tests__/cardBenefitDetails.test.ts`</sub>
 
 ### **cardBenefitsCatalog.ts** — Card Benefits Catalog
 What each premium credit card is supposed to give back: its annual fee and the credits that come with it.
-<sub>~2000 lines · exports: `CARD_BENEFITS_CATALOG_AS_OF`, `BenefitCadence`, `BenefitBasis`, `BenefitTracking`, `CardBenefitDef`, `CardProductDef`, `downgradeOptionsFor`, `CARD_PRODUCTS`, `findCardProduct` · used by 6: components/AddDebtModal.tsx, components/CardBenefitsModal.tsx, components/CardTypeField.tsx, utils/cardBenefits.ts, … · tests: cardBenefitDetails.test.ts, cardBenefitsCatalog.test.ts, cardBenefits.test.ts, cardInboxLines.test.ts</sub>
+<sub>~2000 lines · exports: `CARD_BENEFITS_CATALOG_AS_OF`, `BenefitCadence`, `BenefitBasis`, `BenefitTracking`, `CardBenefitDef`, `CardProductDef`, `downgradeOptionsFor`, `CARD_PRODUCTS`, `findCardProduct` · used by 6: components/AddDebtModal.tsx, components/CardBenefitsModal.tsx, components/CardTypeField.tsx, utils/cardBenefits.ts, … · tests: `npm test -- --runTestsByPath src/data/__tests__/cardBenefitDetails.test.ts`, `npm test -- --runTestsByPath src/data/__tests__/cardBenefitsCatalog.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/cardBenefits.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/cardInboxLines.test.ts`</sub>
 
 ### **categoryBuckets.ts** — Category Buckets
 The needs / wants / savings buckets behind the 50/30/20 view: display order, labels, target shares, and the default bucket for each built-in category (custom categories default to "wants").
-<sub>~80 lines · exports: `BUDGET_BUCKET_ORDER`, `BUDGET_BUCKET_LABELS`, `BUDGET_BUCKET_TARGETS`, `DEFAULT_CUSTOM_CATEGORY_BUCKET`, `getBuiltInCategoryBucket`, `getDefaultBucketForCategory`, `isBudgetBucket` · used by 10: components/BudgetBucketCard.tsx, components/CategoryPillPicker.tsx, components/ManageCategoriesModal.tsx, screens/BudgetScreen.tsx, … · tests: importData.merge.test.ts</sub>
+<sub>~80 lines · exports: `BUDGET_BUCKET_ORDER`, `BUDGET_BUCKET_LABELS`, `BUDGET_BUCKET_TARGETS`, `DEFAULT_CUSTOM_CATEGORY_BUCKET`, `getBuiltInCategoryBucket`, `getDefaultBucketForCategory`, `isBudgetBucket` · used by 10: components/BudgetBucketCard.tsx, components/CategoryPillPicker.tsx, components/ManageCategoriesModal.tsx, screens/BudgetScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/importData.merge.test.ts`</sub>
 
 ### **categoryIcons.ts** — Category icon mapping
 Emoji glyph per built-in category, the fallback glyph, the curated emoji grid for the custom-category picker, and a resolver that prefers a user-defined custom category's chosen icon.
-<sub>~100 lines · exports: `DEFAULT_CATEGORY_ICON`, `CATEGORY_ICONS`, `EMOJI_CHOICES`, `getCategoryIcon`, `isBuiltInCategory`, `collidesWithBuiltInCategory`, `categoryNameHash` · used by 14: components/BillCalendarModal.tsx, components/BudgetLimitsModal.tsx, components/CategoryPillPicker.tsx, components/GlobalSearchModal.tsx, … · tests: importData.merge.test.ts</sub>
+<sub>~100 lines · exports: `DEFAULT_CATEGORY_ICON`, `CATEGORY_ICONS`, `EMOJI_CHOICES`, `getCategoryIcon`, `isBuiltInCategory`, `collidesWithBuiltInCategory`, `categoryNameHash` · used by 14: components/BillCalendarModal.tsx, components/BudgetLimitsModal.tsx, components/CategoryPillPicker.tsx, components/GlobalSearchModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/importData.merge.test.ts`</sub>
 
 ### **coachmarkContent.ts** — Onboarding guide content (single source of truth).
 Every step here renders on TWO surfaces: the spotlight cards of the guided onboarding tour (Spotlight.tsx via useTabCoachmark) and the searchable tab-by-tab tour inside the Feature guide (FeatureGuideModal).
-<sub>~700 lines · exports: `CoachmarkStep`, `CoachmarkTour`, `COACHMARK_TAB_IDS`, `CoachmarkTabId`, `COACHMARKS`, `withoutPhoneOnlySteps`, `countCoachmarkSteps`, `totalCoachmarkSteps` · used by 6: components/FeatureGuideModal.tsx, tourForPlatform.ts, onboarding/CoachmarksProvider.tsx, onboarding/Spotlight.tsx, … · tests: coachmarkContent.test.ts, guideSearch.test.ts</sub>
+<sub>~700 lines · exports: `CoachmarkStep`, `CoachmarkTour`, `COACHMARK_TAB_IDS`, `CoachmarkTabId`, `COACHMARKS`, `withoutPhoneOnlySteps`, `countCoachmarkSteps`, `totalCoachmarkSteps` · used by 6: components/FeatureGuideModal.tsx, tourForPlatform.ts, onboarding/CoachmarksProvider.tsx, onboarding/Spotlight.tsx, … · tests: `npm test -- --runTestsByPath src/data/__tests__/coachmarkContent.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/guideSearch.test.ts`</sub>
 
 ### **connectionGuides.ts** — Bank Connection Setup Guides
 Plain-language, step-by-step setup content plus a privacy-at-a-glance summary for each connection provider, surfaced by the Add Connection wizard (ProviderSetupGuideModal).
-<sub>~150 lines · exports: `GuideStep`, `PrivacySummary`, `ConnectionGuide`, `CONNECTION_GUIDES` · used by 1: components/ProviderSetupGuideModal.tsx · tests: connectionGuides.test.ts</sub>
+<sub>~150 lines · exports: `GuideStep`, `PrivacySummary`, `ConnectionGuide`, `CONNECTION_GUIDES` · used by 1: components/ProviderSetupGuideModal.tsx · tests: `npm test -- --runTestsByPath src/data/__tests__/connectionGuides.test.ts`</sub>
 
 ### **connectionsDisclosure.ts** — Bank Connections disclosure copy.
 Single source of truth for the consent text shown before the first bank connection is added. Mirrors holdingsDisclosure.ts so the pattern (and any future rendering surfaces) can never drift.
@@ -56,7 +62,7 @@ Single source of truth for the consent text shown before the Settings currency s
 
 ### **featureSpotlights.ts** — Feature Spotlights
 Curated "debut" content for marquee features, shown once as a swipeable carousel after an update (see FeatureSpotlightModal + App.tsx).
-<sub>~850 lines · exports: `ProfileSpotlightSection`, `FEATURE_AREAS`, `FeatureArea`, `FeatureGuide`, `SpotlightCta`, `FeatureSpotlight`, `FEATURE_SPOTLIGHTS`, `withoutPhoneOnlySpotlights`, `ALL_SPOTLIGHT_IDS`, `isSpotlightAvailable`, `releaseLine`, `isSpotlightCurrent`, `selectUnseenSpotlights`, `selectReplaySpotlights` +5 more · used by 10: App.tsx, components/FeatureGuideModal.tsx, components/FeatureSpotlightModal.tsx, components/FeatureTourContext.tsx, … · tests: featureSpotlights.test.ts, featureGuideSearch.test.ts</sub>
+<sub>~850 lines · exports: `ProfileSpotlightSection`, `FEATURE_AREAS`, `FeatureArea`, `FeatureGuide`, `SpotlightCta`, `FeatureSpotlight`, `FEATURE_SPOTLIGHTS`, `withoutPhoneOnlySpotlights`, `ALL_SPOTLIGHT_IDS`, `isSpotlightAvailable`, `releaseLine`, `isSpotlightCurrent`, `selectUnseenSpotlights`, `selectReplaySpotlights` +5 more · used by 10: App.tsx, components/FeatureGuideModal.tsx, components/FeatureSpotlightModal.tsx, components/FeatureTourContext.tsx, … · tests: `npm test -- --runTestsByPath src/data/__tests__/featureSpotlights.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/featureGuideSearch.test.ts`</sub>
 
 ### **holdingsDisclosure.ts** — Live Holdings off-device disclosure copy.
 Single source of truth for the consent text shown before the Live Holdings feature is first enabled. Rendered both from the Bridge teaser and the Profile settings toggle so the two can never drift.
@@ -72,11 +78,11 @@ Shown on Captain's Course / lesson surfaces. Keeps wording in one place: the tex
 
 ### **lessonChapters.ts** — Learning Curriculum Chapters
 The Captain's Course outline: 5 chapters, 24 lessons, all authored (full lesson bodies live in src/data/lessons/).
-<sub>~250 lines · exports: `CHAPTERS`, `getChapter`, `ALL_LESSON_STUBS`, `TOTAL_LESSON_COUNT`, `getLessonStub` · used by 4: achievementDefs.ts, lessonIndex.ts, lessons/LessonScreen.tsx, screens/ChartsScreen.tsx · tests: achievementDefs.test.ts, lessonIndex.test.ts, lessonRoutes.test.ts</sub>
+<sub>~250 lines · exports: `CHAPTERS`, `getChapter`, `ALL_LESSON_STUBS`, `TOTAL_LESSON_COUNT`, `getLessonStub` · used by 4: achievementDefs.ts, lessonIndex.ts, lessons/LessonScreen.tsx, screens/ChartsScreen.tsx · tests: `npm test -- --runTestsByPath src/data/__tests__/achievementDefs.test.ts`, `npm test -- --runTestsByPath src/data/__tests__/lessonIndex.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/lessonRoutes.test.ts`</sub>
 
 ### **lessonIndex.ts** — Lesson Index
 Registry of full lesson bodies. Only "available" chapters have entries here; "coming soon" lessons resolve to their stub (no body) and the Lesson screen renders a "coming soon" placeholder for those.
-<sub>~250 lines · exports: `getLessonById`, `hasLessonBody`, `getLessonsForChapter`, `getNextLessonStub`, `getPrevLessonStub`, `getLessonsForTopic`, `pickResumeLesson`, `ChapterProgress`, `getChapterProgress`, `getTopicChapterProgress`, `getOverallProgress` · used by 3: achievementDefs.ts, lessons/LessonScreen.tsx, screens/ChartsScreen.tsx · tests: achievementDefs.test.ts, lessonIndex.test.ts, lessonRoutes.test.ts</sub>
+<sub>~250 lines · exports: `getLessonById`, `hasLessonBody`, `getLessonsForChapter`, `getNextLessonStub`, `getPrevLessonStub`, `getLessonsForTopic`, `pickResumeLesson`, `ChapterProgress`, `getChapterProgress`, `getTopicChapterProgress`, `getOverallProgress` · used by 3: achievementDefs.ts, lessons/LessonScreen.tsx, screens/ChartsScreen.tsx · tests: `npm test -- --runTestsByPath src/data/__tests__/achievementDefs.test.ts`, `npm test -- --runTestsByPath src/data/__tests__/lessonIndex.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/lessonRoutes.test.ts`</sub>
 
 ### **missionStatement.ts** — Mission statement: the first page of onboarding and the card
 at the top of the Profile screen. Single source of truth for both. The copy itself lives in src/i18n/locales/{en,de}/dataDisclosures.ts under `data.disclosures.mission` and is resolved lazily through getters (see src/i18n/translate.ts) so it reads in the …
@@ -84,11 +90,11 @@ at the top of the Profile screen. Single source of truth for both. The copy itse
 
 ### **quickStartTemplates.ts** — Quick-Start Templates
 The four starting points offered during onboarding. A template is a set of category allocations as a share of monthly take-home pay: applied (utils/quickStart) it becomes category limits for the current month, plus a recurring income line and a recurring …
-<sub>~150 lines · exports: `QuickStartTemplateId`, `QuickStartTemplate`, `QUICK_START_TEMPLATES`, `quickStartTemplateById` · used by 2: screens/OnboardingScreen.tsx, utils/quickStart.ts · tests: quickStart.test.ts</sub>
+<sub>~150 lines · exports: `QuickStartTemplateId`, `QuickStartTemplate`, `QUICK_START_TEMPLATES`, `quickStartTemplateById` · used by 2: screens/OnboardingScreen.tsx, utils/quickStart.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/quickStart.test.ts`</sub>
 
 ### **releaseNotes.ts** — Release Notes (in-app)
 The release notes the app reads: update dialog, what's-new prompt and the Release Notes screen. Newest first; CURRENT_APP_VERSION single-sources from RELEASE_NOTES[0].version.
-<sub>~950 lines · exports: `ReleaseNote`, `RELEASE_NOTES`, `CURRENT_APP_VERSION` · used by 10: App.tsx, components/FeedbackModal.tsx, featureSpotlights.ts, screens/ProfileScreen.tsx, … · tests: featureSpotlights.test.ts, releaseNotes.test.ts, githubReleaseNotes.test.ts</sub>
+<sub>~950 lines · exports: `ReleaseNote`, `RELEASE_NOTES`, `CURRENT_APP_VERSION` · used by 10: App.tsx, components/FeedbackModal.tsx, featureSpotlights.ts, screens/ProfileScreen.tsx, … · tests: `npm test -- --runTestsByPath src/data/__tests__/featureSpotlights.test.ts`, `npm test -- --runTestsByPath src/data/__tests__/releaseNotes.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/githubReleaseNotes.test.ts`</sub>
 
 ### **spotlightsForPlatform.ts** — Spotlights for this platform
 The feature carousel, the NEW badges and the Feature guide read their spotlights from here, so the desktop app never advertises a phone-only feature (reminder notifications) it cannot offer.
@@ -96,11 +102,11 @@ The feature carousel, the NEW badges and the Feature guide read their spotlights
 
 ### **stateTaxData2026.ts** — State Income Tax Data (Tax Year 2026)
 Bundled per-state income tax tables for the take-home pay calculator. Data-only - math lives in utils/taxCalc.ts.
-<sub>~200 lines · exports: `StateTaxConfig`, `STATE_TAX_2026`, `findStateTax` · used by 2: components/TaxCalculatorCard.tsx, utils/taxCalc.ts · tests: taxCalc.test.ts</sub>
+<sub>~200 lines · exports: `StateTaxConfig`, `STATE_TAX_2026`, `findStateTax` · used by 2: components/TaxCalculatorCard.tsx, utils/taxCalc.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/taxCalc.test.ts`</sub>
 
 ### **taxData2026.ts** — Federal Tax Data (Tax Year 2026)
 Bundled federal income tax constants for the Charts-tab take-home pay calculator: bracket tables per filing status, standard deductions, and FICA rates/caps. Data-only - all math lives in utils/taxCalc.ts.
-<sub>~100 lines · exports: `TAX_DATA_YEAR`, `FilingStatus`, `FILING_STATUS_OPTIONS`, `TaxBracket`, `FEDERAL_BRACKETS_2026`, `FEDERAL_STANDARD_DEDUCTION_2026`, `FICA_2026` · used by 5: components/QuarterlyTaxCard.tsx, components/TaxCalculatorCard.tsx, stateTaxData2026.ts, utils/quarterlyTax.ts, … · tests: quarterlyTax.test.ts, taxCalc.test.ts</sub>
+<sub>~100 lines · exports: `TAX_DATA_YEAR`, `FilingStatus`, `FILING_STATUS_OPTIONS`, `TaxBracket`, `FEDERAL_BRACKETS_2026`, `FEDERAL_STANDARD_DEDUCTION_2026`, `FICA_2026` · used by 5: components/QuarterlyTaxCard.tsx, components/TaxCalculatorCard.tsx, stateTaxData2026.ts, utils/quarterlyTax.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/quarterlyTax.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/taxCalc.test.ts`</sub>
 
 ### **tourForPlatform.ts** — Tour for this platform
 The guided tour and the Feature guide read their steps from here, not from COACHMARKS directly, so the desktop app does not walk a new user through a phone-only feature (the Android home-screen widget).
@@ -111,6 +117,8 @@ Why this exists: a bank puts the store's city and state after the merchant name 
 <sub>~80 lines · exports: `US_PLACES_BY_STATE` · used by 1: services/connections/merchant.ts</sub>
 
 ## `src/data/lessons/`
+
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
 
 ### **ch1-l1-what-is-budget.ts** — Lesson 1.1: What a budget really is
 Body of one Captain's Course lesson (Charts tab learning hub). Content only - rendered by src/lessons/LessonRenderer.tsx. Registered in data/lessonIndex.ts; the id must match its stub in lessonChapters.ts.
@@ -209,6 +217,8 @@ Body of one Captain's Course lesson (Charts tab learning hub). Content only - re
 <sub>~70 lines · exports: `lesson (default)` · used by 1: lessonIndex.ts</sub>
 
 ## `src/lessons/`
+
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
 
 ### **LessonCelebrationModal.tsx** — Lesson Celebration Modal
 Confetti + haptic celebration that fires when the user marks a lesson complete. Modeled on DebtPayoffCelebrationModal but scaled down: this fires for an in-flow milestone, not a once-per-debt life event, so the copy and layout stay tighter and the "Next …

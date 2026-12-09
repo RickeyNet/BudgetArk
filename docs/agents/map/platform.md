@@ -6,45 +6,47 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ## `src/platform/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **desktopBridge.ts** — Desktop Bridge Contract
 The one typed seam between the app (running in Electron's sandboxed renderer) and the desktop main process.
-<sub>~300 lines · exports: `DesktopStorageBridge`, `DesktopKeyStoreBridge`, `DesktopDocumentStat`, `DesktopDocumentEntry`, `DesktopDocumentsBridge`, `DesktopOpenedFile`, `DesktopFilesBridge`, `DesktopNetRequest`, `DesktopNetResponse`, `DesktopTellerExchange`, `DesktopTellerReply`, `DesktopNetBridge`, `DesktopTellerConnectRequest`, `DesktopTellerConnectReply` +11 more · used by 27: desktop/main/documentStore.ts, desktop/main/egress.ts, desktop/main/lanSync.ts, desktop/main/main.ts, … · tests: fileSystem.test.ts</sub>
+<sub>~300 lines · exports: `DesktopStorageBridge`, `DesktopKeyStoreBridge`, `DesktopDocumentStat`, `DesktopDocumentEntry`, `DesktopDocumentsBridge`, `DesktopOpenedFile`, `DesktopFilesBridge`, `DesktopNetRequest`, `DesktopNetResponse`, `DesktopTellerExchange`, `DesktopTellerReply`, `DesktopNetBridge`, `DesktopTellerConnectRequest`, `DesktopTellerConnectReply` +11 more · used by 27: desktop/main/documentStore.ts, desktop/main/egress.ts, desktop/main/lanSync.ts, desktop/main/main.ts, … · tests: `npm test -- --runTestsByPath src/platform/web/__tests__/fileSystem.test.ts`</sub>
 
 ### **desktopCapture.ts** — Desktop screenshot blocking
 Privacy mode on a computer. Phones block screenshots with FLAG_SECURE (Android) or the screen guard (iOS); the desktop app asks the main process to exclude its window from capture.
-<sub>~40 lines · exports: `CaptureGuard`, `desktopCanBlockCapture`, `getDesktopCaptureGuard` · used by 2: App.tsx, screens/profile/SettingsSection.tsx · tests: desktopCapture.test.ts</sub>
+<sub>~40 lines · exports: `CaptureGuard`, `desktopCanBlockCapture`, `getDesktopCaptureGuard` · used by 2: App.tsx, screens/profile/SettingsSection.tsx · tests: `npm test -- --runTestsByPath src/platform/__tests__/desktopCapture.test.ts`</sub>
 
 ### **desktopEgressPolicy.ts** — Desktop Egress Policy
 The desktop app's page may not open any network connection itself (its Content-Security-Policy says `connect-src 'self'`).
-<sub>~250 lines · exports: `EXCHANGE_RATES_URL`, `TELLER_HOST`, `TELLER_PORT`, `MAX_EGRESS_URL_LENGTH`, `MAX_EGRESS_RESPONSE_BYTES`, `EGRESS_TIMEOUT_MS`, `EgressKind`, `AllowedEgress`, `classifyEgress`, `AllowedTellerExchange`, `isValidTellerRequest`, `classifyTellerExchange` · used by 1: desktop/main/egress.ts · tests: egress.test.ts, desktopEgressPolicy.test.ts</sub>
+<sub>~250 lines · exports: `EXCHANGE_RATES_URL`, `TELLER_HOST`, `TELLER_PORT`, `MAX_EGRESS_URL_LENGTH`, `MAX_EGRESS_RESPONSE_BYTES`, `EGRESS_TIMEOUT_MS`, `EgressKind`, `AllowedEgress`, `classifyEgress`, `AllowedTellerExchange`, `isValidTellerRequest`, `classifyTellerExchange` · used by 1: desktop/main/egress.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/egress.test.ts`, `npm test -- --runTestsByPath src/platform/__tests__/desktopEgressPolicy.test.ts`</sub>
 
 ### **desktopFilePolicy.ts** — Desktop File Access Policy
 The rules the desktop main process applies to every file request the UI makes, kept pure so the app's Jest suite can test them and the main process (bundled by esbuild) can import them without React Native.
-<sub>~150 lines · exports: `MAX_DOCUMENT_LENGTH`, `MAX_OPEN_FILE_BYTES`, `MAX_SAVE_FILE_BYTES`, `isValidDocumentPath`, `isSealedDocument`, `UnsealedDocumentRefusedError`, `InvalidDocumentPathError`, `sanitizeSaveFileName`, `fileExtension`, `isValidExtensionList`, `extensionsForMimeTypes`, `mimeTypeForFileName`, `isStrictBase64` · used by 3: desktop/main/documentStore.ts, desktop/main/userFiles.ts, web/documentPicker.ts · tests: documentStore.test.ts, userFiles.test.ts, desktopFilePolicy.test.ts</sub>
+<sub>~150 lines · exports: `MAX_DOCUMENT_LENGTH`, `MAX_OPEN_FILE_BYTES`, `MAX_SAVE_FILE_BYTES`, `isValidDocumentPath`, `isSealedDocument`, `UnsealedDocumentRefusedError`, `InvalidDocumentPathError`, `sanitizeSaveFileName`, `fileExtension`, `isValidExtensionList`, `extensionsForMimeTypes`, `mimeTypeForFileName`, `isStrictBase64` · used by 3: desktop/main/documentStore.ts, desktop/main/userFiles.ts, web/documentPicker.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/documentStore.test.ts`, `npm test -- --runTestsByPath desktop/__tests__/userFiles.test.ts`, `npm test -- --runTestsByPath src/platform/__tests__/desktopFilePolicy.test.ts`</sub>
 
 ### **desktopLock.ts** — Desktop lock triggers
 When the app PIN should come back on a computer. A phone locks when the app leaves the screen; a desktop window can sit open and visible for hours, so that rule alone would leave an unlocked BudgetArk on a desk.
-<sub>~90 lines · exports: `DESKTOP_IDLE_LOCK_MS`, `IdleWatch`, `createIdleWatch`, `subscribeToDesktopLock` · used by 1: components/AppLockGate.tsx · tests: desktopLock.test.ts</sub>
+<sub>~90 lines · exports: `DESKTOP_IDLE_LOCK_MS`, `IdleWatch`, `createIdleWatch`, `subscribeToDesktopLock` · used by 1: components/AppLockGate.tsx · tests: `npm test -- --runTestsByPath src/platform/__tests__/desktopLock.test.ts`</sub>
 
 ### **desktopStoragePolicy.ts** — Desktop Storage Write Policy
 The desktop main process runs every storage write through this check before it touches the disk.
-<sub>~60 lines · exports: `MAX_STORAGE_KEY_LENGTH`, `MAX_STORAGE_VALUE_LENGTH`, `isValidStorageKey`, `isWritableDesktopValue`, `PlaintextWriteRefusedError` · used by 1: desktop/main/fileStore.ts · tests: fileStore.test.ts, desktopStoragePolicy.test.ts</sub>
+<sub>~60 lines · exports: `MAX_STORAGE_KEY_LENGTH`, `MAX_STORAGE_VALUE_LENGTH`, `isValidStorageKey`, `isWritableDesktopValue`, `PlaintextWriteRefusedError` · used by 1: desktop/main/fileStore.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/fileStore.test.ts`, `npm test -- --runTestsByPath src/platform/__tests__/desktopStoragePolicy.test.ts`</sub>
 
 ### **desktopSyncPolicy.ts** — Desktop Partner Sync Policy
 Partner sync runs over the local network: mDNS to find the partner, a plain TCP connection to exchange HMAC-authenticated, encrypted frames (src/sync/transportService.ts).
-<sub>~100 lines · exports: `MAX_SYNC_WRITE_BASE64`, `isLanIpv4`, `isLanIpv6`, `isLanAddress`, `isSyncPort`, `parsePublishRequest`, `toFoundService` · used by 2: desktop/main/lanSync.ts, desktop/main/mdns.ts · tests: desktopSyncPolicy.test.ts</sub>
+<sub>~100 lines · exports: `MAX_SYNC_WRITE_BASE64`, `isLanIpv4`, `isLanIpv6`, `isLanAddress`, `isSyncPort`, `parsePublishRequest`, `toFoundService` · used by 2: desktop/main/lanSync.ts, desktop/main/mdns.ts · tests: `npm test -- --runTestsByPath src/platform/__tests__/desktopSyncPolicy.test.ts`</sub>
 
 ### **desktopTellerPolicy.ts** — Desktop Teller Connect Policy
 The rules for the desktop app's Teller Connect window (the bank-login widget; desktop/main/tellerConnect.ts opens it). Pure, like the other desktop*Policy files, so Jest tests them and the main process bundles them without React Native.
-<sub>~70 lines · exports: `parseTellerConnectRequest`, `isAllowedTellerWindowRequest`, `isAllowedTellerPopup` · used by 1: desktop/main/tellerConnect.ts · tests: desktopTellerPolicy.test.ts</sub>
+<sub>~70 lines · exports: `parseTellerConnectRequest`, `isAllowedTellerWindowRequest`, `isAllowedTellerPopup` · used by 1: desktop/main/tellerConnect.ts · tests: `npm test -- --runTestsByPath src/platform/__tests__/desktopTellerPolicy.test.ts`</sub>
 
 ### **desktopWindowPolicy.ts** — Desktop Window Policy
 The rules the desktop main process applies to the two window requests the UI can make: "show this message box" and "block screenshots".
-<sub>~70 lines · exports: `MAX_MESSAGE_TITLE_LENGTH`, `MAX_MESSAGE_BODY_LENGTH`, `MAX_MESSAGE_BUTTONS`, `MAX_MESSAGE_BUTTON_LENGTH`, `parseMessageRequest`, `canBlockCapture` · used by 3: desktop/main/main.ts, desktop/preload/preload.ts, web/alert.ts · tests: desktopWindowPolicy.test.ts, alert.test.ts</sub>
+<sub>~70 lines · exports: `MAX_MESSAGE_TITLE_LENGTH`, `MAX_MESSAGE_BODY_LENGTH`, `MAX_MESSAGE_BUTTONS`, `MAX_MESSAGE_BUTTON_LENGTH`, `parseMessageRequest`, `canBlockCapture` · used by 3: desktop/main/main.ts, desktop/preload/preload.ts, web/alert.ts · tests: `npm test -- --runTestsByPath src/platform/__tests__/desktopWindowPolicy.test.ts`, `npm test -- --runTestsByPath src/platform/web/__tests__/alert.test.ts`</sub>
 
 ### **pinKeyboard.ts** — PIN entry from a physical keyboard
 The PIN pad is on-screen buttons, because on a phone that keeps the system keyboard (and its autofill and clipboard) away from the PIN.
-<sub>~70 lines · exports: `PinKey`, `pinKeyFor`, `subscribeToPinKeys` · used by 1: components/PinPad.tsx · tests: pinKeyboard.test.ts</sub>
+<sub>~70 lines · exports: `PinKey`, `pinKeyFor`, `subscribeToPinKeys` · used by 1: components/PinPad.tsx · tests: `npm test -- --runTestsByPath src/platform/__tests__/pinKeyboard.test.ts`</sub>
 
 ### **reminderSupport.ts** — Reminder support
 Whether this build can deliver reminder notifications. Phones can. The desktop app cannot do it reliably (it can only notify while it happens to be open), so it does not offer reminders at all: screens read this flag and leave out the reminder settings and …
@@ -52,17 +54,19 @@ Whether this build can deliver reminder notifications. Phones can. The desktop a
 
 ## `src/platform/web/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **alert.ts** — System alert stand-in (desktop / web)
 react-native-web's `Alert.alert` is an empty function. Left alone, every confirmation and error message in the app would silently do nothing on desktop: "Delete this debt?" would never ask and never delete, and "Forgot PIN?" would show nothing.
-<sub>~150 lines · exports: `AlertButton`, `AlertOptions`, `planAlert`, `resolveAlertReply`, `Alert`, `Alert (default)` · used by 1: reactNative.ts · tests: alert.test.ts</sub>
+<sub>~150 lines · exports: `AlertButton`, `AlertOptions`, `planAlert`, `resolveAlertReply`, `Alert`, `Alert (default)` · entry point: selected by metro.config.js (web shim) · used by 1: reactNative.ts · tests: `npm test -- --runTestsByPath src/platform/web/__tests__/alert.test.ts`</sub>
 
 ### **asyncStorage.ts** — AsyncStorage stand-in (desktop / web)
 Metro resolves `@react-native-async-storage/async-storage` to this file on the web platform (see metro.config.js).
-<sub>~50 lines · exports: `AsyncStorage (default)` · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~50 lines · exports: `AsyncStorage (default)` · entry point: selected by metro.config.js (web shim)</sub>
 
 ### **backHandler.ts** — Back button stand-in (desktop / web)
 There is no hardware back button on a desktop. react-native-web's version logs an error every time a listener is added; this one is simply quiet. Escape closes modals through Modal's own onRequestClose.
-<sub>~20 lines · exports: `BackHandler`, `BackHandler (default)` · used by 1: reactNative.ts</sub>
+<sub>~20 lines · exports: `BackHandler`, `BackHandler (default)` · entry point: selected by metro.config.js (web shim) · used by 1: reactNative.ts</sub>
 
 ### **desktopChrome.ts** — Desktop page chrome (desktop / web)
 Imported once for its side effect. A phone hides scroll bars; a desktop browser engine draws wide, bright ones down every scrolling list, which on the app's dark themes is the loudest thing on screen.
@@ -70,51 +74,51 @@ Imported once for its side effect. A phone hides scroll bars; a desktop browser 
 
 ### **documentPicker.ts** — expo-document-picker stand-in (desktop / web)
 Metro resolves `expo-document-picker` to this file on the web platform. `getDocumentAsync` asks the main process to show the native Open dialog, then holds the chosen file's bytes in memory (fileSystem.ts) and returns a URI the app's existing `new …
-<sub>~80 lines · exports: `DocumentPickerOptions`, `DocumentPickerAsset`, `DocumentPickerResult`, `getDocumentAsync` · used by: none (entry point, dynamic import, or dead?) · tests: fileSystem.test.ts</sub>
+<sub>~80 lines · exports: `DocumentPickerOptions`, `DocumentPickerAsset`, `DocumentPickerResult`, `getDocumentAsync` · entry point: selected by metro.config.js (web shim) · tests: `npm test -- --runTestsByPath src/platform/web/__tests__/fileSystem.test.ts`</sub>
 
 ### **emailLink.ts** — Email composer stand-in (desktop / web)
 `react-native-email-link` picks among installed phone mail apps. On a desktop the equivalent is the OS default mail handler, reached with a mailto: link. Nothing is sent by the app itself - the user's mail client opens with the draft, same as on the phone.
-<sub>~30 lines · exports: `openComposer` · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~30 lines · exports: `openComposer` · entry point: selected by metro.config.js (web shim)</sub>
 
 ### **fetch.ts** — fetch stand-in (desktop)
 On desktop the page is not allowed to open network connections (its Content-Security-Policy says `connect-src 'self'`), and the services the app calls would refuse a cross-origin browser request anyway.
-<sub>~100 lines · exports: `isRemoteUrl`, `desktopFetch`, `installDesktopFetch` · used by 1: index.js · tests: bankSyncOnDesktop.test.ts</sub>
+<sub>~100 lines · exports: `isRemoteUrl`, `desktopFetch`, `installDesktopFetch` · used by 1: index.js · tests: `npm test -- --runTestsByPath desktop/__tests__/bankSyncOnDesktop.test.ts`</sub>
 
 ### **fileSystem.ts** — expo-file-system stand-in (desktop / web)
 Metro resolves `expo-file-system` to this file on the web platform (see metro.config.js); expo-file-system itself has no web implementation. It covers the `File` / `Directory` / `Paths` calls the app makes and sends each one to the right place for a desktop:
-<sub>~350 lines · exports: `bytesToBase64`, `base64ToBytes`, `File`, `Directory`, `Paths`, `readMemoryFile`, `registerPickedFile` · used by 3: documentPicker.ts, share.ts, sharing.ts · tests: autoBackupOnDesktop.test.ts, fileSystem.test.ts</sub>
+<sub>~350 lines · exports: `bytesToBase64`, `base64ToBytes`, `File`, `Directory`, `Paths`, `readMemoryFile`, `registerPickedFile` · entry point: selected by metro.config.js (web shim) · used by 3: documentPicker.ts, share.ts, sharing.ts · tests: `npm test -- --runTestsByPath desktop/__tests__/autoBackupOnDesktop.test.ts`, `npm test -- --runTestsByPath src/platform/web/__tests__/fileSystem.test.ts`</sub>
 
 ### **iap.ts** — In-app purchase stand-in (desktop / web)
 `expo-iap` talks to the App Store and Play Billing; neither exists on a desktop. The desktop sheet (components/TipJarModal.web.tsx) offers outside payment pages and never calls this; the stand-in only keeps the module graph loadable if anything else imports …
-<sub>~50 lines · exports: `ErrorCode`, `Product`, `useIAP` · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~50 lines · exports: `ErrorCode`, `Product`, `useIAP` · entry point: selected by metro.config.js (web shim)</sub>
 
 ### **notifications.ts** — Notifications stand-in (desktop / web)
 The phones' reminders are scheduled with the operating system and fire whether or not the app is open. A desktop app can only notify while it is running, so a "bill due tomorrow" reminder would arrive on some days and not others.
-<sub>~50 lines · exports: `AndroidImportance`, `SchedulableTriggerInputTypes`, `getPermissionsAsync`, `requestPermissionsAsync`, `getAllScheduledNotificationsAsync`, `cancelScheduledNotificationAsync`, `setNotificationChannelAsync`, `setNotificationHandler`, `scheduleNotificationAsync`, `addNotificationResponseReceivedListener`, `getLastNotificationResponseAsync` · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~50 lines · exports: `AndroidImportance`, `SchedulableTriggerInputTypes`, `getPermissionsAsync`, `requestPermissionsAsync`, `getAllScheduledNotificationsAsync`, `cancelScheduledNotificationAsync`, `setNotificationChannelAsync`, `setNotificationHandler`, `scheduleNotificationAsync`, `addNotificationResponseReceivedListener`, `getLastNotificationResponseAsync` · entry point: selected by metro.config.js (web shim)</sub>
 
 ### **quickCryptoWebShim.ts** — quick-crypto stand-in (desktop / web)
 Metro resolves `react-native-quick-crypto` to this file on the web platform. It implements exactly the slice of the node `crypto` API that src/crypto/nativeCrypto.ts calls, so nativeCrypto - and with it the encryptedStorage and backup envelopes - runs …
-<sub>~300 lines · exports: `QuickCryptoWebShim (default)` · used by: none (entry point, dynamic import, or dead?) · tests: autoBackupOnDesktop.test.ts, goldenFixturesOnDesktopCrypto.test.ts, quickCryptoWebShim.test.ts</sub>
+<sub>~300 lines · exports: `QuickCryptoWebShim (default)` · entry point: selected by metro.config.js (web shim) · tests: `npm test -- --runTestsByPath desktop/__tests__/autoBackupOnDesktop.test.ts`, `npm test -- --runTestsByPath src/platform/web/__tests__/goldenFixturesOnDesktopCrypto.test.ts`, `npm test -- --runTestsByPath src/platform/web/__tests__/quickCryptoWebShim.test.ts`</sub>
 
 ### **reactNative.ts** — react-native additions for web
 On the web platform Metro resolves the app's own `react-native` imports to this file (see metro.config.js): everything react-native-web provides, plus the newer React Native APIs it has not caught up with and the app already uses.
-<sub>~40 lines · exports: `useAnimatedValue`, `* (re-exports)` · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~40 lines · exports: `* (re-exports)`, `Alert`, `BackHandler`, `Modal`, `Share`, `useWindowDimensions`, `useAnimatedValue` · entry point: selected by metro.config.js (web shim)</sub>
 
 ### **secureStore.ts** — SecureStore stand-in (desktop / web)
 Metro resolves `expo-secure-store` to this file on the web platform. It covers exactly the calls encryptedStorage makes for the master key.
-<sub>~60 lines · exports: `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, `SecureStoreOptions`, `getItemAsync`, `setItemAsync`, `deleteItemAsync` · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~60 lines · exports: `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, `SecureStoreOptions`, `getItemAsync`, `setItemAsync`, `deleteItemAsync` · entry point: selected by metro.config.js (web shim)</sub>
 
 ### **share.ts** — Share stand-in (desktop / web)
 React Native's `Share.share({ message })` opens the phone's share sheet with a piece of text. react-native-web's version needs the browser Web Share API, which the desktop shell does not have, so the button did nothing.
-<sub>~50 lines · exports: `ShareContent`, `ShareAction`, `shareText`, `Share`, `Share (default)` · used by 1: reactNative.ts · tests: share.test.ts</sub>
+<sub>~50 lines · exports: `ShareContent`, `ShareAction`, `shareText`, `Share`, `Share (default)` · entry point: selected by metro.config.js (web shim) · used by 1: reactNative.ts · tests: `npm test -- --runTestsByPath src/platform/web/__tests__/share.test.ts`</sub>
 
 ### **sharing.ts** — expo-sharing stand-in (desktop / web)
 Metro resolves `expo-sharing` to this file on the web platform. A desktop has no share sheet; the equivalent of "hand this export to the app I pick" is "save it where I pick".
-<sub>~50 lines · exports: `SharingOptions`, `isAvailableAsync`, `shareAsync` · used by: none (entry point, dynamic import, or dead?) · tests: fileSystem.test.ts</sub>
+<sub>~50 lines · exports: `SharingOptions`, `isAvailableAsync`, `shareAsync` · entry point: selected by metro.config.js (web shim) · tests: `npm test -- --runTestsByPath src/platform/web/__tests__/fileSystem.test.ts`</sub>
 
 ### **supportLinks.ts** — Support links (desktop / web)
 The phone "Buy Me a Coffee" sheet sells store tips (expo-iap). A desktop has no store, so its sheet offers the developer's own payment pages instead. Those pages open in the user's browser - the app itself makes no network call and never sees a payment.
-<sub>~60 lines · exports: `CASH_APP_CASHTAG`, `VENMO_USERNAME`, `SupportLinkId`, `SupportLink`, `cashAppUrl`, `venmoUrl`, `buildSupportLinks`, `SUPPORT_LINKS` · used by 1: components/TipJarModal.web.tsx · tests: supportLinks.test.ts</sub>
+<sub>~60 lines · exports: `CASH_APP_CASHTAG`, `VENMO_USERNAME`, `SupportLinkId`, `SupportLink`, `cashAppUrl`, `venmoUrl`, `buildSupportLinks`, `SUPPORT_LINKS` · used by 1: components/TipJarModal.web.tsx · tests: `npm test -- --runTestsByPath src/platform/web/__tests__/supportLinks.test.ts`</sub>
 
 ### **syncEvents.ts** — Partner sync event hub (desktop / web)
 The desktop main process holds partner sync's sockets and mDNS (desktop/main/lanSync.ts) and reports what happens on them as one stream of events.
@@ -122,20 +126,20 @@ The desktop main process holds partner sync's sockets and mDNS (desktop/main/lan
 
 ### **tcpSocket.ts** — TCP socket stand-in (desktop / web)
 Stands in for `react-native-tcp-socket`. A browser page cannot open raw sockets, so:
-<sub>~300 lines · exports: `DesktopSocketsUnavailableError`, `TcpSocket (default)` · used by: none (entry point, dynamic import, or dead?) · tests: bankSyncOnDesktop.test.ts</sub>
+<sub>~300 lines · exports: `DesktopSocketsUnavailableError`, `TcpSocket (default)` · entry point: selected by metro.config.js (web shim) · tests: `npm test -- --runTestsByPath desktop/__tests__/bankSyncOnDesktop.test.ts`</sub>
 
 ### **webview.tsx** — WebView stand-in (desktop / web)
 `react-native-webview` has no web implementation. Its one use is the Teller Connect bank-login sheet, which is an open question in the desktop plan (it needs a separately sandboxed window owned by the main process, not an element inside the app's own page).
-<sub>~30 lines · exports: `WebViewMessageEvent`, `WebView`, `WebView (default)` · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~30 lines · exports: `WebViewMessageEvent`, `WebView`, `WebView (default)` · entry point: selected by metro.config.js (web shim)</sub>
 
 ### **wideModal.tsx** — Modal for wide windows (desktop / web)
 Every sheet and dialog in the app is a full-width React Native Modal, laid out for a phone. Across a desktop window that means a form 1300px wide.
-<sub>~150 lines · exports: `Modal`, `Modal (default)` · used by 1: reactNative.ts</sub>
+<sub>~150 lines · exports: `Modal`, `Modal (default)` · entry point: selected by metro.config.js (web shim) · used by 1: reactNative.ts</sub>
 
 ### **windowDimensions.ts** — Window size as the app sees it (desktop / web)
 Replaces `useWindowDimensions` for the app's own code on desktop. It reports the size of the box the calling component draws in: the screen column or the sheet column in a wide window (see theme/drawingArea.tsx), otherwise the window itself.
-<sub>~30 lines · exports: `useWindowDimensions`, `useWindowDimensions (default)` · used by 1: reactNative.ts</sub>
+<sub>~30 lines · exports: `useWindowDimensions`, `useWindowDimensions (default)` · entry point: selected by metro.config.js (web shim) · used by 1: reactNative.ts</sub>
 
 ### **zeroconf.ts** — Zeroconf stand-in (desktop / web)
 Stands in for `react-native-zeroconf` in the desktop app. The desktop main process does the multicast DNS (desktop/main/mdns.ts): advertising this computer's partner-sync server and finding the partner's, as the same `_budgetark._tcp` service the phones use.
-<sub>~100 lines · exports: `Zeroconf (default)` · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~100 lines · exports: `Zeroconf (default)` · entry point: selected by metro.config.js (web shim)</sub>

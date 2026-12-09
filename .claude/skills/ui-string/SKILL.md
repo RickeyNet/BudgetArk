@@ -21,6 +21,12 @@ The checker reports exactly these.
 
 ## Read
 
+- Rewording, moving or removing a key: `npm run index:copy -- "<English text>"`
+  (or `-- <key>`) first. It lists every screen that shows the key, through
+  `?:` branches, same-file key tables and helpers (`via NAME`), plus
+  *possible* template sites (`` `ns.${x}.label` ``). Read each site: the new
+  wording has to fit all of them, and a key with any site, possible ones
+  included, is not dead. Starting from text on screen works the same way.
 - `src/i18n/GLOSSARY.md` sections for the languages you write (tone, never
   translate, the term tables). Don't improvise a term the table has.
 - The `en` fragment, but only the block you change: `npm run outline` doesn't

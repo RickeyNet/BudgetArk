@@ -6,46 +6,48 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ## `src/sync/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **autoSyncManager.ts** — Auto-Sync Manager
 Monitors WiFi network changes and triggers automatic sync when both devices are on the configured "home" network. Only fires when the app is in the foreground.
-<sub>~150 lines · exports: `requestLocationPermission`, `startMonitoring`, `stopMonitoring`, `getCurrentSSID` · used by 1: screens/ProfileScreen.tsx · tests: autoSyncManager.test.ts</sub>
+<sub>~150 lines · exports: `requestLocationPermission`, `startMonitoring`, `stopMonitoring`, `getCurrentSSID` · used by 1: screens/ProfileScreen.tsx · tests: `npm test -- --runTestsByPath src/sync/__tests__/autoSyncManager.test.ts`</sub>
 
 ### **diffEngine.ts** — Diff Engine
 Computes outgoing diffs and applies incoming diffs for P2P sync. Uses last-write-wins conflict resolution based on updatedAt timestamps.
-<sub>~1000 lines · exports: `MAX_SYNCED_DISMISSALS`, `markBackfillSyncDone`, `peerSupportsDismissals`, `computeOutgoingDiff`, `applyIncomingDiff` · used by 1: syncOrchestrator.ts · tests: diffEngine.collections.test.ts, diffEngine.test.ts, syncOrchestrator.test.ts</sub>
+<sub>~1000 lines · exports: `MAX_SYNCED_DISMISSALS`, `markBackfillSyncDone`, `peerSupportsDismissals`, `computeOutgoingDiff`, `applyIncomingDiff` · used by 1: syncOrchestrator.ts · tests: `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.collections.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/syncOrchestrator.test.ts`</sub>
 
 ### **discoveryService.ts** — Zeroconf Discovery Service
 Wraps react-native-zeroconf for mDNS publish/browse. Publishes a "_budgetark._tcp" service so paired partners can find each other on the same LAN.
-<sub>~150 lines · exports: `DiscoveredPeer`, `publish`, `discoverPartner`, `stop` · used by 3: components/PairingModal.tsx, pairingService.ts, syncOrchestrator.ts · tests: discoveryService.test.ts, pairingService.test.ts, syncOrchestrator.test.ts</sub>
+<sub>~150 lines · exports: `DiscoveredPeer`, `publish`, `discoverPartner`, `stop` · used by 3: components/PairingModal.tsx, pairingService.ts, syncOrchestrator.ts · tests: `npm test -- --runTestsByPath src/sync/__tests__/discoveryService.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/pairingService.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/syncOrchestrator.test.ts`</sub>
 
 ### **netInfoConfig.ts** — NetInfo Configuration
 The one NetInfo.configure call. NetInfo.configure replaces the whole configuration with its defaults plus what it is given, so every caller has to pass the same options - hence one function instead of a call per module.
-<sub>~30 lines · exports: `NETINFO_CONFIG`, `configureNetInfo` · used by 2: autoSyncManager.ts, pairingService.ts · tests: egressAllowlist.test.ts</sub>
+<sub>~30 lines · exports: `NETINFO_CONFIG`, `configureNetInfo` · used by 2: autoSyncManager.ts, pairingService.ts · tests: `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`</sub>
 
 ### **pairingService.ts** — Pairing Service
 Handles the one-time pairing flow between two devices. Uses a 6-digit code for mutual authentication and establishes a shared secret for all future sync communication.
-<sub>~450 lines · exports: `generatePairingCode`, `normalizePairingCode`, `computeFingerprint`, `PendingPairing`, `startPairingAsInitiator`, `joinPairing` · used by 1: components/PairingModal.tsx · tests: pairingService.test.ts</sub>
+<sub>~450 lines · exports: `generatePairingCode`, `normalizePairingCode`, `computeFingerprint`, `PendingPairing`, `startPairingAsInitiator`, `joinPairing` · used by 1: components/PairingModal.tsx · tests: `npm test -- --runTestsByPath src/sync/__tests__/pairingService.test.ts`</sub>
 
 ### **pairingStorage.ts** — Pairing Storage
 Persists pairing state and sync metadata to encrypted storage.
-<sub>~150 lines · exports: `getPairingState`, `savePairingState`, `clearPairingState`, `updateHomeSSID`, `setAutoSyncEnabled`, `getSyncMetadata`, `updateSyncMetadata`, `resetSyncWatermark`, `getSyncPreferences`, `saveSyncPreferences`, `getPeerSyncGroups`, `savePeerSyncGroups` · used by 8: screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx, autoSyncManager.ts, diffEngine.ts, … · tests: resetCoverage.test.ts, autoSyncManager.test.ts, pairingService.test.ts, pairingStorage.test.ts, syncOrchestrator.test.ts</sub>
+<sub>~150 lines · exports: `getPairingState`, `savePairingState`, `clearPairingState`, `updateHomeSSID`, `setAutoSyncEnabled`, `getSyncMetadata`, `updateSyncMetadata`, `resetSyncWatermark`, `getSyncPreferences`, `saveSyncPreferences`, `getPeerSyncGroups`, `savePeerSyncGroups` · used by 8: screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx, autoSyncManager.ts, diffEngine.ts, … · tests: `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/autoSyncManager.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/pairingService.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/pairingStorage.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/syncOrchestrator.test.ts`</sub>
 
 ### **syncActivity.ts** — Sync Activity Summary
 Pure helpers behind the Profile's "Recent activity" list under Partner Sync: what an incoming diff contained, as COUNTS per collection (upserts and removals) - never amounts, names or balances, so the log is safe to show anywhere and safe to keep.
-<sub>~200 lines · exports: `SYNC_ACTIVITY_COLLECTIONS`, `SyncActivityCollection`, `SyncActivityCount`, `SyncActivityCounts`, `SyncActivityRecord`, `summarizeIncomingDiff`, `totalReceived`, `describeSyncActivity`, `parseSyncActivityRecord`, `parseSyncActivityLog` · used by 4: screens/profile/PartnerSyncSection.tsx, storage/syncActivityStorage.ts, syncOrchestrator.ts, types.ts · tests: syncActivity.test.ts</sub>
+<sub>~200 lines · exports: `SYNC_ACTIVITY_COLLECTIONS`, `SyncActivityCollection`, `SyncActivityCount`, `SyncActivityCounts`, `SyncActivityRecord`, `summarizeIncomingDiff`, `totalReceived`, `describeSyncActivity`, `parseSyncActivityRecord`, `parseSyncActivityLog` · used by 4: screens/profile/PartnerSyncSection.tsx, storage/syncActivityStorage.ts, syncOrchestrator.ts, types.ts · tests: `npm test -- --runTestsByPath src/sync/__tests__/syncActivity.test.ts`</sub>
 
 ### **syncOrchestrator.ts** — Sync Orchestrator
 Coordinates the full P2P sync flow: 1. Discover partner via Zeroconf 2. Connect via TCP 3. Exchange encrypted diffs 4. Apply changes and update sync metadata
-<sub>~400 lines · exports: `SyncStatusCallback`, `syncNow` · used by 2: screens/ProfileScreen.tsx, autoSyncManager.ts · tests: autoSyncManager.test.ts, syncOrchestrator.test.ts</sub>
+<sub>~400 lines · exports: `SyncStatusCallback`, `syncNow` · used by 2: screens/ProfileScreen.tsx, autoSyncManager.ts · tests: `npm test -- --runTestsByPath src/sync/__tests__/autoSyncManager.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/syncOrchestrator.test.ts`</sub>
 
 ### **syncPreferences.ts** — Partner sync preferences (pure)
 What this phone shares with its partner, as a handful of groups the user can tick on and off. A group that is off is neither SENT nor APPLIED: unticking Budget means the partner gets none of this phone's budget and this phone takes none of theirs.
-<sub>~150 lines · exports: `SYNC_GROUPS`, `SyncGroup`, `SyncPreferences`, `DEFAULT_SYNC_PREFERENCES`, `parseSyncPreferences`, `enabledSyncGroups`, `syncGroupsGained`, `filterDiffByGroups` · used by 4: screens/profile/PartnerSyncSection.tsx, diffEngine.ts, pairingStorage.ts, syncOrchestrator.ts · tests: syncPreferences.test.ts</sub>
+<sub>~150 lines · exports: `SYNC_GROUPS`, `SyncGroup`, `SyncPreferences`, `DEFAULT_SYNC_PREFERENCES`, `parseSyncPreferences`, `enabledSyncGroups`, `syncGroupsGained`, `filterDiffByGroups` · used by 4: screens/profile/PartnerSyncSection.tsx, diffEngine.ts, pairingStorage.ts, syncOrchestrator.ts · tests: `npm test -- --runTestsByPath src/sync/__tests__/syncPreferences.test.ts`</sub>
 
 ### **transportService.ts** — TCP Transport Service
 Manages encrypted TCP connections between paired devices. Messages are framed with a 4-byte length prefix, encrypted with AES-256, and signed with HMAC-SHA256 for integrity.
-<sub>~450 lines · exports: `wasProtocolMismatchSeen`, `PROTOCOL_VERSION`, `TransportConnection`, `startServer`, `connectToHost`, `resetReplayProtection` · used by 2: pairingService.ts, syncOrchestrator.ts · tests: pairingService.test.ts, syncOrchestrator.test.ts, transportService.test.ts</sub>
+<sub>~450 lines · exports: `wasProtocolMismatchSeen`, `PROTOCOL_VERSION`, `TransportConnection`, `startServer`, `connectToHost`, `resetReplayProtection` · used by 2: pairingService.ts, syncOrchestrator.ts · tests: `npm test -- --runTestsByPath src/sync/__tests__/pairingService.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/syncOrchestrator.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/transportService.test.ts`</sub>
 
 ### **types.ts** — Sync Type Definitions
 Types used by the P2P LAN sync system.
-<sub>~250 lines · exports: `PairingState`, `SyncMessageType`, `SyncMessage`, `PairOfferPayload`, `PairAcceptPayload`, `DiffEntry`, `BudgetLimitDiff`, `SyncDiff`, `SyncMetadata`, `SyncStatus`, `SyncResult`, `PairingRole` · used by 12: components/PairingModal.tsx, screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx, screens/profile/SettingsSection.tsx, … · tests: diffEngine.collections.test.ts, diffEngine.test.ts, syncActivity.test.ts, syncDiffContract.test.ts, syncPreferences.test.ts</sub>
+<sub>~250 lines · exports: `PairingState`, `SyncMessageType`, `SyncMessage`, `PairOfferPayload`, `PairAcceptPayload`, `DiffEntry`, `BudgetLimitDiff`, `SyncDiff`, `SyncMetadata`, `SyncStatus`, `SyncResult`, `PairingRole` · used by 12: components/PairingModal.tsx, screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx, screens/profile/SettingsSection.tsx, … · also checked by: npm test -- --runTestsByPath src/sync/__tests__/syncDiffContract.test.ts · tests: `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.collections.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/syncActivity.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/syncDiffContract.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/syncPreferences.test.ts`</sub>

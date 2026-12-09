@@ -6,9 +6,11 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ## `src/storage/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **accountValueSnapshotStorage.ts** — Account Value Snapshot Storage
 Persists the per-account daily value history behind the Bridge's rise/drop tracker.
-<sub>~80 lines · exports: `getAccountValueHistory`, `recordAccountValues`, `saveAccountValueHistory`, `clearAccountValueHistory` · used by 3: screens/BridgeScreen.tsx, netWorthSnapshotStorage.ts, utils/currencyMigration.ts · tests: currencyMigration.test.ts</sub>
+<sub>~80 lines · exports: `getAccountValueHistory`, `recordAccountValues`, `saveAccountValueHistory`, `clearAccountValueHistory` · used by 3: screens/BridgeScreen.tsx, netWorthSnapshotStorage.ts, utils/currencyMigration.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/currencyMigration.test.ts`</sub>
 
 ### **achievementStatsStorage.ts** — Achievement Stats Storage
 Backing counters for the few badges that can't be derived purely from financial data: how many times the user exported, opened the Monthly Review, and their consecutive app-open streak.
@@ -28,7 +30,7 @@ One-shot hand-off from onboarding to the Debt tab: when the user finishes onboar
 
 ### **assetAccountStorage.ts** — Asset Account Storage
 CRUD for the Bridge tab's asset accounts (checking, savings, investment, property...). Synced with the partner, so deletes are tombstones (see tombstones.ts) and merges are last-write-wins by updatedAt.
-<sub>~200 lines · exports: `getAssetAccounts`, `getAssetAccountsIncludingDeleted`, `saveAssetAccounts`, `mergeAssetAccountsFromSync`, `addAssetAccount`, `updateAssetAccount`, `adjustAssetAccountBalances`, `deleteAssetAccount`, `restoreAssetAccount` · used by 17: components/AddConnectionModal.tsx, components/ConnectionsModal.tsx, components/MonthBalancePromptModal.tsx, screens/BridgeScreen.tsx, … · tests: connectionsService.test.ts, connectionsSyncService.test.ts, assetAccountStorage.test.ts, diffEngine.collections.test.ts, currencyMigration.test.ts +2 more</sub>
+<sub>~200 lines · exports: `getAssetAccounts`, `getAssetAccountsIncludingDeleted`, `saveAssetAccounts`, `mergeAssetAccountsFromSync`, `addAssetAccount`, `updateAssetAccount`, `adjustAssetAccountBalances`, `deleteAssetAccount`, `restoreAssetAccount` · used by 17: components/AddConnectionModal.tsx, components/ConnectionsModal.tsx, components/MonthBalancePromptModal.tsx, screens/BridgeScreen.tsx, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsService.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/assetAccountStorage.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.collections.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/currencyMigration.test.ts` +2 more</sub>
 
 ### **autoBackupSettingsStorage.ts** — Auto-backup settings storage
 Persists the scheduled-local-auto-backup preferences (on/off + cadence). Defaults to ON/weekly - see DEFAULT_AUTO_BACKUP_SETTINGS for why.
@@ -36,15 +38,15 @@ Persists the scheduled-local-auto-backup preferences (on/off + cadence). Default
 
 ### **backupReminderStorage.ts** — Backup Reminder Storage
 Tracks the last successful export so the Profile banner can nudge the user to take a fresh backup after an app upgrade.
-<sub>~90 lines · exports: `BackupReminderState`, `getBackupReminderState`, `recordBackup`, `dismissBackupReminder`, `shouldShowBackupReminder` · used by 4: screens/ProfileScreen.tsx, screens/profile/BackupReminderBanner.tsx, utils/exportData.ts, utils/spreadsheetExport.ts · tests: exportData.test.ts</sub>
+<sub>~90 lines · exports: `BackupReminderState`, `getBackupReminderState`, `recordBackup`, `dismissBackupReminder`, `shouldShowBackupReminder` · used by 4: screens/ProfileScreen.tsx, screens/profile/BackupReminderBanner.tsx, utils/exportData.ts, utils/spreadsheetExport.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/exportData.test.ts`</sub>
 
 ### **budgetStorage.ts** — Budget Storage
 Budget entries (the Budget tab's income/expense ledger) and per-month category limits.
-<sub>~500 lines · exports: `BUDGET_STORAGE_KEYS`, `getBudgetEntries`, `getBudgetEntriesIncludingDeleted`, `saveBudgetEntries`, `mergeBudgetEntriesFromSync`, `addBudgetEntry`, `addBudgetEntries`, `deleteBudgetEntry`, `updateBudgetEntry`, `addLoanRepaymentToEntry`, `removeLoanRepaymentFromEntry`, `restoreBudgetEntry`, `deleteBudgetEntries`, `restoreBudgetEntries` +7 more · used by 30: components/AnnualReportView.tsx, components/BudgetLimitsModal.tsx, components/BusinessReportModal.tsx, components/BusinessTenantsPanel.tsx, … · tests: connectionsSyncService.test.ts, budgetStorage.test.ts, currencyMigration.test.ts, demoDataStartupSmoke.test.ts, linkedAccountRecurringApply.test.ts</sub>
+<sub>~500 lines · exports: `BUDGET_STORAGE_KEYS`, `getBudgetEntries`, `getBudgetEntriesIncludingDeleted`, `saveBudgetEntries`, `mergeBudgetEntriesFromSync`, `addBudgetEntry`, `addBudgetEntries`, `deleteBudgetEntry`, `updateBudgetEntry`, `addLoanRepaymentToEntry`, `removeLoanRepaymentFromEntry`, `restoreBudgetEntry`, `deleteBudgetEntries`, `restoreBudgetEntries` +7 more · used by 30: components/AnnualReportView.tsx, components/BudgetLimitsModal.tsx, components/BusinessReportModal.tsx, components/BusinessTenantsPanel.tsx, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/budgetStorage.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/currencyMigration.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/linkedAccountRecurringApply.test.ts`</sub>
 
 ### **businessStorage.ts** — Business storage
 CRUD for user-defined businesses (companies expense entries can be tagged with). Tombstone-aware like savingsGoalStorage - entries reference businesses by id, so deletes must survive locally (Undo) and propagate through P2P sync instead of being silently …
-<sub>~300 lines · exports: `BusinessMutationResult`, `getBusinesses`, `getBusinessesIncludingDeleted`, `saveBusinesses`, `saveBusinessesFromSync`, `mergeBusinessesFromSync`, `addBusiness`, `updateBusiness`, `deleteBusiness`, `restoreBusiness` · used by 5: people/PeopleProvider.tsx, services/connections/reviewInboxService.ts, sync/diffEngine.ts, utils/exportData.ts, … · tests: diffEngine.test.ts, demoDataStartupSmoke.test.ts</sub>
+<sub>~300 lines · exports: `BusinessMutationResult`, `getBusinesses`, `getBusinessesIncludingDeleted`, `saveBusinesses`, `saveBusinessesFromSync`, `mergeBusinessesFromSync`, `addBusiness`, `updateBusiness`, `deleteBusiness`, `restoreBusiness` · used by 5: people/PeopleProvider.tsx, services/connections/reviewInboxService.ts, sync/diffEngine.ts, utils/exportData.ts, … · tests: `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`</sub>
 
 ### **cardBenefitsStorage.ts** — Card Benefits Storage
 Card insights state: which cards are tracked, the credits seen (or hand-marked) on each, hand-described cards, perk values and interest. One blob per device: a tracked card points at a bank connection's account id, which means nothing on another phone.
@@ -56,7 +58,7 @@ Card insights state: which cards are tracked, the credits seen (or hand-marked) 
 
 ### **categoryBucketOverridesStorage.ts** — Category Bucket Overrides Storage
 The user's per-category choice of budget bucket (need / want / savings), overriding the default bucket a category ships with. Unknown buckets are dropped on read (fail closed). Synced with the partner as a whole map.
-<sub>~80 lines · exports: `CategoryBucketOverrides`, `getCategoryBucketOverrides`, `saveCategoryBucketOverridesFromSync`, `setCategoryBucketOverride`, `removeCategoryBucketOverride`, `clearCategoryBucketOverrides` · used by 3: screens/BudgetScreen.tsx, sync/diffEngine.ts, utils/exportData.ts · tests: diffEngine.collections.test.ts</sub>
+<sub>~80 lines · exports: `CategoryBucketOverrides`, `getCategoryBucketOverrides`, `saveCategoryBucketOverridesFromSync`, `setCategoryBucketOverride`, `removeCategoryBucketOverride`, `clearCategoryBucketOverrides` · used by 3: screens/BudgetScreen.tsx, sync/diffEngine.ts, utils/exportData.ts · tests: `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.collections.test.ts`</sub>
 
 ### **coachmarksStorage.ts** — Coachmarks Storage
 Which tab tours (coachmarks) the user has seen or skipped. Versioned: bump COACHMARK_VERSION when the tours change meaningfully and every user sees them once more. Device-local; cleared by Reset All Data.
@@ -64,11 +66,11 @@ Which tab tours (coachmarks) the user has seen or skipped. Versioned: bump COACH
 
 ### **collectionRepair.ts** — Atomic Collection Read-Repair
 The tombstoned collections (debts, payments, budget entries, ...) repair themselves on read: getters normalize legacy records and purge tombstones past their TTL, then write the repaired array back.
-<sub>~90 lines · exports: `mutateCollectionInPlace`, `repairCollectionInPlace` · used by 7: assetAccountStorage.ts, budgetStorage.ts, debtStorage.ts, externalAccountLinksStorage.ts, … · tests: collectionRepair.test.ts</sub>
+<sub>~90 lines · exports: `mutateCollectionInPlace`, `repairCollectionInPlace` · used by 7: assetAccountStorage.ts, budgetStorage.ts, debtStorage.ts, externalAccountLinksStorage.ts, … · tests: `npm test -- --runTestsByPath src/storage/__tests__/collectionRepair.test.ts`</sub>
 
 ### **connectionSecretsStorage.ts** — Connection Secrets Storage
 Credential material for bank connections (BYO API): SimpleFIN access URLs, Teller certificates and access tokens.
-<sub>~150 lines · exports: `SimplefinSecrets`, `TellerSecrets`, `ConnectionSecrets`, `getConnectionSecrets`, `setConnectionSecrets`, `deleteConnectionSecrets`, `setTellerAccessToken`, `hasSecretsForProvider` · used by 4: services/connections/connectionsService.ts, services/connections/connectionsSyncService.ts, services/connections/tellerClient.ts, connectionsStorage.ts · tests: connectionsService.test.ts, connectionsSyncService.test.ts, connectionSecretsStorage.test.ts</sub>
+<sub>~150 lines · exports: `SimplefinSecrets`, `TellerSecrets`, `ConnectionSecrets`, `getConnectionSecrets`, `setConnectionSecrets`, `deleteConnectionSecrets`, `setTellerAccessToken`, `hasSecretsForProvider` · used by 4: services/connections/connectionsService.ts, services/connections/connectionsSyncService.ts, services/connections/tellerClient.ts, connectionsStorage.ts · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsService.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/connectionSecretsStorage.test.ts`</sub>
 
 ### **connectionsSettingsStorage.ts** — Connections Settings Storage
 Per-device consent state for the Bank Connections feature. NOT synced. Mirrors holdingsSettingsStorage.ts: the off-device disclosure is shown once before the first connection is added, and stays acknowledged so managing connections later doesn't re-prompt.
@@ -76,15 +78,15 @@ Per-device consent state for the Bank Connections feature. NOT synced. Mirrors h
 
 ### **connectionsStorage.ts** — Bank Connections Storage
 Non-secret metadata for the user's bank connections (BYO API). PER-DEVICE: never synced (connection ids are meaningless on a partner device and the feature is credential-adjacent), never exported.
-<sub>~100 lines · exports: `getConnections`, `getConnection`, `addConnection`, `updateConnection`, `deleteConnection` · used by 3: connections/ConnectionsProvider.tsx, services/connections/connectionsService.ts, services/connections/connectionsSyncService.ts · tests: connectionsService.test.ts, connectionsSyncService.test.ts</sub>
+<sub>~100 lines · exports: `getConnections`, `getConnection`, `addConnection`, `updateConnection`, `deleteConnection` · used by 3: connections/ConnectionsProvider.tsx, services/connections/connectionsService.ts, services/connections/connectionsSyncService.ts · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsService.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`</sub>
 
 ### **customCategoriesStorage.ts** — Custom categories storage
 CRUD for user-defined budget categories (v1: additive only - built-in categories are fixed). Same EncryptedStorage + try/catch-with-default pattern as the other storage modules. Names are sanitized and validated (length, control chars, duplicate vs.
-<sub>~250 lines · exports: `MAX_CUSTOM_CATEGORIES`, `MAX_CATEGORY_NAME_LENGTH`, `CategoryMutationResult`, `getCustomCategories`, `saveCustomCategoriesFromSync`, `addCustomCategory`, `updateCustomCategory`, `deleteCustomCategory`, `restoreCustomCategory`, `clearCustomCategories` · used by 5: categories/CustomCategoriesProvider.tsx, components/CategoryPillPicker.tsx, components/ManageCategoriesModal.tsx, sync/diffEngine.ts, … · tests: customCategoriesStorage.test.ts, diffEngine.test.ts, demoDataStartupSmoke.test.ts</sub>
+<sub>~250 lines · exports: `MAX_CUSTOM_CATEGORIES`, `MAX_CATEGORY_NAME_LENGTH`, `CategoryMutationResult`, `getCustomCategories`, `saveCustomCategoriesFromSync`, `addCustomCategory`, `updateCustomCategory`, `deleteCustomCategory`, `restoreCustomCategory`, `clearCustomCategories` · used by 5: categories/CustomCategoriesProvider.tsx, components/CategoryPillPicker.tsx, components/ManageCategoriesModal.tsx, sync/diffEngine.ts, … · tests: `npm test -- --runTestsByPath src/storage/__tests__/customCategoriesStorage.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`</sub>
 
 ### **dataChangeNotifier.ts** — Data Change Notifier
 In-process pub/sub for "storage changed behind the screens' backs". The tab screens load on focus and otherwise trust their own state, which is fine for the user's own taps but not for the two writers that land on app foreground while a tab is already …
-<sub>~50 lines · exports: `DataChangeSource`, `subscribeDataChanged`, `notifyDataChanged`, `__resetDataChangeListenersForTests` · used by 10: categories/CustomCategoriesProvider.tsx, connections/ConnectionsProvider.tsx, people/PeopleProvider.tsx, screens/BridgeScreen.tsx, … · tests: connectionsSyncService.test.ts, dataChangeNotifier.test.ts</sub>
+<sub>~50 lines · exports: `DataChangeSource`, `subscribeDataChanged`, `notifyDataChanged`, `__resetDataChangeListenersForTests` · used by 10: categories/CustomCategoriesProvider.tsx, connections/ConnectionsProvider.tsx, people/PeopleProvider.tsx, screens/BridgeScreen.tsx, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/dataChangeNotifier.test.ts`</sub>
 
 ### **debtDueReminderStorage.ts** — Debt Due Reminder Dismissals
 "Don't remind me this month" for the in-app debt due-date banner: a map keyed by debt id + month (value = when it was dismissed), so the banner comes back next month on its own. Device-local.
@@ -92,11 +94,11 @@ In-process pub/sub for "storage changed behind the screens' backs". The tab scre
 
 ### **debtMilestoneStorage.ts** — Debt Milestone Plan Storage
 The Ark milestone plan on the Debt tab (emergency fund, payoff steps...). A fresh plan is seeded in the user's currency; stored plans are normalized but never have their targets silently rewritten.
-<sub>~150 lines · exports: `getDebtMilestonePlan`, `saveDebtMilestonePlan`, `saveDebtMilestonePlanFromSync`, `updateDebtMilestoneStep` · used by 9: screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, screens/ChartsScreen.tsx, screens/DebtTrackerScreen.tsx, … · tests: currencyMigration.test.ts, demoDataStartupSmoke.test.ts</sub>
+<sub>~150 lines · exports: `getDebtMilestonePlan`, `saveDebtMilestonePlan`, `saveDebtMilestonePlanFromSync`, `updateDebtMilestoneStep` · used by 9: screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, screens/ChartsScreen.tsx, screens/DebtTrackerScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/currencyMigration.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`</sub>
 
 ### **debtStorage.ts** — Debt Storage Utility
 Handles all persistent storage operations for debt data. Uses AsyncStorage (key-value store on-device) for offline-first operation.
-<sub>~900 lines · exports: `PayoffStrategyPreference`, `PayoffStrategyEnvelope`, `inferDebtClassFromName`, `getDebts`, `getDebtsIncludingDeleted`, `mergeDebtsFromSync`, `saveDebts`, `addDebt`, `deleteDebt`, `updateDebt`, `restoreDebt`, `savePayments`, `mergePaymentsFromSync`, `getPayments` +14 more · used by 25: App.tsx, components/AddConnectionModal.tsx, components/AnnualReportView.tsx, components/ConnectionsModal.tsx, … · tests: connectionsService.test.ts, connectionsSyncService.test.ts, debtStorage.crud.test.ts, debtStorage.test.ts, referentialCleanup.test.ts +5 more</sub>
+<sub>~900 lines · exports: `PayoffStrategyPreference`, `PayoffStrategyEnvelope`, `inferDebtClassFromName`, `getDebts`, `getDebtsIncludingDeleted`, `mergeDebtsFromSync`, `saveDebts`, `addDebt`, `deleteDebt`, `updateDebt`, `restoreDebt`, `savePayments`, `mergePaymentsFromSync`, `getPayments` +14 more · used by 25: App.tsx, components/AddConnectionModal.tsx, components/AnnualReportView.tsx, components/ConnectionsModal.tsx, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsService.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/debtStorage.crud.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/debtStorage.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/referentialCleanup.test.ts` +5 more</sub>
 
 ### **deviceIdStorage.ts** — Device Id Storage
 A stable, random per-install id sent to the quote-proxy Worker as the `x-device` header so the Worker can enforce its 1-request-per-day throttle.
@@ -104,15 +106,15 @@ A stable, random per-install id sent to the quote-proxy Worker as the `x-device`
 
 ### **encryptedStorage.ts** — Encrypted Storage Wrapper
 Drop-in replacement for AsyncStorage.getItem/setItem that encrypts all values at rest using AES-256 with HMAC-SHA256 integrity verification.
-<sub>~800 lines · exports: `DecryptionError`, `EncryptionUnavailableError`, `isEncryptionAvailable`, `encryptStringWithMasterKey`, `decryptStringWithMasterKey`, `getItem`, `setItem`, `updateItem`, `removeItem`, `multiRemove`, `multiSet` · used by 67: components/PairingModal.tsx, i18n/LanguageProvider.tsx, services/attachments/attachmentStore.ts, services/attachments/attachmentSweepRunner.ts, … · tests: desktopStoragePolicy.test.ts, connectionsService.test.ts, connectionSecretsStorage.test.ts, encryptedStorage.multi.test.ts, encryptedStorage.test.ts +5 more</sub>
+<sub>~800 lines · exports: `DecryptionError`, `EncryptionUnavailableError`, `isEncryptionAvailable`, `encryptStringWithMasterKey`, `decryptStringWithMasterKey`, `getItem`, `setItem`, `updateItem`, `removeItem`, `multiRemove`, `multiSet` · used by 67: components/PairingModal.tsx, i18n/LanguageProvider.tsx, services/attachments/attachmentStore.ts, services/attachments/attachmentSweepRunner.ts, … · tests: `npm test -- --runTestsByPath src/platform/__tests__/desktopStoragePolicy.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsService.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/connectionSecretsStorage.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/encryptedStorage.multi.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/encryptedStorage.test.ts` +5 more</sub>
 
 ### **exchangeRatesSettingsStorage.ts** — Exchange Rates Settings Storage
 Per-device consent state for the live exchange-rate fetch behind the Settings currency switch.
-<sub>~40 lines · exports: `getExchangeRatesSettings`, `acknowledgeExchangeRatesDisclosure` · used by 1: screens/profile/SettingsSection.tsx · tests: exchangeRatesSettingsStorage.test.ts</sub>
+<sub>~40 lines · exports: `getExchangeRatesSettings`, `acknowledgeExchangeRatesDisclosure` · used by 1: screens/profile/SettingsSection.tsx · tests: `npm test -- --runTestsByPath src/storage/__tests__/exchangeRatesSettingsStorage.test.ts`</sub>
 
 ### **externalAccountLinksStorage.ts** — External Account Links Storage
 Maps provider-side accounts (SimpleFIN/Teller) to local AssetAccounts and carries the per-account import/balance toggles. PER-DEVICE like the parent connection - never synced, never exported. No tombstones (hard-delete is correct for unsynced data).
-<sub>~150 lines · exports: `getLinks`, `clearPersonFromLinks`, `getLinksForConnection`, `mergeUpsertedLink`, `upsertLink`, `updateLink`, `deleteLinksForConnection` · used by 10: components/AddConnectionModal.tsx, components/AddDebtModal.tsx, components/ConnectionsModal.tsx, components/ReviewInboxModal.tsx, … · tests: connectionsService.test.ts, connectionsSyncService.test.ts, externalAccountLinksStorage.test.ts, referentialCleanup.test.ts</sub>
+<sub>~150 lines · exports: `getLinks`, `clearPersonFromLinks`, `getLinksForConnection`, `mergeUpsertedLink`, `upsertLink`, `updateLink`, `deleteLinksForConnection` · used by 10: components/AddConnectionModal.tsx, components/AddDebtModal.tsx, components/ConnectionsModal.tsx, components/ReviewInboxModal.tsx, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsService.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/externalAccountLinksStorage.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/referentialCleanup.test.ts`</sub>
 
 ### **featureSpotlightStorage.ts** — Feature Spotlight Storage
 Two independent per-feature id sets:
@@ -124,7 +126,7 @@ On/off switch for haptic feedback. Defaults to on; anything unset or unparseable
 
 ### **hiddenCategoriesStorage.ts** — Hidden built-in categories
 The per-device list of built-in categories the user "deleted" from the pickers (utils/categoryVisibility explains why hiding is the only safe form of deleting a built-in).
-<sub>~50 lines · exports: `getHiddenBuiltInCategories`, `setBuiltInCategoryHidden`, `clearHiddenBuiltInCategories` · used by 1: categories/CustomCategoriesProvider.tsx · tests: hiddenCategoriesStorage.test.ts</sub>
+<sub>~50 lines · exports: `getHiddenBuiltInCategories`, `setBuiltInCategoryHidden`, `clearHiddenBuiltInCategories` · used by 1: categories/CustomCategoriesProvider.tsx · tests: `npm test -- --runTestsByPath src/storage/__tests__/hiddenCategoriesStorage.test.ts`</sub>
 
 ### **holdingsSettingsStorage.ts** — Holdings Settings Storage
 Per-device opt-in state for the Live Stock Holdings feature. NOT synced - each device decides for itself whether the feature is on.
@@ -132,7 +134,7 @@ Per-device opt-in state for the Live Stock Holdings feature. NOT synced - each d
 
 ### **holdingsStorage.ts** — Holdings Storage
 Persisted, synced collection of stock/ETF positions. Mirrors `assetAccountStorage.ts` exactly: live reads go through `filterLive`, the sync diff engine reads `*IncludingDeleted`, and deletes are soft (tombstones) so a deletion propagates to a paired device …
-<sub>~150 lines · exports: `getHoldings`, `getHoldingsIncludingDeleted`, `mergeHoldingsFromSync`, `saveHoldings`, `addHolding`, `updateHolding`, `deleteHolding`, `restoreHolding` · used by 6: screens/BridgeScreen.tsx, services/quotesService.ts, netWorthSnapshotStorage.ts, sync/diffEngine.ts, … · tests: demoDataStartupSmoke.test.ts</sub>
+<sub>~150 lines · exports: `getHoldings`, `getHoldingsIncludingDeleted`, `mergeHoldingsFromSync`, `saveHoldings`, `addHolding`, `updateHolding`, `deleteHolding`, `restoreHolding` · used by 6: screens/BridgeScreen.tsx, services/quotesService.ts, netWorthSnapshotStorage.ts, sync/diffEngine.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`</sub>
 
 ### **learningProgressStorage.ts** — Learning Progress Storage
 Per-device progress for the Charts learning hub: which lessons the user has completed, where they left off, and a few affiliate-related flags that stay dormant in v1 (no affiliate links shipped yet) but exist so the field shape is forward-compatible.
@@ -140,27 +142,27 @@ Per-device progress for the Charts learning hub: which lessons the user has comp
 
 ### **merchantRulesStorage.ts** — Merchant Rules Storage
 Remembered merchant -> category rules, created when the user approves a Review Inbox item with "always use this category". Unique on merchantKey. PER-DEVICE in v1 (no tombstones); a safe candidate for P2P sync later - see the note in src/sync/types.ts.
-<sub>~150 lines · exports: `getMerchantRules`, `upsertMerchantRule`, `updateMerchantRule`, `deleteMerchantRule`, `touchRuleUsage`, `clearAssigneesFromMerchantRules` · used by 7: components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, services/connections/connectionsSyncService.ts, services/connections/csvStatementImport.ts, … · tests: connectionsSyncService.test.ts, referentialCleanup.test.ts</sub>
+<sub>~150 lines · exports: `getMerchantRules`, `upsertMerchantRule`, `updateMerchantRule`, `deleteMerchantRule`, `touchRuleUsage`, `clearAssigneesFromMerchantRules` · used by 7: components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, services/connections/connectionsSyncService.ts, services/connections/csvStatementImport.ts, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/referentialCleanup.test.ts`</sub>
 
 ### **monthlyBalanceStorage.ts** — Month-Start Balance Storage
 Persists the `monthKey → MonthStartBalance` map behind the Budget tab's cash-flow projection, plus the per-device "already prompted this month" marker.
-<sub>~90 lines · exports: `getMonthStartBalances`, `setMonthStartBalance`, `saveMonthStartBalancesFromSync`, `getLastBalancePromptMonth`, `setLastBalancePromptMonth` · used by 4: components/MonthBalancePromptModal.tsx, screens/BudgetScreen.tsx, sync/diffEngine.ts, utils/exportData.ts · tests: monthlyBalanceStorage.test.ts, diffEngine.test.ts, demoDataStartupSmoke.test.ts</sub>
+<sub>~90 lines · exports: `getMonthStartBalances`, `setMonthStartBalance`, `saveMonthStartBalancesFromSync`, `getLastBalancePromptMonth`, `setLastBalancePromptMonth` · used by 4: components/MonthBalancePromptModal.tsx, screens/BudgetScreen.tsx, sync/diffEngine.ts, utils/exportData.ts · tests: `npm test -- --runTestsByPath src/storage/__tests__/monthlyBalanceStorage.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`</sub>
 
 ### **netWorthGoalStorage.ts** — Net Worth Goal Storage
 Device-local persistence for the single net-worth goal (target amount + target month; see utils/netWorthProjection for the record and its fail-closed parse).
-<sub>~30 lines · exports: `getNetWorthGoal`, `saveNetWorthGoal`, `clearNetWorthGoal` · used by 1: components/NetWorthProjectionCard.tsx · tests: netWorthGoalStorage.test.ts</sub>
+<sub>~30 lines · exports: `getNetWorthGoal`, `saveNetWorthGoal`, `clearNetWorthGoal` · used by 1: components/NetWorthProjectionCard.tsx · tests: `npm test -- --runTestsByPath src/storage/__tests__/netWorthGoalStorage.test.ts`</sub>
 
 ### **netWorthSnapshotStorage.ts** — Net Worth Snapshot Storage
 One net-worth snapshot per local day behind the Bridge history chart, capped at MAX_SNAPSHOTS (~2 years), keyed by local day. Normalized on read and synced with the partner.
-<sub>~200 lines · exports: `getNetWorthSnapshots`, `saveNetWorthSnapshots`, `upsertNetWorthSnapshot`, `syncNetWorthSnapshot`, `clearNetWorthSnapshots` · used by 9: components/AnnualReportView.tsx, components/DebtDueReminderHost.tsx, screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, … · tests: netWorthSnapshotStorage.test.ts, diffEngine.test.ts, currencyMigration.test.ts, demoDataStartupSmoke.test.ts</sub>
+<sub>~200 lines · exports: `getNetWorthSnapshots`, `saveNetWorthSnapshots`, `upsertNetWorthSnapshot`, `syncNetWorthSnapshot`, `clearNetWorthSnapshots` · used by 9: components/AnnualReportView.tsx, components/DebtDueReminderHost.tsx, screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, … · tests: `npm test -- --runTestsByPath src/storage/__tests__/netWorthSnapshotStorage.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/currencyMigration.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`</sub>
 
 ### **paycheckCycleStorage.ts** — Paycheck Cycle Storage
 Device-local persistence for the user's pay schedule (frequency + anchor payday or fixed days; see utils/paycheckCycle for the record and its fail-closed parse).
-<sub>~40 lines · exports: `getPaycheckCycleSettings`, `savePaycheckCycleSettings`, `clearPaycheckCycleSettings` · used by 1: components/PaycheckCycleCard.tsx · tests: paycheckCycleStorage.test.ts</sub>
+<sub>~40 lines · exports: `getPaycheckCycleSettings`, `savePaycheckCycleSettings`, `clearPaycheckCycleSettings` · used by 1: components/PaycheckCycleCard.tsx · tests: `npm test -- --runTestsByPath src/storage/__tests__/paycheckCycleStorage.test.ts`</sub>
 
 ### **personStorage.ts** — Person storage
 CRUD for user-defined people (household members expense entries can be assigned to - "who spent this").
-<sub>~300 lines · exports: `PersonMutationResult`, `getPeople`, `getPeopleIncludingDeleted`, `savePeople`, `savePeopleFromSync`, `mergePeopleFromSync`, `addPerson`, `updatePerson`, `deletePerson`, `restorePerson` · used by 4: people/PeopleProvider.tsx, sync/diffEngine.ts, utils/exportData.ts, utils/spreadsheetExport.ts · tests: referentialCleanup.test.ts, diffEngine.test.ts, demoDataStartupSmoke.test.ts</sub>
+<sub>~300 lines · exports: `PersonMutationResult`, `getPeople`, `getPeopleIncludingDeleted`, `savePeople`, `savePeopleFromSync`, `mergePeopleFromSync`, `addPerson`, `updatePerson`, `deletePerson`, `restorePerson` · used by 4: people/PeopleProvider.tsx, sync/diffEngine.ts, utils/exportData.ts, utils/spreadsheetExport.ts · tests: `npm test -- --runTestsByPath src/storage/__tests__/referentialCleanup.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`</sub>
 
 ### **privacyStorage.ts** — Privacy Mode Storage
 The privacy-mode switch that turns on screenshot blocking (FlagSecure / ScreenGuard / desktop capture exclusion). Defaults to off. A preference, so it survives Reset All Data.
@@ -168,11 +170,11 @@ The privacy-mode switch that turns on screenshot blocking (FlagSecure / ScreenGu
 
 ### **purchasePlanSettingsStorage.ts** — Purchase Plan Settings Storage
 Device-local persistence for the plan list's ranking method, allocation mode, and combined monthly set-aside, and the planner tool's cost-analysis inputs (see utils/purchasePlanSettings for the record and its fail-closed parse).
-<sub>~50 lines · exports: `getPurchasePlanSettings`, `updatePurchasePlanSettings` · used by 2: components/PurchasePlanList.tsx, components/PurchasePlannerCard.tsx · tests: purchasePlanSettingsStorage.test.ts</sub>
+<sub>~50 lines · exports: `getPurchasePlanSettings`, `updatePurchasePlanSettings` · used by 2: components/PurchasePlanList.tsx, components/PurchasePlannerCard.tsx · tests: `npm test -- --runTestsByPath src/storage/__tests__/purchasePlanSettingsStorage.test.ts`</sub>
 
 ### **quarterlyTaxPaidStorage.ts** — Quarterly Tax Paid Storage
 Device-local "I paid this quarter" marks for the Quarterly Taxes tool, keyed by "YYYY-Qn" (see utils/quarterlyTax for the record and its fail-closed parse).
-<sub>~60 lines · exports: `MAX_QUARTER_PAID_RECORDS`, `getQuarterPaidMap`, `markQuarterPaid`, `unmarkQuarterPaid` · used by 1: components/QuarterlyTaxCard.tsx · tests: quarterlyTaxPaidStorage.test.ts</sub>
+<sub>~60 lines · exports: `MAX_QUARTER_PAID_RECORDS`, `getQuarterPaidMap`, `markQuarterPaid`, `unmarkQuarterPaid` · used by 1: components/QuarterlyTaxCard.tsx · tests: `npm test -- --runTestsByPath src/storage/__tests__/quarterlyTaxPaidStorage.test.ts`</sub>
 
 ### **quoteCacheStorage.ts** — Quote Cache Storage
 Per-device cache of the most recent stock prices plus the timestamp of the last successful fetch (which drives the daily-refresh gate).
@@ -180,7 +182,7 @@ Per-device cache of the most recent stock prices plus the timestamp of the last 
 
 ### **quotePriceHistoryStorage.ts** — Quote Price History Storage
 Persists one price per held symbol per day, so the Bridge can say how much of a net-worth change was the market moving (see utils/netWorthAttribution.ts). The quote cache keeps only the latest price, which is not enough to compare two days.
-<sub>~70 lines · exports: `getQuotePriceHistory`, `recordQuotePrices`, `clearQuotePriceHistory` · used by 2: screens/BridgeScreen.tsx, netWorthSnapshotStorage.ts · tests: quotePriceHistoryStorage.test.ts</sub>
+<sub>~70 lines · exports: `getQuotePriceHistory`, `recordQuotePrices`, `clearQuotePriceHistory` · used by 2: screens/BridgeScreen.tsx, netWorthSnapshotStorage.ts · tests: `npm test -- --runTestsByPath src/storage/__tests__/quotePriceHistoryStorage.test.ts`</sub>
 
 ### **releaseNotesStorage.ts** — Release Notes Seen-State Storage
 Remembers the last release-notes version the user saw (drives the "What's new" prompt) and a one-shot flag set just before an OTA reload we initiated, so the next launch can tell an update install apart from a normal cold start.
@@ -188,11 +190,11 @@ Remembers the last release-notes version the user saw (drives the "What's new" p
 
 ### **reviewInboxStorage.ts** — Review Inbox Storage
 Two per-device collections behind the bank-connections Review Inbox:
-<sub>~300 lines · exports: `MAX_INBOX_SIZE`, `LEDGER_TTL_DAYS`, `MAX_SKIPPED_SIZE`, `SKIPPED_TTL_DAYS`, `getPendingTransactions`, `upsertPendingTransactions`, `removePendingTransaction`, `removePendingTransactions`, `purgePendingForConnection`, `getIngestLedger`, `recordLedgerEntries`, `mergeLedgerFromSync`, `forgetLedgerDecision`, `pruneLedger` +5 more · used by 7: components/ReviewInboxModal.tsx, connections/ConnectionsProvider.tsx, services/connections/connectionsSyncService.ts, services/connections/csvStatementImport.ts, … · tests: connectionsSyncService.test.ts, reviewInboxService.test.ts, reviewInboxStorage.test.ts</sub>
+<sub>~300 lines · exports: `MAX_INBOX_SIZE`, `LEDGER_TTL_DAYS`, `MAX_SKIPPED_SIZE`, `SKIPPED_TTL_DAYS`, `getPendingTransactions`, `upsertPendingTransactions`, `removePendingTransaction`, `removePendingTransactions`, `purgePendingForConnection`, `getIngestLedger`, `recordLedgerEntries`, `mergeLedgerFromSync`, `forgetLedgerDecision`, `pruneLedger` +5 more · used by 7: components/ReviewInboxModal.tsx, connections/ConnectionsProvider.tsx, services/connections/connectionsSyncService.ts, services/connections/csvStatementImport.ts, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsSyncService.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/reviewInboxService.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/reviewInboxStorage.test.ts`</sub>
 
 ### **savingsGoalStorage.ts** — Savings Goal Storage
 CRUD for savings goals. Synced with the partner: deletes are tombstones (see tombstones.ts) so they propagate and can be undone, merges are last-write-wins by updatedAt.
-<sub>~200 lines · exports: `getSavingsGoals`, `getSavingsGoalsIncludingDeleted`, `mergeSavingsGoalsFromSync`, `saveSavingsGoals`, `addSavingsGoal`, `updateSavingsGoal`, `updateSavingsGoalPriorities`, `deleteSavingsGoal`, `restoreSavingsGoal` · used by 14: components/PurchasePlanList.tsx, components/PurchasePlannerCard.tsx, components/ReviewInboxModal.tsx, screens/BridgeScreen.tsx, … · tests: diffEngine.collections.test.ts, currencyMigration.test.ts, demoDataStartupSmoke.test.ts, spreadsheetExport.test.ts</sub>
+<sub>~200 lines · exports: `getSavingsGoals`, `getSavingsGoalsIncludingDeleted`, `mergeSavingsGoalsFromSync`, `saveSavingsGoals`, `addSavingsGoal`, `updateSavingsGoal`, `updateSavingsGoalPriorities`, `deleteSavingsGoal`, `restoreSavingsGoal` · used by 14: components/PurchasePlanList.tsx, components/PurchasePlannerCard.tsx, components/ReviewInboxModal.tsx, screens/BridgeScreen.tsx, … · tests: `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.collections.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/currencyMigration.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/spreadsheetExport.test.ts`</sub>
 
 ### **statementImportMappingsStorage.ts** — Statement Import Mappings Storage
 Remembers, per bank CSV layout, which columns the user confirmed as the date / description / amount(s) and the account label they gave the file (see utils/bankCsvImport).
@@ -200,23 +202,23 @@ Remembers, per bank CSV layout, which columns the user confirmed as the date / d
 
 ### **subscriptionIgnoreStorage.ts** — Subscription Ignore List Storage
 Device-local list of merchant keys the user marked "not a subscription" in the Subscription Detective card.
-<sub>~60 lines · exports: `MAX_IGNORED_SUBSCRIPTION_MERCHANTS`, `parseIgnoredMerchants`, `getIgnoredSubscriptionMerchants`, `ignoreSubscriptionMerchant`, `unignoreSubscriptionMerchant` · used by 1: components/SubscriptionDetectiveCard.tsx · tests: subscriptionIgnoreStorage.test.ts</sub>
+<sub>~60 lines · exports: `MAX_IGNORED_SUBSCRIPTION_MERCHANTS`, `parseIgnoredMerchants`, `getIgnoredSubscriptionMerchants`, `ignoreSubscriptionMerchant`, `unignoreSubscriptionMerchant` · used by 1: components/SubscriptionDetectiveCard.tsx · tests: `npm test -- --runTestsByPath src/storage/__tests__/subscriptionIgnoreStorage.test.ts`</sub>
 
 ### **syncActivityStorage.ts** — Sync Activity Storage
 Device-local log of what recent partner syncs delivered - counts per collection only (sync/syncActivity), newest first, capped. Deliberately NOT synced or exported: it describes this phone's view of the exchange, and it holds nothing a backup needs.
-<sub>~50 lines · exports: `MAX_SYNC_ACTIVITY_RECORDS`, `getSyncActivityLog`, `recordSyncActivity`, `clearSyncActivityLog` · used by 2: screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx · tests: syncActivityStorage.test.ts</sub>
+<sub>~50 lines · exports: `MAX_SYNC_ACTIVITY_RECORDS`, `getSyncActivityLog`, `recordSyncActivity`, `clearSyncActivityLog` · used by 2: screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx · tests: `npm test -- --runTestsByPath src/storage/__tests__/syncActivityStorage.test.ts`</sub>
 
 ### **tipJarNudgeStorage.ts** — Tip Jar nudge state
 The win counter and "last shown" stamp behind the occasional Tip Jar mention after a payment, payoff, or settled bill (utils/tipJarNudge).
-<sub>~40 lines · exports: `getTipJarNudgeState`, `recordTipJarWin`, `clearTipJarNudgeState` · used by 1: tipjar/TipJarProvider.tsx · tests: tipJarNudgeStorage.test.ts</sub>
+<sub>~40 lines · exports: `getTipJarNudgeState`, `recordTipJarWin`, `clearTipJarNudgeState` · used by 1: tipjar/TipJarProvider.tsx · tests: `npm test -- --runTestsByPath src/storage/__tests__/tipJarNudgeStorage.test.ts`</sub>
 
 ### **tombstones.ts** — Tombstone Helpers
 Shared utilities for soft-delete (tombstone) records used by every collection that participates in P2P sync (debts, payments, budget entries, savings goals, asset accounts).
-<sub>~100 lines · exports: `TOMBSTONE_TTL_MS`, `Tombstoneable`, `isLive`, `filterLive`, `tombstone`, `untombstone`, `mergePreservingTombstones`, `purgeExpiredTombstones` · used by 9: assetAccountStorage.ts, budgetStorage.ts, businessStorage.ts, collectionRepair.ts, … · tests: collectionRepair.test.ts, tombstones.test.ts</sub>
+<sub>~100 lines · exports: `TOMBSTONE_TTL_MS`, `Tombstoneable`, `isLive`, `filterLive`, `tombstone`, `untombstone`, `mergePreservingTombstones`, `purgeExpiredTombstones` · used by 9: assetAccountStorage.ts, budgetStorage.ts, businessStorage.ts, collectionRepair.ts, … · tests: `npm test -- --runTestsByPath src/storage/__tests__/collectionRepair.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/tombstones.test.ts`</sub>
 
 ### **trackingReminderSettingsStorage.ts** — Tracking Reminder Settings Storage
 Settings for the opt-in local reminders (expense-tracking check-ins and payment heads-ups): cadence, hour and lead days, each sanitized against its allowed values on read, plus a flag recording that the one-time reminder offer was answered so it is never …
-<sub>~100 lines · exports: `getTrackingReminderSettings`, `setTrackingReminderSettings`, `hasStoredTrackingReminderSettings`, `getTrackingReminderOfferDismissed`, `markTrackingReminderOfferDismissed` · used by 7: components/TrackingReminderOfferCard.tsx, components/TrackingRemindersModal.tsx, notifications/cardFeeReminders.ts, notifications/paymentReminders.ts, … · tests: trackingReminderSettingsStorage.test.ts</sub>
+<sub>~100 lines · exports: `getTrackingReminderSettings`, `setTrackingReminderSettings`, `hasStoredTrackingReminderSettings`, `getTrackingReminderOfferDismissed`, `markTrackingReminderOfferDismissed` · used by 7: components/TrackingReminderOfferCard.tsx, components/TrackingRemindersModal.tsx, notifications/cardFeeReminders.ts, notifications/paymentReminders.ts, … · tests: `npm test -- --runTestsByPath src/storage/__tests__/trackingReminderSettingsStorage.test.ts`</sub>
 
 ### **updatePreferencesStorage.ts** — Update Preferences Storage
 OTA update preferences: automatic vs manual update mode and when the app last checked. Reset with user data (see RESET_KEYS in debtStorage.ts).
@@ -224,4 +226,4 @@ OTA update preferences: automatic vs manual update mode and when the app last ch
 
 ### **userStorage.ts** — User Storage Utility
 Manages anonymous user accounts. Users are identified by a UUID generated on first launch - no email, phone number, or any personal information is required.
-<sub>~200 lines · exports: `getOrCreateUser`, `getUser`, `updateDisplayName`, `completeOnboarding`, `resetOnboardingStatus`, `updateCurrencyPreference`, `deleteAccount` · used by 11: App.tsx, currency/CurrencyProvider.tsx, screens/OnboardingScreen.tsx, screens/ProfileScreen.tsx, … · tests: resetCoverage.test.ts, pairingService.test.ts, syncOrchestrator.test.ts, demoDataStartupSmoke.test.ts</sub>
+<sub>~200 lines · exports: `getOrCreateUser`, `getUser`, `updateDisplayName`, `completeOnboarding`, `resetOnboardingStatus`, `updateCurrencyPreference`, `deleteAccount` · used by 11: App.tsx, currency/CurrencyProvider.tsx, screens/OnboardingScreen.tsx, screens/ProfileScreen.tsx, … · tests: `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/pairingService.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/syncOrchestrator.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`</sub>

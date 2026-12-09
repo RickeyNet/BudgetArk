@@ -6,6 +6,8 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ## `src/screens/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **AchievementsScreen.tsx** — Achievements Screen
 Modal grid of every Ark badge. Re-evaluates on open so users see retroactive unlocks immediately when this lands in an update.
 <sub>~550 lines · exports: `AchievementsScreen (default)` · used by 2: BridgeScreen.tsx, profile/ProfileCard.tsx</sub>
@@ -35,6 +37,8 @@ Displays the anonymous user's profile and app settings. Features: - Shows the au
 <sub>~900 lines · exports: `ProfileScreen (default)` · used by 1: navigation/AppNavigator.tsx</sub>
 
 ## `src/screens/profile/`
+
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
 
 ### **AboutSection.tsx** — About Section
 The ABOUT card (current version + release notes, website + GitHub links) and the release-notes browser modal. The modal's visibility stays in ProfileScreen because the "What's new" deep link (openReleaseNotes) opens it from there; the accordion state is local.

@@ -3,85 +3,86 @@
 
 76 `@budgetark_*` keys. **Reset**: what Reset All Data does (lists in `src/storage/debtStorage.ts`: `RESET_KEYS`,
 `KEPT_ON_RESET`, `CLEARED_ELSEWHERE_ON_RESET`; `src/storage/__tests__/resetCoverage.test.ts` fails on a key in none).
-**Backup**: in `importData.ts` `KEYS` (exported and restored). **Sync-aware**: its module exports a `*FromSync`
-function (partner sync merges it; the `SyncDiff` field is in `src/sync/types.ts`).
-A new key: decide all three columns (`src/storage/CLAUDE.md`).
+**JSON export**: outgoing fields in `exportData.ts`. **Restorable**: keys staged for writing in `importData.ts`;
+restores depend on the fields present and validation. **Outgoing partner diff**: the `SyncDiff` fields
+derived from this key when sharing is enabled. “Not sent” refers only to the outgoing diff, not backups or pairing messages.
+A new key: decide reset, export, restore and sync (`src/storage/CLAUDE.md`).
 
-| key | module | reset | backup | sync-aware |
-| --- | --- | --- | :---: | :---: |
-| `@budgetark_account_value_history` | `storage/accountValueSnapshotStorage.ts` | wiped |  |  |
-| `@budgetark_achievement_stats` | `storage/achievementStatsStorage.ts` | wiped | yes |  |
-| `@budgetark_achievements` | `storage/achievementsStorage.ts` | wiped | yes |  |
-| `@budgetark_acked_feature_badges` | `storage/featureSpotlightStorage.ts` | **kept**: app bookkeeping: NEW badges seen on this device |  |  |
-| `@budgetark_app_lock` | `storage/appLockStorage.ts` | wiped |  |  |
-| `@budgetark_asset_accounts` | `storage/assetAccountStorage.ts` | wiped | yes | yes |
-| `@budgetark_attachment_sweep_last_run` | `services/attachments/attachmentSweepRunner.ts` | **kept**: app bookkeeping: maintenance timestamp |  |  |
-| `@budgetark_auto_backup_settings` | `storage/autoBackupSettingsStorage.ts` | wiped |  |  |
-| `@budgetark_background_effects_enabled` | `theme/appearanceBoot.ts` | **kept**: cosmetic preference |  |  |
-| `@budgetark_backup_reminder` | `storage/backupReminderStorage.ts` | wiped |  |  |
-| `@budgetark_bank_connections` | `storage/connectionsStorage.ts` | wiped |  |  |
-| `@budgetark_budget_entries` | `storage/budgetStorage.ts` | wiped | yes | yes |
-| `@budgetark_budget_limits_by_month` | `storage/budgetStorage.ts` | wiped | yes | yes |
-| `@budgetark_businesses` | `storage/businessStorage.ts` | wiped | yes | yes |
-| `@budgetark_card_benefits` | `storage/cardBenefitsStorage.ts` | wiped | yes | yes |
-| `@budgetark_card_keepalive_dismissals` | `storage/cardKeepAliveDismissalStorage.ts` | wiped | yes |  |
-| `@budgetark_category_bucket_overrides` | `storage/categoryBucketOverridesStorage.ts` | wiped | yes | yes |
-| `@budgetark_coachmarks` | `storage/coachmarksStorage.ts` | wiped |  |  |
-| `@budgetark_connection_ingest_ledger` | `storage/reviewInboxStorage.ts` | wiped |  | yes |
-| `@budgetark_connection_secrets` | `storage/connectionSecretsStorage.ts` | wiped |  |  |
-| `@budgetark_connections_settings` | `storage/connectionsSettingsStorage.ts` | wiped |  |  |
-| `@budgetark_custom_categories` | `storage/customCategoriesStorage.ts` | wiped | yes | yes |
-| `@budgetark_debt_due_dismissals` | `storage/debtDueReminderStorage.ts` | wiped | yes |  |
-| `@budgetark_debt_milestones` | `storage/debtMilestoneStorage.ts` | wiped | yes | yes |
-| `@budgetark_debts` | `storage/debtStorage.ts` | wiped | yes | yes |
-| `@budgetark_density_id` | `theme/appearanceBoot.ts` | **kept**: cosmetic preference |  |  |
-| `@budgetark_device_id` | `storage/deviceIdStorage.ts` | **kept**: device identity |  |  |
-| `@budgetark_exchange_rates_settings` | `storage/exchangeRatesSettingsStorage.ts` | **kept**: device setting for public rate fetching, no user data |  |  |
-| `@budgetark_external_account_links` | `storage/externalAccountLinksStorage.ts` | wiped |  |  |
-| `@budgetark_fx_converter_rates` | `utils/exchangeRates.ts` | **kept**: cache of public exchange rates (converter) |  |  |
-| `@budgetark_fx_rates` | `utils/exchangeRates.ts` | **kept**: cache of public exchange rates |  |  |
-| `@budgetark_haptics_enabled` | `storage/hapticsStorage.ts` | **kept**: cosmetic preference |  |  |
-| `@budgetark_hidden_builtin_categories` | `storage/hiddenCategoriesStorage.ts` | wiped |  |  |
-| `@budgetark_holdings` | `storage/holdingsStorage.ts` | wiped | yes | yes |
-| `@budgetark_holdings_settings` | `storage/holdingsSettingsStorage.ts` | wiped |  |  |
-| `@budgetark_language_id` | `theme/appearanceBoot.ts` | **kept**: cosmetic preference (app language) |  |  |
-| `@budgetark_last_seen_release_notes_version` | `storage/releaseNotesStorage.ts` | wiped |  |  |
-| `@budgetark_learning_progress` | `storage/learningProgressStorage.ts` | wiped | yes |  |
-| `@budgetark_master_key_device_only` | `platform/desktopStoragePolicy.ts`, `storage/encryptedStorage.ts` | **kept**: device identity: the encryption master key |  |  |
-| `@budgetark_merchant_rules` | `storage/merchantRulesStorage.ts` | wiped |  |  |
-| `@budgetark_month_balance_prompt` | `storage/monthlyBalanceStorage.ts` | wiped |  | yes |
-| `@budgetark_month_start_balances` | `storage/monthlyBalanceStorage.ts` | wiped | yes | yes |
-| `@budgetark_net_worth_goal` | `storage/netWorthGoalStorage.ts` | wiped |  |  |
-| `@budgetark_net_worth_snapshots` | `storage/netWorthSnapshotStorage.ts` | wiped | yes |  |
-| `@budgetark_open_ark_setup_once` | `storage/arkSetupStorage.ts` | wiped |  |  |
-| `@budgetark_ota_update_installed` | `storage/releaseNotesStorage.ts` | wiped |  |  |
-| `@budgetark_pairing` | `sync/pairingStorage.ts` | wiped by clearPairingState (sync/pairingStorage.ts) |  |  |
-| `@budgetark_paycheck_cycle` | `storage/paycheckCycleStorage.ts` | wiped |  |  |
-| `@budgetark_payments` | `storage/debtStorage.ts` | wiped | yes | yes |
-| `@budgetark_payoff_strategy` | `storage/debtStorage.ts` | wiped | yes | yes |
-| `@budgetark_pending_transactions` | `storage/reviewInboxStorage.ts` | wiped |  | yes |
-| `@budgetark_people` | `storage/personStorage.ts` | wiped | yes | yes |
-| `@budgetark_privacy_mode` | `storage/privacyStorage.ts` | **kept**: device protection; turning it off by reset would expose the next screen |  |  |
-| `@budgetark_purchase_plan_settings` | `storage/purchasePlanSettingsStorage.ts` | wiped |  |  |
-| `@budgetark_quarterly_tax_paid` | `storage/quarterlyTaxPaidStorage.ts` | wiped |  |  |
-| `@budgetark_quote_cache` | `storage/quoteCacheStorage.ts` | wiped |  |  |
-| `@budgetark_quote_price_history` | `storage/quotePriceHistoryStorage.ts` | wiped |  |  |
-| `@budgetark_savings_goals` | `storage/savingsGoalStorage.ts` | wiped | yes | yes |
-| `@budgetark_seen_feature_spotlights` | `storage/featureSpotlightStorage.ts` | **kept**: app bookkeeping: feature spotlights seen on this device |  |  |
-| `@budgetark_skipped_transactions` | `storage/reviewInboxStorage.ts` | wiped |  | yes |
-| `@budgetark_statement_import_mappings` | `storage/statementImportMappingsStorage.ts` | wiped |  |  |
-| `@budgetark_subscription_ignored_merchants` | `storage/subscriptionIgnoreStorage.ts` | wiped |  |  |
-| `@budgetark_surface_style_id` | `theme/appearanceBoot.ts` | **kept**: cosmetic preference |  |  |
-| `@budgetark_sync_activity` | `storage/syncActivityStorage.ts` | wiped |  |  |
-| `@budgetark_sync_backfill_dismissals_v1` | `sync/diffEngine.ts` | wiped |  |  |
-| `@budgetark_sync_backfill_done_v1` | `sync/diffEngine.ts` | wiped |  |  |
-| `@budgetark_sync_meta` | `sync/pairingStorage.ts` | wiped by clearPairingState (sync/pairingStorage.ts) |  |  |
-| `@budgetark_sync_peer_groups` | `sync/pairingStorage.ts` | wiped by clearPairingState (sync/pairingStorage.ts) |  |  |
-| `@budgetark_sync_preferences` | `sync/pairingStorage.ts` | wiped |  |  |
-| `@budgetark_text_size_id` | `theme/appearanceBoot.ts` | **kept**: cosmetic preference |  |  |
-| `@budgetark_theme_id` | `theme/appearanceBoot.ts` | **kept**: cosmetic preference |  |  |
-| `@budgetark_tip_nudge` | `storage/tipJarNudgeStorage.ts` | **kept**: app bookkeeping: Tip Jar mention cadence, no financial data |  |  |
-| `@budgetark_tracking_reminder_offer` | `storage/trackingReminderSettingsStorage.ts` | wiped |  |  |
-| `@budgetark_tracking_reminder_settings` | `storage/trackingReminderSettingsStorage.ts` | wiped |  |  |
-| `@budgetark_update_preferences` | `storage/updatePreferencesStorage.ts` | wiped |  |  |
-| `@budgetark_user` | `storage/userStorage.ts` | wiped by deleteAccount (storage/userStorage.ts) | yes |  |
+| key | module | reset | JSON export | restorable | outgoing partner diff |
+| --- | --- | --- | --- | --- | --- |
+| `@budgetark_account_value_history` | `storage/accountValueSnapshotStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_achievement_stats` | `storage/achievementStatsStorage.ts` | wiped | `achievementStats` | yes | not sent |
+| `@budgetark_achievements` | `storage/achievementsStorage.ts` | wiped | `achievements` | yes | not sent |
+| `@budgetark_acked_feature_badges` | `storage/featureSpotlightStorage.ts` | **kept**: app bookkeeping: NEW badges seen on this device | not exported | no | not sent |
+| `@budgetark_app_lock` | `storage/appLockStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_asset_accounts` | `storage/assetAccountStorage.ts` | wiped | `assetAccounts` | yes | `assetAccounts` |
+| `@budgetark_attachment_sweep_last_run` | `services/attachments/attachmentSweepRunner.ts` | **kept**: app bookkeeping: maintenance timestamp | not exported | no | not sent |
+| `@budgetark_auto_backup_settings` | `storage/autoBackupSettingsStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_background_effects_enabled` | `theme/appearanceBoot.ts` | **kept**: cosmetic preference | not exported | no | not sent |
+| `@budgetark_backup_reminder` | `storage/backupReminderStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_bank_connections` | `storage/connectionsStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_budget_entries` | `storage/budgetStorage.ts` | wiped | `budgetEntries` | yes | `budgetEntries` (non-private entries only) |
+| `@budgetark_budget_limits_by_month` | `storage/budgetStorage.ts` | wiped | `budgetLimits` (legacy current month), `budgetLimitsByMonth` | yes | `budgetLimits` |
+| `@budgetark_businesses` | `storage/businessStorage.ts` | wiped | `businesses` | yes | `businesses` |
+| `@budgetark_card_benefits` | `storage/cardBenefitsStorage.ts` | wiped | `cardInsights` (when tracked; excludes bank links and do-not-re-add markers) | yes | `cardInsights` (card parts only; excludes bank pointers and do-not-re-add markers) |
+| `@budgetark_card_keepalive_dismissals` | `storage/cardKeepAliveDismissalStorage.ts` | wiped | `cardKeepAliveDismissals` | yes | not sent |
+| `@budgetark_category_bucket_overrides` | `storage/categoryBucketOverridesStorage.ts` | wiped | `categoryBucketOverrides` | yes | `categoryBucketOverrides` |
+| `@budgetark_coachmarks` | `storage/coachmarksStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_connection_ingest_ledger` | `storage/reviewInboxStorage.ts` | wiped | not exported | no | `dismissedTransactions` (dismissals only) |
+| `@budgetark_connection_secrets` | `storage/connectionSecretsStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_connections_settings` | `storage/connectionsSettingsStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_custom_categories` | `storage/customCategoriesStorage.ts` | wiped | `customCategories` | yes | `customCategories` |
+| `@budgetark_debt_due_dismissals` | `storage/debtDueReminderStorage.ts` | wiped | `debtDueDismissals` | yes | not sent |
+| `@budgetark_debt_milestones` | `storage/debtMilestoneStorage.ts` | wiped | `debtMilestones` | yes | `debtMilestonePlan` |
+| `@budgetark_debts` | `storage/debtStorage.ts` | wiped | `debts` | yes | `debts` |
+| `@budgetark_density_id` | `theme/appearanceBoot.ts` | **kept**: cosmetic preference | not exported | no | not sent |
+| `@budgetark_device_id` | `storage/deviceIdStorage.ts` | **kept**: device identity | not exported | no | not sent |
+| `@budgetark_exchange_rates_settings` | `storage/exchangeRatesSettingsStorage.ts` | **kept**: device setting for public rate fetching, no user data | not exported | no | not sent |
+| `@budgetark_external_account_links` | `storage/externalAccountLinksStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_fx_converter_rates` | `utils/exchangeRates.ts` | **kept**: cache of public exchange rates (converter) | not exported | no | not sent |
+| `@budgetark_fx_rates` | `utils/exchangeRates.ts` | **kept**: cache of public exchange rates | not exported | no | not sent |
+| `@budgetark_haptics_enabled` | `storage/hapticsStorage.ts` | **kept**: cosmetic preference | not exported | no | not sent |
+| `@budgetark_hidden_builtin_categories` | `storage/hiddenCategoriesStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_holdings` | `storage/holdingsStorage.ts` | wiped | `holdings` | yes | `holdings` |
+| `@budgetark_holdings_settings` | `storage/holdingsSettingsStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_language_id` | `theme/appearanceBoot.ts` | **kept**: cosmetic preference (app language) | not exported | no | not sent |
+| `@budgetark_last_seen_release_notes_version` | `storage/releaseNotesStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_learning_progress` | `storage/learningProgressStorage.ts` | wiped | `learningProgress` | yes | not sent |
+| `@budgetark_master_key_device_only` | `platform/desktopStoragePolicy.ts`, `storage/encryptedStorage.ts` | **kept**: device identity: the encryption master key | not exported | no | not sent |
+| `@budgetark_merchant_rules` | `storage/merchantRulesStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_month_balance_prompt` | `storage/monthlyBalanceStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_month_start_balances` | `storage/monthlyBalanceStorage.ts` | wiped | `monthStartBalances` | yes | `monthStartBalances` |
+| `@budgetark_net_worth_goal` | `storage/netWorthGoalStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_net_worth_snapshots` | `storage/netWorthSnapshotStorage.ts` | wiped | `netWorthSnapshots` | yes | `netWorthSnapshots` |
+| `@budgetark_open_ark_setup_once` | `storage/arkSetupStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_ota_update_installed` | `storage/releaseNotesStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_pairing` | `sync/pairingStorage.ts` | wiped by clearPairingState (sync/pairingStorage.ts) | not exported | no | not sent |
+| `@budgetark_paycheck_cycle` | `storage/paycheckCycleStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_payments` | `storage/debtStorage.ts` | wiped | `payments` | yes | `payments` |
+| `@budgetark_payoff_strategy` | `storage/debtStorage.ts` | wiped | `payoffStrategy`, `payoffStrategyUpdatedAt` | yes | `payoffStrategy`, `payoffStrategyUpdatedAt` |
+| `@budgetark_pending_transactions` | `storage/reviewInboxStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_people` | `storage/personStorage.ts` | wiped | `people` | yes | `people` |
+| `@budgetark_privacy_mode` | `storage/privacyStorage.ts` | **kept**: device protection; turning it off by reset would expose the next screen | not exported | no | not sent |
+| `@budgetark_purchase_plan_settings` | `storage/purchasePlanSettingsStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_quarterly_tax_paid` | `storage/quarterlyTaxPaidStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_quote_cache` | `storage/quoteCacheStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_quote_price_history` | `storage/quotePriceHistoryStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_savings_goals` | `storage/savingsGoalStorage.ts` | wiped | `savingsGoals` | yes | `savingsGoals` |
+| `@budgetark_seen_feature_spotlights` | `storage/featureSpotlightStorage.ts` | **kept**: app bookkeeping: feature spotlights seen on this device | not exported | no | not sent |
+| `@budgetark_skipped_transactions` | `storage/reviewInboxStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_statement_import_mappings` | `storage/statementImportMappingsStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_subscription_ignored_merchants` | `storage/subscriptionIgnoreStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_surface_style_id` | `theme/appearanceBoot.ts` | **kept**: cosmetic preference | not exported | no | not sent |
+| `@budgetark_sync_activity` | `storage/syncActivityStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_sync_backfill_dismissals_v1` | `sync/diffEngine.ts` | wiped | not exported | no | not sent |
+| `@budgetark_sync_backfill_done_v1` | `sync/diffEngine.ts` | wiped | not exported | no | not sent |
+| `@budgetark_sync_meta` | `sync/pairingStorage.ts` | wiped by clearPairingState (sync/pairingStorage.ts) | not exported | no | not sent |
+| `@budgetark_sync_peer_groups` | `sync/pairingStorage.ts` | wiped by clearPairingState (sync/pairingStorage.ts) | not exported | no | not sent |
+| `@budgetark_sync_preferences` | `sync/pairingStorage.ts` | wiped | not exported | no | `syncGroups` (enabled group names only) |
+| `@budgetark_text_size_id` | `theme/appearanceBoot.ts` | **kept**: cosmetic preference | not exported | no | not sent |
+| `@budgetark_theme_id` | `theme/appearanceBoot.ts` | **kept**: cosmetic preference | not exported | no | not sent |
+| `@budgetark_tip_nudge` | `storage/tipJarNudgeStorage.ts` | **kept**: app bookkeeping: Tip Jar mention cadence, no financial data | not exported | no | not sent |
+| `@budgetark_tracking_reminder_offer` | `storage/trackingReminderSettingsStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_tracking_reminder_settings` | `storage/trackingReminderSettingsStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_update_preferences` | `storage/updatePreferencesStorage.ts` | wiped | not exported | no | not sent |
+| `@budgetark_user` | `storage/userStorage.ts` | wiped by deleteAccount (storage/userStorage.ts) | `user` (only id, displayName, createdAt, onboardingComplete, currencyPreferenceId) | replace only | not sent |

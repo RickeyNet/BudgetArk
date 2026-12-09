@@ -51,6 +51,8 @@ npm run typecheck      # tsc --noEmit  (ts-jest does NOT type-check; run this)
 npm run lint           # eslint .
 npm run update:message # stamp an EAS OTA update with release-note JSON
 npm run index:agents   # regenerate docs/agents/map (agent file index)
+npm run index:lookup -- <path|export>  # path: importers, tests; export: type/runtime reference lines
+npm run index:copy -- "<English text>|<key>|--dynamic"  # UI text -> i18n key -> t() call sites
 npm run outline -- <file>  # declarations, handlers, effects with line ranges
 ```
 

@@ -18,10 +18,22 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { analyzeModule, isTestHelper, resolveRelative, testCommand } from "./agent-index-modules.mjs";
+import { outgoingFieldsByKey } from "./agent-index-sync.mjs";
+import { symbolReferences } from "./agent-index-references.mjs";
+import { backupFieldsByKey, restoreDestinations } from "./agent-index-backup.mjs";
+import { copyLookup } from "./agent-index-copy.mjs";
+import { workflowCommands } from "./agent-index-workflows.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = path.join(ROOT, "docs", "agents", "map");
 const CHECK = process.argv.includes("--check");
+const LOOKUP = process.argv[2] === "--lookup";
+const COPY = process.argv[2] === "--copy";
+if ((LOOKUP || COPY) && (process.argv.length !== 4 || !process.argv[3].trim())) {
+  console.error("Usage: npm run index:lookup -- <path or export>; npm run index:copy -- <English text, key or --dynamic>");
+  process.exit(2);
+}
 
 const SOURCE_EXT = /\.(ts|tsx|js|mjs|cjs)$/;
 const MAX_SUMMARY = 260;
@@ -49,21 +61,22 @@ const AREAS = [
   { key: "worker", title: "Cloudflare quotes-proxy Worker", prefixes: ["worker/"] },
   {
     key: "tooling",
-    title: "Scripts, lint rules, Expo plugins, native targets, skill checkers",
-    prefixes: ["scripts/", "plugins/", "targets/", "eslint-rules/", ".claude/skills/"],
+    title: "CI workflows, scripts, Metro config, lint rules, Expo plugins, native targets, skill checkers",
+    prefixes: ["scripts/", "plugins/", "targets/", "eslint-rules/", ".claude/skills/", ".github/workflows/", "metro.config.js"],
   },
 ];
 
 // Locale trees are huge, repetitive string tables: summarised, not listed.
 const isLocaleFile = (p) => /^src\/i18n\/locales\//.test(p);
-const isTestFile = (p) => /(__tests__\/|\.test\.(ts|tsx|js|mjs)$)/.test(p);
+const isTestFile = (p) => testCommand(p) !== null;
+const isWorkflow = (p) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(p);
 
 function isIndexable(p) {
   return (
-    SOURCE_EXT.test(p) &&
+    (SOURCE_EXT.test(p) || isWorkflow(p) || /^targets\/.*\.swift$/.test(p)) &&
     !/(^|\/)(node_modules|dist|build|web-dist|coverage)\//.test(p) &&
     (!/\.d\.ts$/.test(p) || p === "src/i18n/i18next.d.ts") &&
-    !/(^|\/)(babel|metro|jest|eslint)\.config\.js$/.test(p)
+    !/(^|\/)(babel|jest|eslint)\.config\.js$/.test(p)
   );
 }
 
@@ -142,43 +155,6 @@ function summarize(src) {
     summary = (dot > 80 ? cut.slice(0, dot + 1) : cut.replace(/\s+\S*$/, "") + " …").trim();
   }
   return { title, summary };
-}
-
-// --- exports + imports ----------------------------------------------------
-
-function exportsOf(src) {
-  const names = new Set();
-  const decl = /^export\s+(?:declare\s+)?(default\s+)?(?:async\s+)?(function\*?|const|let|var|class|abstract\s+class|type|interface|enum)\s+([A-Za-z_$][\w$]*)/gm;
-  let m;
-  while ((m = decl.exec(src))) names.add(m[1] ? `${m[3]} (default)` : m[3]);
-  const list = /^export\s+(?:type\s+)?\{([^}]*)\}(?!\s*from)/gm;
-  while ((m = list.exec(src))) {
-    for (const part of m[1].split(",")) {
-      const n = part.trim().split(/\s+as\s+/).pop()?.replace(/^type\s+/, "").trim();
-      if (n) names.add(n);
-    }
-  }
-  if (/^export\s+\*\s+from/m.test(src)) names.add("* (re-exports)");
-  const def = src.match(/^export\s+default\s+([A-Za-z_$][\w$]*)\s*;?\s*$/m);
-  if (def) names.add(`${def[1]} (default)`);
-  if (/^module\.exports\s*=/m.test(src)) names.add("module.exports");
-  return [...names];
-}
-
-function importSpecifiers(src) {
-  const specs = new Set();
-  const re = /(?:from\s+|import\s*\(\s*|require\s*\(\s*|^import\s+)(["'])(\.{1,2}\/[^"']+)\1/gm;
-  let m;
-  while ((m = re.exec(src))) specs.add(m[2]);
-  return [...specs];
-}
-
-function resolveImport(fromFile, spec, fileSet) {
-  const base = path.posix.normalize(path.posix.join(path.posix.dirname(fromFile), spec));
-  const cands = [base, ...[".ts", ".tsx", ".js", ".mjs", ".cjs"].map((e) => base + e), ...["ts", "tsx", "js"].map((e) => `${base}/index.${e}`)];
-  // `./foo.js` in ESM-style TS may point at foo.ts.
-  if (/\.js$/.test(base)) cands.push(base.replace(/\.js$/, ".ts"), base.replace(/\.js$/, ".tsx"));
-  return cands.find((c) => fileSet.has(c)) ?? null;
 }
 
 // Rounded so routine edits don't make the committed map stale; the number
@@ -320,11 +296,12 @@ function storageKeys(srcCache, sources) {
   const pairs = (b) => new Map([...b.matchAll(/"(@budgetark_\w+)":\s*"([^"]*)"/g)].map((m) => [m[1], m[2]]));
   const kept = pairs(keptBlock);
   const elsewhere = pairs(elsewhereBlock);
-  const backup = new Set([...backupBlock.matchAll(KEY_LITERAL)].map((m) => m[1]));
+  const restores = restoreDestinations(imp);
 
   // Owner: a file naming the key outside the decision lists themselves.
   const owners = new Map();
-  for (const p of [...sources, "App.tsx"]) {
+  for (const p of sources) {
+    if (isTestHelper(p) || (p !== "App.tsx" && !p.startsWith("src/"))) continue;
     let src = srcCache.get(p);
     if (!src) continue;
     if (p === "src/storage/debtStorage.ts") src = src.replace(resetBlock, "").replace(keptBlock, "").replace(elsewhereBlock, "");
@@ -334,16 +311,19 @@ function storageKeys(srcCache, sources) {
       owners.get(m[1]).add(p);
     }
   }
-  const all = [...new Set([...owners.keys(), ...reset, ...kept.keys(), ...elsewhere.keys()])].sort();
-  return all.map((key) => {
+  const keys = new Set([...owners.keys(), ...reset, ...kept.keys(), ...elsewhere.keys()]);
+  const exported = backupFieldsByKey(keys, srcCache.get("src/utils/exportData.ts"));
+  const syncFields = outgoingFieldsByKey(keys, srcCache.get("src/sync/types.ts"));
+  return [...keys].sort().map((key) => {
     const files = [...(owners.get(key) ?? [])].sort();
-    const synced = files.some((f) => /export (const|async function|function) \w*FromSync\b/.test(srcCache.get(f) ?? ""));
     let onReset;
     if (reset.has(key)) onReset = "wiped";
     else if (elsewhere.has(key)) onReset = `wiped by ${elsewhere.get(key)}`;
     else if (kept.has(key)) onReset = `**kept**: ${kept.get(key)}`;
     else onReset = "**UNDECIDED** (resetCoverage.test.ts fails)";
-    return { key, files, onReset, backup: backup.has(key), synced };
+    const restored = restores.get(key) ?? "no";
+    return { key, files, onReset, restored, exported: exported.get(key)?.join(", ") ?? "not exported",
+      sync: syncFields.get(key)?.join(", ") ?? "not sent" };
   });
 }
 
@@ -354,58 +334,103 @@ function renderStorageKeys(rows) {
     "",
     `${rows.length} \`@budgetark_*\` keys. **Reset**: what Reset All Data does (lists in \`src/storage/debtStorage.ts\`: \`RESET_KEYS\`,`,
     "`KEPT_ON_RESET`, `CLEARED_ELSEWHERE_ON_RESET`; `src/storage/__tests__/resetCoverage.test.ts` fails on a key in none).",
-    "**Backup**: in `importData.ts` `KEYS` (exported and restored). **Sync-aware**: its module exports a `*FromSync`",
-    "function (partner sync merges it; the `SyncDiff` field is in `src/sync/types.ts`).",
-    "A new key: decide all three columns (`src/storage/CLAUDE.md`).",
+    "**JSON export**: outgoing fields in `exportData.ts`. **Restorable**: keys staged for writing in `importData.ts`;",
+    "restores depend on the fields present and validation. **Outgoing partner diff**: the `SyncDiff` fields",
+    "derived from this key when sharing is enabled. “Not sent” refers only to the outgoing diff, not backups or pairing messages.",
+    "A new key: decide reset, export, restore and sync (`src/storage/CLAUDE.md`).",
     "",
-    "| key | module | reset | backup | sync-aware |",
-    "| --- | --- | --- | :---: | :---: |",
+    "| key | module | reset | JSON export | restorable | outgoing partner diff |",
+    "| --- | --- | --- | --- | --- | --- |",
   ];
   for (const r of rows) {
     const mod = r.files.length ? r.files.map((f) => `\`${f.replace(/^src\//, "")}\``).join(", ") : "—";
-    out.push(`| \`${r.key}\` | ${mod} | ${esc(r.onReset)} | ${r.backup ? "yes" : ""} | ${r.synced ? "yes" : ""} |`);
+    out.push(`| \`${r.key}\` | ${mod} | ${esc(r.onReset)} | ${r.exported} | ${r.restored} | ${r.sync} |`);
   }
   return out.join("\n") + "\n";
 }
 
 // --- build ----------------------------------------------------------------
 
-function build() {
-  const all = trackedFiles();
+function contractSuites(p) {
+  if (p.includes("/__tests__/")) return [];
+  const app = p === "App.tsx" || p.startsWith("src/");
+  const suites = [];
+  if (app && /\.tsx?$/.test(p)) suites.push("src/storage/__tests__/resetCoverage.test.ts");
+  if ((app || /^desktop\/(?:main|preload)\//.test(p)) && /\.(ts|tsx|js|mjs)$/.test(p) && !p.endsWith(".d.ts")) {
+    suites.push("src/__tests__/egressAllowlist.test.ts");
+  }
+  if (p === "src/sync/types.ts") suites.push("src/sync/__tests__/syncDiffContract.test.ts");
+  return suites;
+}
+
+function build(all, srcCache) {
   const fileSet = new Set(all);
   const sources = all.filter((p) => !isTestFile(p) && !isLocaleFile(p));
   const tests = all.filter(isTestFile);
 
-  const srcCache = new Map(all.map((p) => [p, read(p)]));
+  const packages = new Map(["package.json", "desktop/package.json", "worker/quotes-proxy/package.json"]
+    .map((p) => [p, JSON.parse(read(p)).scripts]));
+  const commands = new Map();
+  const runBy = new Map();
+  for (const p of all.filter(isWorkflow)) {
+    const steps = workflowCommands(srcCache.get(p), packages, fileSet);
+    commands.set(p, steps.map((s) => s.label));
+    for (const { target, label } of steps) {
+      if (!target) continue;
+      if (!runBy.has(target)) runBy.set(target, []);
+      runBy.get(target).push(`${p} → ${label}`);
+    }
+  }
 
   // Reverse import graph (tests excluded from "used by", counted separately).
   const usedBy = new Map();
   const testedBy = new Map();
+  const supportedBy = new Map();
+  const moduleExports = new Map();
   for (const f of all) {
-    if (isLocaleFile(f)) continue;
-    for (const spec of importSpecifiers(srcCache.get(f))) {
-      const target = resolveImport(f, spec, fileSet);
-      if (!target || target === f) continue;
-      const bucket = isTestFile(f) ? testedBy : usedBy;
-      if (!bucket.has(target)) bucket.set(target, new Set());
-      bucket.get(target).add(f);
+    if (isLocaleFile(f) || !SOURCE_EXT.test(f)) continue;
+    const info = analyzeModule(f, srcCache.get(f));
+    moduleExports.set(f, info.exports);
+    const bucket = isTestFile(f) ? testedBy : isTestHelper(f) ? supportedBy : usedBy;
+    for (const spec of info.imports) {
+      for (const target of resolveRelative(f, spec, fileSet)) {
+        if (target.path === f) continue;
+        if (!bucket.has(target.path)) bucket.set(target.path, new Set());
+        const label = bucket === usedBy && target.platform ? `${f} (${target.platform})` : f;
+        bucket.get(target.path).add(label);
+      }
     }
   }
 
+  // Metro aliases are package imports, not relative source imports. Point to
+  // their actual registration rather than guessing callers of rewritten RN APIs.
+  const shimPaths = new Set([...srcCache.get("metro.config.js").matchAll(/\bshim\(\s*(["'])([^"']+)\1\s*\)/g)]
+    .map((m) => `src/platform/web/${m[2]}`));
   const areaFiles = new Map(AREAS.map((a) => [a.key, []]));
   for (const p of sources) {
     const area = AREAS.find((a) => a.prefixes.some((pre) => p === pre || p.startsWith(pre)));
     if (!area) continue;
     const src = srcCache.get(p);
-    const { title, summary } = summarize(src);
+    const { title, summary } = isWorkflow(p)
+      ? { title: src.match(/^name:\s*(.+)$/m)?.[1], summary: "GitHub Actions workflow." }
+      : summarize(src);
+    let entryPoint;
+    if (shimPaths.has(p)) entryPoint = "selected by metro.config.js (web shim)";
+    else if (isWorkflow(p)) entryPoint = "GitHub Actions";
+    else if (p === "targets/quickentry/index.swift") entryPoint = "iOS WidgetKit extension";
     areaFiles.get(area.key).push({
       path: p,
       title,
       summary,
       lines: roundLines(src.split("\n").length),
-      exports: exportsOf(src),
+      exports: moduleExports.get(p) ?? [],
       usedBy: [...(usedBy.get(p) ?? [])].sort(),
       tests: [...(testedBy.get(p) ?? [])].sort(),
+      support: [...(supportedBy.get(p) ?? [])].sort(),
+      contracts: contractSuites(p),
+      commands: commands.get(p) ?? [],
+      runBy: runBy.get(p) ?? [],
+      entryPoint,
     });
   }
 
@@ -414,7 +439,7 @@ function build() {
   for (const area of AREAS) {
     const files = areaFiles.get(area.key);
     if (!files.length) continue;
-    outputs.set(`${area.key}.md`, renderArea(area, files, srcCache));
+    outputs.set(`${area.key}.md`, renderArea(area, files));
     const totalLines = files.reduce((n, f) => n + f.lines, 0);
     const tested = files.filter((f) => f.tests.length).length;
     overview.push(`| [${area.key}](${area.key}.md) | ${area.title} | ${files.length} | ${totalLines.toLocaleString("en-US")} | ${tested} |`);
@@ -440,7 +465,7 @@ function build() {
   outputs.set("storage-keys.md", renderStorageKeys(keyRows));
 
   outputs.set("INDEX.md", renderIndex(overview, sources.length, tests.length, localeNs, localeLangs, decisions));
-  return outputs;
+  return { outputs, files: [...areaFiles.values()].flat() };
 }
 
 const esc = (s) => s.replace(/\|/g, "\\|");
@@ -470,6 +495,8 @@ function renderArea(area, files) {
   }
   for (const [dir, group] of [...byDir].sort(([a], [b]) => a.localeCompare(b))) {
     out.push(`## \`${dir}/\``, "");
+    const sharedContracts = group[0].contracts.filter((suite) => group.every((f) => f.contracts.includes(suite)));
+    if (sharedContracts.length) out.push(`Also checked by (all files below in this directory): ${sharedContracts.map((p) => `\`${testCommand(p)}\``).join(", ")}.`, "");
     for (const f of group) {
       const name = path.posix.basename(f.path);
       const head = f.title ? `**${name}** — ${f.title}` : `**${name}**`;
@@ -480,15 +507,19 @@ function renderArea(area, files) {
         const shown = f.exports.slice(0, MAX_EXPORTS).map((e) => `\`${e}\``).join(", ");
         meta.push(`exports: ${shown}${f.exports.length > MAX_EXPORTS ? ` +${f.exports.length - MAX_EXPORTS} more` : ""}`);
       }
+      if (f.entryPoint) meta.push(`entry point: ${f.entryPoint}`);
+      if (f.commands.length) meta.push(`runs: ${f.commands.join("; ")}`);
+      if (f.runBy.length) meta.push(`run by: ${f.runBy.join("; ")}`);
       if (f.usedBy.length) {
         const shown = f.usedBy.slice(0, MAX_USED_BY).map((u) => rel(f.path, u)).join(", ");
         meta.push(`used by ${f.usedBy.length}: ${shown}${f.usedBy.length > MAX_USED_BY ? ", …" : ""}`);
-      } else {
-        meta.push("used by: none (entry point, dynamic import, or dead?)");
-      }
+      } else if (!f.entryPoint) meta.push("used by: no indexed source importers");
+      if (f.support.length) meta.push(`test helpers: ${f.support.join(", ")}`);
+      const specific = f.contracts.filter((suite) => !sharedContracts.includes(suite));
+      if (specific.length) meta.push(`also checked by: ${specific.map((p) => testCommand(p)).join(", ")}`);
       if (f.tests.length) {
-        const names = f.tests.map((t) => path.posix.basename(t));
-        meta.push(`tests: ${names.slice(0, MAX_TESTS).join(", ")}${names.length > MAX_TESTS ? ` +${names.length - MAX_TESTS} more` : ""}`);
+        const commands = f.tests.slice(0, MAX_TESTS).map((t) => `\`${testCommand(t)}\``);
+        meta.push(`tests: ${commands.join(", ")}${f.tests.length > MAX_TESTS ? ` +${f.tests.length - MAX_TESTS} more` : ""}`);
       }
       out.push(`<sub>${esc(meta.join(" · "))}</sub>`, "");
     }
@@ -534,8 +565,49 @@ function renderIndex(overview, nSources, nTests, localeNs, localeLangs, decision
 
 // --- write / check --------------------------------------------------------
 
-const outputs = build();
-if (CHECK) {
+const all = trackedFiles();
+const sources = new Map(all.map((p) => [p, read(p)]));
+if (COPY) {
+  const lines = copyLookup(sources, process.argv[3].trim());
+  if (!lines.length) {
+    console.error("No English copy or runtime key matched.");
+    process.exit(1);
+  }
+  console.log(lines.join("\n"));
+  process.exit(0);
+}
+const { outputs, files } = build(all, sources);
+if (LOOKUP) {
+  const query = process.argv[3].trim().replace(/\\/g, "/").replace(/^\.\//, "");
+  const matches = files.filter((f) => f.path === query ||
+    f.exports.some((name) => name === query || name === `${query} (default)` ||
+      (query === "default" && name.endsWith(" (default)"))));
+  if (!matches.length) {
+    console.error(`No indexed source path or export matches "${query}".`);
+    process.exit(1);
+  }
+  const symbols = matches.filter((f) => f.path !== query);
+  for (const platform of ["native", "web"]) {
+    const defs = symbols.filter((f) => /\.web\.[^.]+$/.test(f.path) === (platform === "web"));
+    if (!defs.length) continue;
+    const results = symbolReferences(sources, defs, query, platform);
+    for (const { location, references } of results.values()) {
+      console.log(`${query} — ${location}\nExternal symbol references (${references.size}):`);
+      for (const site of references) console.log(site);
+    }
+  }
+  for (const f of matches.filter((item) => item.path === query)) {
+    console.log([f.path, f.summary, f.entryPoint,
+      `Exports: ${f.exports.join(", ") || "none"}`,
+      `Used by (${f.usedBy.length}):`, ...f.usedBy,
+      ...(f.support.length ? ["Test helpers:", ...f.support] : []),
+      ...(f.contracts.length ? ["Also checked by (contract suites):", ...f.contracts.map(testCommand)] : []),
+      ...(f.commands.length ? ["Runs:", ...f.commands] : []),
+      ...(f.runBy.length ? ["Run by:", ...f.runBy] : []),
+      `Direct tests (${f.tests.length}):`, ...f.tests.map(testCommand), "",
+    ].filter((line) => line !== undefined).join("\n"));
+  }
+} else if (CHECK) {
   const stale = [];
   for (const [name, content] of outputs) {
     const p = path.join(OUT_DIR, name);

@@ -6,17 +6,19 @@ Summary comes from the file's `BudgetArk - <Name>` header; "—" means the file 
 
 ## `src/components/`
 
+Also checked by (all files below in this directory): `npm test -- --runTestsByPath src/storage/__tests__/resetCoverage.test.ts`, `npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts`.
+
 ### **AchievementUnlockModal.tsx** — Achievement Unlock Modal
 Celebrates a newly-unlocked badge with confetti, pulse, and haptic. Consumers pass a queue: when the user dismisses, the next badge in the queue takes the stage. When the queue is empty, the modal hides itself.
 <sub>~200 lines · exports: `AchievementUnlockModal (default)` · used by 1: achievements/AchievementsProvider.tsx</sub>
 
 ### **AddConnectionModal.tsx** — Add Connection Wizard
 Multi-step modal for connecting a bank with the user's OWN credentials: provider -> simplefinToken -> mapAccounts -> done provider -> tellerSetup -> tellerEnroll -> mapAccounts -> done
-<sub>~1500 lines · used by 1: screens/profile/ConnectionsSection.tsx</sub>
+<sub>~1500 lines · exports: `AddConnectionModal (default)` · used by 1: screens/profile/ConnectionsSection.tsx</sub>
 
 ### **AddDebtModal.tsx** — AddDebtModal Component
 A full-screen modal that presents a form for adding a new debt. Collects: debt name, total balance, APR, and minimum monthly payment.
-<sub>~1500 lines · exports: `DebtBankLinkExtras` · used by 1: screens/DebtTrackerScreen.tsx</sub>
+<sub>~1500 lines · exports: `DebtBankLinkExtras`, `AddDebtModal (default)` · used by 1: screens/DebtTrackerScreen.tsx</sub>
 
 ### **AnimatedBar.tsx** — Animated proportion bar
 The thin "how big is this compared with the biggest" bar used by the yearly Insights lists.
@@ -48,11 +50,11 @@ Profile → Settings → App Lock. Set, change, or turn off the app-launch PIN. 
 
 ### **AttachmentSection.tsx** — Receipt photo section (shared by Add/Edit entry modals)
 "RECEIPT PHOTOS" block: thumbnail strip + Take Photo / Choose Photo buttons (hidden at the per-entry cap) + a full-screen viewer.
-<sub>~400 lines · used by 1: BudgetEntryModal.tsx</sub>
+<sub>~400 lines · exports: `AttachmentSection (default)` · used by 1: BudgetEntryModal.tsx</sub>
 
 ### **AttachmentViewerModal.tsx** — Full-screen receipt photo viewer
 Inline <Modal> (no navigator, consistent with the rest of the app): horizontal paging through an entry's receipt photos, decrypted to data URIs on demand. Metadata items whose file isn't on this device (synced from the partner) get a placeholder page.
-<sub>~250 lines · used by 1: AttachmentSection.tsx</sub>
+<sub>~250 lines · exports: `AttachmentViewerModal (default)` · used by 1: AttachmentSection.tsx</sub>
 
 ### **AutoBackupModal.tsx** — Automatic Backups Modal
 Profile → Data → Automatic Backups. Toggle + cadence for the scheduled local backup, a Back Up Now button, and the on-phone backup list with a restore flow (merge or replace, confirmed inline - no stacked modals).
@@ -64,15 +66,15 @@ The confirm-the-mapping step between picking a bank CSV and routing its rows int
 
 ### **BillCalendarModal.tsx** — Bill Calendar Modal
 Month-grid view of when recurring expenses and debt payments land, from utils/billCalendar + utils/debtDueCalendar.
-<sub>~650 lines · used by 1: screens/BudgetScreen.tsx</sub>
+<sub>~650 lines · exports: `BillCalendarModal (default)` · used by 1: screens/BudgetScreen.tsx</sub>
 
 ### **BudgetBucketCard.tsx** — Budget Bucket Card (Needs / Wants / Savings)
 The 50/30/20-style card on the Budget tab: groups this month's spending into needs/wants/savings buckets (built-in mapping + the user's per-category overrides) and shows each bucket against its target share.
-<sub>~350 lines · exports: `BucketCategoryRowItem` · used by 1: screens/BudgetScreen.tsx</sub>
+<sub>~350 lines · exports: `BucketCategoryRowItem`, `BudgetBucketCard (default)` · used by 1: screens/BudgetScreen.tsx</sub>
 
 ### **BudgetEntryModal.tsx** — Budget Entry Modal (add + edit)
 The one form for creating and editing budget entries. Replaces the former AddBudgetEntryModal/EditBudgetEntryModal pair, which duplicated every field section (~67% of each file) and had already drifted in small ways.
-<sub>~2250 lines · used by 1: screens/BudgetScreen.tsx</sub>
+<sub>~2250 lines · exports: `BudgetEntryModal (default)` · used by 1: screens/BudgetScreen.tsx</sub>
 
 ### **BudgetLimitsModal.tsx** — Budget Limits Modal
 Every expense category's monthly limit on one sheet, for the viewed month. Until now a limit could only be set by long-pressing a Spending row, which exists only once the category has spending - so limits were something you set after the fact.
@@ -80,7 +82,7 @@ Every expense category's monthly limit on one sheet, for the viewed month. Until
 
 ### **BusinessReportModal.tsx** — Business Expense Report
 Tax-time view: per-business expense totals for one calendar year, with a category breakdown and a one-way CSV export. Data is loaded on open and aggregated by the pure helpers in utils/businessReport.ts.
-<sub>~600 lines · used by 1: screens/profile/BusinessSection.tsx</sub>
+<sub>~600 lines · exports: `BusinessReportModal (default)` · used by 1: screens/profile/BusinessSection.tsx</sub>
 
 ### **BusinessTenantsPanel.tsx** — Business Tenants
 The rent roll of one business (a rental property): its tenants, each one's monthly rent, what they owe right now, the month-by-month record a quick "log payment", late fees / one-off charges, and a catch-up that adds a back-dated tenant's past payments in one …
@@ -116,7 +118,7 @@ The interest section of one card on the Card insights dashboard: a plain verdict
 
 ### **CardKeepAliveBanner.tsx** — card keep-alive warning banner.
 In-app surface for the inactivity watch: names the specific card and its use-by date (the scheduled notification deliberately can't - security rule 11 keeps names and amounts off the lock screen, so this banner is where the details live).
-<sub>~200 lines · used by 2: screens/BridgeScreen.tsx, screens/DebtTrackerScreen.tsx</sub>
+<sub>~200 lines · exports: `CardKeepAliveBanner (default)` · used by 2: screens/BridgeScreen.tsx, screens/DebtTrackerScreen.tsx</sub>
 
 ### **CardKeepAliveReminderHost.tsx** — app-root host for card keep-alive notifications.
 Renders nothing. Keeps the OS schedule of "use your card soon" nudges current and routes notification taps to the DebtTracker tab, where the keep-alive banner names the specific card (the notification itself is deliberately generic - security rule 11).
@@ -148,31 +150,31 @@ Budget-tab card turning the month-start checking balance into a real cash-flow p
 
 ### **CashFlowChart.tsx** — CashFlowChart
 Monthly income-vs-expense grouped bars with a "net wick" connecting the two tops and a net trend line across months - the candlestick-style cash flow panel from the ui concept. Presentational only; the caller derives the monthly series.
-<sub>~400 lines · exports: `CashFlowPoint` · used by 1: screens/BridgeScreen.tsx</sub>
+<sub>~400 lines · exports: `CashFlowPoint`, `CashFlowChart (default)` · used by 1: screens/BridgeScreen.tsx</sub>
 
 ### **CategoryPillPicker.tsx** — Category Pill Picker
 The category pill-wrap shared by the Add/Edit Entry sheet, the Review Inbox, merchant rules and the Bank Connections wizard.
-<sub>~350 lines · exports: `SELECTABLE_BUDGET_CATEGORIES` · used by 3: BudgetEntryModal.tsx, MerchantRulesModal.tsx, ReviewInboxModal.tsx</sub>
+<sub>~350 lines · exports: `SELECTABLE_BUDGET_CATEGORIES`, `CategoryPillPicker (default)` · used by 3: BudgetEntryModal.tsx, MerchantRulesModal.tsx, ReviewInboxModal.tsx</sub>
 
 ### **CodeChipGrid.tsx** — Code Chip Grid
 Memoized wrap-grid of short-code chips (US states, currency codes). The tax calculator and the currency converter each render two ~50-chip grids beside a text input, so without memoization every keystroke rebuilt around a hundred TouchableOpacity trees.
-<sub>~90 lines · exports: `CodeChipOption`, `CodeChipStyles` · used by 2: CurrencyExchangeCard.tsx, TaxCalculatorCard.tsx</sub>
+<sub>~90 lines · exports: `CodeChipOption`, `CodeChipStyles`, `CodeChipGrid (default)` · used by 2: CurrencyExchangeCard.tsx, TaxCalculatorCard.tsx</sub>
 
 ### **ConfettiBurst.tsx** — Confetti Burst
 Deterministic falling-confetti animation shared by the celebration modals (debt payment / payoff, achievement unlock, lesson complete). Seeded positions (no Math.random) so the burst is identical on every device and never jitters between renders.
-<sub>~150 lines · used by 4: AchievementUnlockModal.tsx, DebtPaymentCelebrationModal.tsx, DebtPayoffCelebrationModal.tsx, lessons/LessonCelebrationModal.tsx</sub>
+<sub>~150 lines · exports: `ConfettiBurst (default)` · used by 4: AchievementUnlockModal.tsx, DebtPaymentCelebrationModal.tsx, DebtPayoffCelebrationModal.tsx, lessons/LessonCelebrationModal.tsx</sub>
 
 ### **ConnectionsAttentionBanner.tsx** — bank connections attention banner.
 Before this, "a bank connection needs attention" (re-auth, a failed sync, or the SimpleFIN Bridge reporting a bank that wants a fresh login) only showed as a small label on Profile -> Bank Connections - easy to miss for days while imports silently stopped.
-<sub>~150 lines · used by 2: screens/BridgeScreen.tsx, screens/BudgetScreen.tsx</sub>
+<sub>~150 lines · exports: `ConnectionsAttentionBanner (default)` · used by 2: screens/BridgeScreen.tsx, screens/BudgetScreen.tsx</sub>
 
 ### **ConnectionsModal.tsx** — Connections Manager
 Modal-as-sub-screen (ManageCategoriesModal pattern) listing the user's bank connections with a per-connection detail view: mapped accounts, last sync, sync-now, and remove-with-confirm.
-<sub>~1500 lines · used by 1: screens/profile/ConnectionsSection.tsx</sub>
+<sub>~1500 lines · exports: `ConnectionsModal (default)` · used by 1: screens/profile/ConnectionsSection.tsx</sub>
 
 ### **CurrencyExchangeCard.tsx** — Currency Exchange Card
 The Charts-tab converter: an amount, From/To currency grids, swap, and a "rates updated" line with manual refresh.
-<sub>~300 lines · used by 1: screens/ChartsScreen.tsx</sub>
+<sub>~300 lines · exports: `CurrencyExchangeCard (default)` · used by 1: screens/ChartsScreen.tsx</sub>
 
 ### **DatePickerFields.tsx** — Date Picker Fields
 Form-field wrappers around the app's two existing pickers, so a month or a date in the tenant forms is picked the same way as in the entry form instead of typed as "YYYY-MM" / "YYYY-MM-DD": - MonthPickerField: a tappable field that opens MonthYearPicker.
@@ -180,27 +182,27 @@ Form-field wrappers around the app's two existing pickers, so a month or a date 
 
 ### **DebtCard.tsx** — DebtCard Component
 Displays a single debt entry as an interactive card. Shows: name, remaining balance, paid amount, APR, progress ring, payoff timeline, and action buttons (make payment / delete).
-<sub>~1000 lines · used by 1: screens/DebtTrackerScreen.tsx</sub>
+<sub>~1000 lines · exports: `DebtCard (default)` · used by 1: screens/DebtTrackerScreen.tsx</sub>
 
 ### **DebtDuePaymentPromptModal.tsx** — Debt Due Payment Prompt
 In-app prompt on a debt's due day: "did you pay this?" with a one-tap log of the minimum payment, "Don't remind me this month" (muted via debtDueReminderStorage), or "Remind me later" (just closes; re-prompts on the next foreground).
-<sub>~200 lines · used by 2: DebtDueReminderHost.tsx, screens/DebtTrackerScreen.tsx</sub>
+<sub>~200 lines · exports: `DebtDuePaymentPromptModal (default)` · used by 2: DebtDueReminderHost.tsx, screens/DebtTrackerScreen.tsx</sub>
 
 ### **DebtDueReminderBanner.tsx** — Debt Due Reminder Banner
 Passive banner on the DebtTracker tab listing debts due within the next few days (utils/debtDueCalendar). Tapping opens the payment flow. Shown only while the app is open - no notifications are involved.
-<sub>~150 lines · used by 2: screens/BudgetScreen.tsx, screens/DebtTrackerScreen.tsx</sub>
+<sub>~150 lines · exports: `DebtDueReminderBanner (default)` · used by 2: screens/BudgetScreen.tsx, screens/DebtTrackerScreen.tsx</sub>
 
 ### **DebtDueReminderHost.tsx** — Debt Due Reminder Host
 App-root controller that decides when to present the due-day payment prompt and the payment / payoff celebrations.
-<sub>~250 lines · used by 1: App.tsx</sub>
+<sub>~250 lines · exports: `DebtDueReminderHost (default)` · used by 1: App.tsx</sub>
 
 ### **DebtFreeCountdownCard.tsx** — Debt-Free Countdown Card
 The countdown on the Debt Tracker: projected debt-free date at the user's demonstrated payment pace, broken into years / months / days boxes. All math lives in utils/debtFreeCountdown (pure, unit-tested); this component only renders the projection.
-<sub>~250 lines · used by 1: screens/DebtTrackerScreen.tsx</sub>
+<sub>~250 lines · exports: `DebtFreeCountdownCard (default)` · used by 1: screens/DebtTrackerScreen.tsx</sub>
 
 ### **DebtPaymentCelebrationModal.tsx** — Debt Payment Celebration
 Short confetti confirmation after a payment is logged from the due-day prompt that did NOT clear the debt: shows the amount, then hands back to the host. Kept separate from the payoff celebration, which is a bigger moment with its own animation.
-<sub>~200 lines · used by 2: DebtDueReminderHost.tsx, screens/DebtTrackerScreen.tsx</sub>
+<sub>~200 lines · exports: `DebtPaymentCelebrationModal (default)` · used by 2: DebtDueReminderHost.tsx, screens/DebtTrackerScreen.tsx</sub>
 
 ### **DebtPayoffCelebrationModal.tsx** — Debt Payoff Celebration
 The "you paid it off" moment when a debt's balance reaches zero: an animated congratulation card with confetti. Presented by DebtDueReminderHost and the DebtTracker payment flow.
@@ -208,7 +210,7 @@ The "you paid it off" moment when a debt's balance reaches zero: an animated con
 
 ### **DeepSeaBackground.tsx** — Deep Sea ambient background
 Underwater scene for the Deep Sea theme: light rays filtering down from the surface, drifting bioluminescent plankton motes, and an abyssal vignette at the bottom.
-<sub>~150 lines · used by 1: navigation/AppNavigator.tsx</sub>
+<sub>~150 lines · exports: `DeepSeaBackground (default)` · used by 1: navigation/AppNavigator.tsx</sub>
 
 ### **DesktopColumn.tsx** — Desktop Column
 Wraps a full-screen view that lives outside the tab navigator (the onboarding flow) so that, in a wide desktop window, it is a centred column of readable width instead of a phone layout stretched edge to edge.
@@ -220,11 +222,11 @@ A screen's cards are one long column, written for a phone. On a wide desktop pag
 
 ### **DonutChart.tsx** — DonutChart Component
 Simple SVG-based donut chart that works in Expo Go. No native modules beyond react-native-svg (included in Expo).
-<sub>~80 lines · exports: `DonutSlice` · used by 2: SpendingCard.tsx, screens/BridgeScreen.tsx</sub>
+<sub>~80 lines · exports: `DonutSlice`, `DonutChart (default)` · used by 2: SpendingCard.tsx, screens/BridgeScreen.tsx</sub>
 
 ### **DueDateReminderBanner.tsx** — Upcoming Bills Banner
 Passive banner (Budget and DebtTracker tabs) listing recurring expenses due soon (utils/billCalendar). The bill counterpart of DebtDueReminderBanner - in-app only, never a notification.
-<sub>~150 lines · used by 1: screens/BudgetScreen.tsx</sub>
+<sub>~150 lines · exports: `DueDateReminderBanner (default)` · used by 1: screens/BudgetScreen.tsx</sub>
 
 ### **FadeSlide.tsx** — Fade + slide content transition
 The Insights sheet swaps whole pages inside ONE Modal (Month / Year, report → category → entries) because a second Modal is the iOS silent-present failure.
@@ -232,7 +234,7 @@ The Insights sheet swaps whole pages inside ONE Modal (Month / Year, report → 
 
 ### **FeatureGuideModal.tsx** — Feature guide modal.
 The browsable, searchable directory of every feature on this install: this platform's FEATURE_SPOTLIGHTS (data/spotlightsForPlatform.ts) grouped by the tab each feature lives on, with a keyword search on top.
-<sub>~600 lines · used by 1: screens/profile/HelpSection.tsx</sub>
+<sub>~600 lines · exports: `FeatureGuideModal (default)` · used by 1: screens/profile/HelpSection.tsx</sub>
 
 ### **FeatureSpotlightModal.tsx** — Feature Spotlight Modal
 The "debut" carousel for newly-arrived features: one swipeable slide per marquee feature (hero emoji, headline, two-sentence blurb) with a call-to-action that deep-links straight into the feature.
@@ -244,7 +246,7 @@ Lets screens deep inside the navigator re-open the feature-debut carousel (Featu
 
 ### **FeedbackModal.tsx** — Feedback Modal
 In-app form for bug reports and feature suggestions. Collects the user's message, attaches device context, and opens their email client with everything pre-filled. Also offers a link to GitHub Issues for public tracking.
-<sub>~400 lines · used by 1: screens/profile/SupportSection.tsx</sub>
+<sub>~400 lines · exports: `FeedbackModal (default)` · used by 1: screens/profile/SupportSection.tsx</sub>
 
 ### **FoodSplitModal.tsx** — Food Split Modal
 Budget tab → "Split Food (n)". The legacy "Food" category was split into Grocery and Restaurant; this sheet lists every remaining Food expense with a guessed target (description keywords) the user can flip before applying.
@@ -252,11 +254,11 @@ Budget tab → "Split Food (n)". The legacy "Food" category was split into Groce
 
 ### **ForestBackground.tsx** — Forest Background
 Ambient background for the Forest theme: layered SVG canopy, mist and fireflies. Rendered by AppNavigator's ambient switch (see AMBIENT_BACKGROUND_THEMES) and hidden when background effects are off.
-<sub>~150 lines · used by 1: navigation/AppNavigator.tsx</sub>
+<sub>~150 lines · exports: `ForestBackground (default)` · used by 1: navigation/AppNavigator.tsx</sub>
 
 ### **GlobalSearchModal.tsx** — global search sheet.
 One search box over everything the user has recorded: debts, debt payments, and budget entries, with advanced filters (scope, entry type, categories, date range, amount range).
-<sub>~750 lines · used by 2: screens/BudgetScreen.tsx, screens/DebtTrackerScreen.tsx</sub>
+<sub>~750 lines · exports: `GlobalSearchModal (default)` · used by 2: screens/BudgetScreen.tsx, screens/DebtTrackerScreen.tsx</sub>
 
 ### **KeyboardAwareModalOverlay.tsx** — Keyboard-Aware Modal Overlay
 The dim overlay for centered dialog modals, wrapped in a KeyboardAvoidingView so the card lifts above the keyboard.
@@ -268,7 +270,7 @@ Shown at the top of a tab when its read from device storage failed (the storage 
 
 ### **LoanCalculatorCard.tsx** — Loan / Mortgage Calculator Card
 The Charts-tab loan tool: amount / APR / term sliders with tap-to-type, monthly payment, principal-vs-interest breakdown, the first-five-years interest highlight, a yearly summary and a paged amortization schedule with CSV export (shared, then deleted).
-<sub>~700 lines · used by 1: screens/ChartsScreen.tsx</sub>
+<sub>~700 lines · exports: `LoanCalculatorCard (default)` · used by 1: screens/ChartsScreen.tsx</sub>
 
 ### **LoansModal.tsx** — Owed to You
 The money-lent-out tracker under Profile → People: every expense marked "lent to" someone (BudgetEntry.lentTo), grouped by borrower with what they still owe, and a "Log payment" form per loan that records what came back (BudgetEntry.loanRepayments), plus …
@@ -276,23 +278,23 @@ The money-lent-out tracker under Profile → People: every expense marked "lent 
 
 ### **ManageBusinessesModal.tsx** — Manage Businesses
 Modal-as-sub-screen (visible/onClose) for adding, renaming, and deleting the businesses expense entries can be tagged with.
-<sub>~550 lines · used by 1: screens/profile/BusinessSection.tsx</sub>
+<sub>~550 lines · exports: `ManageBusinessesModal (default)` · used by 1: screens/profile/BusinessSection.tsx</sub>
 
 ### **ManageCategoriesModal.tsx** — Manage Custom Categories
 Modal-as-sub-screen (visible/onClose) for adding and deleting user-defined budget categories, and for hiding built-in ones.
-<sub>~500 lines · used by 1: screens/profile/CategoriesSection.tsx</sub>
+<sub>~500 lines · exports: `ManageCategoriesModal (default)` · used by 1: screens/profile/CategoriesSection.tsx</sub>
 
 ### **ManagePeopleModal.tsx** — Manage People
 Modal-as-sub-screen (visible/onClose) for adding, renaming, and deleting the people spending can be assigned to ("who spent this").
-<sub>~450 lines · used by 1: screens/profile/PeopleSection.tsx</sub>
+<sub>~450 lines · exports: `ManagePeopleModal (default)` · used by 1: screens/profile/PeopleSection.tsx</sub>
 
 ### **Medal.tsx** — Medal Component
 Renders a single achievement badge: a tier-colored ring drawn with react-native-svg + a centered emoji glyph. Locked badges render with a dim ring and a lock glyph so the grid still shows the slot.
-<sub>~150 lines · used by 3: AchievementUnlockModal.tsx, screens/AchievementsScreen.tsx, screens/BridgeScreen.tsx</sub>
+<sub>~150 lines · exports: `Medal (default)` · used by 3: AchievementUnlockModal.tsx, screens/AchievementsScreen.tsx, screens/BridgeScreen.tsx</sub>
 
 ### **MerchantRulesModal.tsx** — Merchant Rules Manager
 Where "Always do this" decisions from the Review Inbox can be changed later. Lists every remembered merchant rule; each row expands so the user can flip it between "always skip", auto-approve, and suggest-only ("always categorize as X"), pick a different …
-<sub>~900 lines · used by 1: ReviewInboxModal.tsx</sub>
+<sub>~900 lines · exports: `MerchantRulesModal (default)` · used by 1: ReviewInboxModal.tsx</sub>
 
 ### **MonthBalancePromptModal.tsx** — Month Balance Prompt Modal
 Asks for the month's starting checking balance - fired once per calendar month from the Budget tab (skippable, never re-nags until next month) and reachable any time from the Cash Flow card's Set/Update button.
@@ -308,15 +310,15 @@ The fade-in month-grid picker that Add/EditBudgetEntryModal and AddDebtModal eac
 
 ### **MonthlyReviewModal.tsx** — Monthly Review Modal
 End-of-month recap (income vs spending, category movers, streaks) built from utils/budgetInsights. Opening it counts toward the monthly-review achievement (BudgetScreen records the open), which is why it is a distinct surface rather than a Budget-tab section.
-<sub>~850 lines · used by 1: screens/BudgetScreen.tsx</sub>
+<sub>~850 lines · exports: `MonthlyReviewModal (default)` · used by 1: screens/BudgetScreen.tsx</sub>
 
 ### **NetWorthHistoryCard.tsx** — Net Worth History Card
 Bridge-tab card that plots the monthly net-worth snapshots (netWorthSnapshotStorage) as an SVG line with a selectable range, so the user sees the trend rather than just today's number.
-<sub>~650 lines · used by 1: screens/BridgeScreen.tsx</sub>
+<sub>~650 lines · exports: `NetWorthHistoryCard (default)` · used by 1: screens/BridgeScreen.tsx</sub>
 
 ### **NetWorthProjectionCard.tsx** — Net Worth Projection Card
 Bridge-tab card under the net-worth history: the same line carried forward (utils/netWorthProjection - budget surplus grows the assets, the minimums-only payoff schedule shrinks the debts) with an optional goal: a target net worth by the end of a month …
-<sub>~600 lines · used by 1: screens/BridgeScreen.tsx</sub>
+<sub>~600 lines · exports: `NetWorthProjectionCard (default)` · used by 1: screens/BridgeScreen.tsx</sub>
 
 ### **NewFeatureBadge.tsx** — New Feature Badge
 The small "NEW" pill shown next to a settings row for a recently-arrived feature (see featureSpotlightStorage). It's the second touch after the debut carousel: the carousel gets dismissed reflexively, the badge catches the user at the point of use.
@@ -328,15 +330,15 @@ The shared bottom-sheet "pick one of N" modal. ProfileScreen used to carry five 
 
 ### **PairingModal.tsx** — Pairing Modal
 Two-mode modal for the one-time device pairing flow. Mode A (Initiator): Shows a 6-digit code with countdown timer. Mode B (Joiner): Text input for entering the partner's code.
-<sub>~550 lines · used by 1: screens/profile/PartnerSyncSection.tsx</sub>
+<sub>~550 lines · exports: `PairingModal (default)` · used by 1: screens/profile/PartnerSyncSection.tsx</sub>
 
 ### **PaycheckCycleCard.tsx** — Paycheck Cycle Card
 Budget-tab "Until payday" card: the month sliced into pay periods. Once the user tells it their schedule (weekly / every two weeks anchored on a recent payday, twice a month, or monthly - device-local, see storage/paycheckCycleStorage) it shows the next …
-<sub>~600 lines · used by 1: screens/BudgetScreen.tsx</sub>
+<sub>~600 lines · exports: `PaycheckCycleCard (default)` · used by 1: screens/BudgetScreen.tsx</sub>
 
 ### **PaymentHistoryModal.tsx** — Payment History Modal
 Displays a scrollable list of all recorded payments, grouped by month. Each entry shows the debt name, amount, and date. Monthly totals are displayed at the bottom of each section.
-<sub>~600 lines · used by 1: screens/DebtTrackerScreen.tsx</sub>
+<sub>~600 lines · exports: `PaymentHistoryModal (default)` · used by 1: screens/DebtTrackerScreen.tsx</sub>
 
 ### **PaymentReminderHost.tsx** — app-root host for payment reminder notifications.
 Renders nothing. Keeps the OS schedule of "a bill / card payment is due" reminders current and routes a tapped one to the tab that shows the details: Budget (Bill Calendar) for bills, Debts for card and loan payments.
@@ -344,11 +346,11 @@ Renders nothing. Keeps the OS schedule of "a bill / card payment is due" reminde
 
 ### **PersonReportModal.tsx** — Person Spending Report
 Year-by-year view of who spent what: per-person totals with category breakdowns and a one-way CSV export. A deliberate mirror of BusinessReportModal minus the receipt-zip export (receipts are a tax-time concern; this report is household bookkeeping).
-<sub>~400 lines · used by 1: screens/profile/PeopleSection.tsx</sub>
+<sub>~400 lines · exports: `PersonReportModal (default)` · used by 1: screens/profile/PeopleSection.tsx</sub>
 
 ### **PersonalInflationCard.tsx** — Personal Inflation Card
 Charts-tab tool showing the user's own inflation rate: the last twelve complete months against the twelve before, on the categories they spent on in both (utils/personalInflation), next to the bundled headline CPI figure (data/inflationData2026 - no network).
-<sub>~200 lines · used by 1: screens/ChartsScreen.tsx</sub>
+<sub>~200 lines · exports: `PersonalInflationCard (default)` · used by 1: screens/ChartsScreen.tsx</sub>
 
 ### **PinPad.tsx** — PIN Pad
 Shared numeric keypad + entry dots used by the app-lock gate (AppLockGate) and the Profile App Lock setup flow (AppLockSetupModal). A custom pad rather than a TextInput so no system keyboard (or its autofill/clipboard surfaces) ever handles the PIN.
@@ -356,11 +358,11 @@ Shared numeric keypad + entry dots used by the app-lock gate (AppLockGate) and t
 
 ### **ProgressRing.tsx** — ProgressRing Component (Static Version)
 Renders a circular progress indicator using SVG. This version uses no animation library for maximum compatibility.
-<sub>~70 lines · used by 2: DebtCard.tsx, screens/DebtTrackerScreen.tsx</sub>
+<sub>~70 lines · exports: `ProgressRing (default)` · used by 2: DebtCard.tsx, screens/DebtTrackerScreen.tsx</sub>
 
 ### **ProviderSetupGuideModal.tsx** — Provider Setup Guide
 A plain-language, step-by-step setup guide plus a privacy-at-a-glance summary for one connection provider. Content lives in data/connectionGuides.ts; this is just the presentation + external links.
-<sub>~300 lines · used by 1: AddConnectionModal.tsx</sub>
+<sub>~300 lines · exports: `ProviderSetupGuideModal (default)` · used by 1: AddConnectionModal.tsx</sub>
 
 ### **PurchasePlanChart.tsx** — Purchase Plan Chart
 Progress-to-target chart for the Purchase Plans list (shown only in the Charts tab's Plan a Purchase tool, not on the Bridge card): one line per unfunded plan (colour matches its legend dot) showing what share of its own target it has saved, month by month, …
@@ -372,11 +374,11 @@ The shared "your purchase plans" list: a summary header (everything added up, th
 
 ### **PurchasePlannerCard.tsx** — Purchase Planner Card
 The Charts-tab "Plan a Purchase" tool: set up a sinking fund for a specific item (name, price, monthly set-aside, optional need-by month), see when it's ready and whether the pace fits your free cash flow, what it costs in hours of take-home pay and against …
-<sub>~900 lines · exports: `PurchasePlannerCard (default)` · used by 1: screens/ChartsScreen.tsx</sub>
+<sub>~900 lines · exports: `MonthlyCashFlow`, `PurchasePlannerCard (default)` · used by 1: screens/ChartsScreen.tsx</sub>
 
 ### **QuarterlyTaxCard.tsx** — Quarterly Taxes Card
 Charts-tab tool for 1099 earners: per IRS quarter, the 1099 income logged, what the per-entry set-aside rate already reserved, and the estimated payment due on the bundled due date (utils/quarterlyTax - federal income tax + self-employment tax on annualized …
-<sub>~450 lines · used by 1: screens/ChartsScreen.tsx</sub>
+<sub>~450 lines · exports: `QuarterlyTaxCard (default)` · used by 1: screens/ChartsScreen.tsx</sub>
 
 ### **QuickAddLinkHost.tsx** — Quick Entry Deep-Link Host
 App-root listener for the home-screen widget's budgetark:// links. Parses them fail-closed (parseQuickAddUri - only a category name, never an amount) and navigates to the Budget tab with the prefilled Add Entry param.
@@ -384,7 +386,7 @@ App-root listener for the home-screen widget's budgetark:// links. Parses them f
 
 ### **ReviewInboxModal.tsx** — Review Inbox
 Where imported bank transactions wait for the user's decision. Grouped by posted date, with heuristic sections ("Likely transfers", "Possibly already in your budget") that offer a Skip-all shortcut.
-<sub>~2750 lines · used by 1: screens/BudgetScreen.tsx</sub>
+<sub>~2750 lines · exports: `ReviewInboxModal (default)` · used by 1: screens/BudgetScreen.tsx</sub>
 
 ### **SheetKeyboardAvoider.tsx** — Sheet Keyboard Avoider
 The one keyboard strategy for bottom-sheet Modals whose body is a ScrollView. Seven modals carried this exact KeyboardAvoidingView (and its why-comment) inline, which is how the app ended up with divergent keyboard handling in the first place - fixes landed …
@@ -404,15 +406,15 @@ A performant slider built on react-native-gesture-handler (Pan gesture) and reac
 
 ### **SpaceBackground.tsx** — SpaceBackground
 Full-screen deep-space backdrop for the "Deep Space" theme: a radial gradient base, a few soft nebula glows, and a static starfield.
-<sub>~150 lines · used by 1: navigation/AppNavigator.tsx</sub>
+<sub>~150 lines · exports: `SpaceBackground (default)` · used by 1: navigation/AppNavigator.tsx</sub>
 
 ### **SparklineChart.tsx** — Sparkline Chart
 Minimal SVG line chart (optional baseline, end-point dot, labels) shared by the Monthly Review and Annual Report modals. Pure presentational - callers pass already-computed points and colors.
-<sub>~200 lines · exports: `SparklinePoint` · used by 2: AnnualReportView.tsx, MonthlyReviewModal.tsx</sub>
+<sub>~200 lines · exports: `SparklinePoint`, `SparklineChart (default)` · used by 2: AnnualReportView.tsx, MonthlyReviewModal.tsx</sub>
 
 ### **SpendingCard.tsx** — Spending Card
 The Budget tab's "Spending" card: donut + legend, the optional "Business only" chip, and one row per expense category that expands into its entries (capped at EXPANDED_ENTRY_CAP until "Show more").
-<sub>~850 lines · exports: `EXPANDED_ENTRY_CAP`, `isAutoEntryId` · used by 1: screens/BudgetScreen.tsx</sub>
+<sub>~850 lines · exports: `ExpenseCategoryEntry`, `ExpenseCategoryRow`, `EXPANDED_ENTRY_CAP`, `isAutoEntryId`, `SpendingCard (default)` · used by 1: screens/BudgetScreen.tsx</sub>
 
 ### **SpendingPaceBanner.tsx** — Spending Pace Banner
 The passive "you've spent 60% of Grocery and it's only the 12th" nudge on the Budget tab.
@@ -424,39 +426,39 @@ Mobile-friendly read-only reference for the CSV / XLSX import schema. Mirrors do
 
 ### **SubscriptionDetectiveCard.tsx** — Subscription Detective Card
 Charts-tab tool listing bank-imported merchants that charge like a subscription (utils/subscriptionDetective) with no recurring bill on file: the yearly total at the top, one row per merchant with "Make it a bill" (a recurring expense dated this month on its …
-<sub>~350 lines · used by 1: screens/ChartsScreen.tsx</sub>
+<sub>~350 lines · exports: `SubscriptionDetectiveCard (default)` · used by 1: screens/ChartsScreen.tsx</sub>
 
 ### **SynthwaveGrid.tsx** — Synthwave Grid Background
 Ambient background for the Synthwave theme: a perspective floor grid drawn with react-native-svg. Rendered by AppNavigator's ambient switch (see AMBIENT_BACKGROUND_THEMES) and hidden when background effects are off.
-<sub>~100 lines · used by 1: App.tsx</sub>
+<sub>~100 lines · exports: `SynthwaveGrid (default)` · used by 1: App.tsx</sub>
 
 ### **TagPillPicker.tsx** — Tag Pill Picker
 The "which business / which person" pill row: a "none" pill, one pill per option, and - when the stored id no longer matches any option - a single highlighted "(deleted ...)" pill so the assignment stays visible and can be cleared.
-<sub>~200 lines · exports: `TagPillOption`, `MultiTagPillPicker` · used by 4: BudgetEntryModal.tsx, ConnectionsModal.tsx, MerchantRulesModal.tsx, ReviewInboxModal.tsx</sub>
+<sub>~200 lines · exports: `TagPillOption`, `MultiTagPillPicker`, `TagPillPicker (default)` · used by 4: BudgetEntryModal.tsx, ConnectionsModal.tsx, MerchantRulesModal.tsx, ReviewInboxModal.tsx</sub>
 
 ### **TaxCalculatorCard.tsx** — Take-Home Pay Calculator Card
 The Charts-tab US income tax estimator: gross income + filing status + state + optional pre-tax deductions in, a paycheck-level take-home breakdown out (federal, state, Social Security, Medicare, effective and marginal rates), plus a compare-a-state line for …
-<sub>~550 lines · used by 1: screens/ChartsScreen.tsx</sub>
+<sub>~550 lines · exports: `TaxCalculatorCard (default)` · used by 1: screens/ChartsScreen.tsx</sub>
 
 ### **TellerConnectModal.tsx** — Teller Connect Enrollment
 Hosts Teller Connect (Teller's bank-login widget) in a WebView using the USER'S OWN application id. On a successful enrollment Teller hands back an access token + enrollment id, which the widget posts to React Native via window.ReactNativeWebView.postMessage.
-<sub>~150 lines · exports: `TellerEnvironment` · used by 1: AddConnectionModal.tsx</sub>
+<sub>~150 lines · exports: `TellerEnvironment`, `TellerConnectModal (default)` · used by 1: AddConnectionModal.tsx (native)</sub>
 
 ### **TellerConnectModal.web.tsx** — Teller Connect Enrollment (desktop / web)
 Metro picks this file instead of TellerConnectModal.tsx for the web bundle the Windows/Linux shell loads.
-<sub>~150 lines · exports: `TellerEnvironment` · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~150 lines · exports: `TellerEnvironment`, `TellerConnectModal (default)` · used by 1: AddConnectionModal.tsx (web)</sub>
 
 ### **TipJarModal.tsx** — Tip Jar Modal
 Optional one-time tips via the platform's own billing (StoreKit on iOS, Google Play Billing on Android) using expo-iap. Tips are consumable products that unlock nothing - the app stays fully featured for everyone.
-<sub>~500 lines · used by 2: screens/profile/SupportSection.tsx, tipjar/TipJarProvider.tsx</sub>
+<sub>~500 lines · exports: `TipJarModal (default)` · used by 2: screens/profile/SupportSection.tsx (native), tipjar/TipJarProvider.tsx (native)</sub>
 
 ### **TipJarModal.web.tsx** — Buy Me a Coffee sheet (desktop / web)
 Metro picks this file instead of TipJarModal.tsx for the web bundle the Windows/Linux shell loads.
-<sub>~200 lines · used by: none (entry point, dynamic import, or dead?)</sub>
+<sub>~200 lines · exports: `TipJarModal (default)` · used by 2: screens/profile/SupportSection.tsx (web), tipjar/TipJarProvider.tsx (web)</sub>
 
 ### **TipJarNudgeCard.tsx** — Tip Jar Nudge Card
 The small "if this is helping, there's a Tip Jar" card that follows an occasional win (utils/tipJarNudge decides which).
-<sub>~150 lines · used by 4: DebtPaymentCelebrationModal.tsx, DebtPayoffCelebrationModal.tsx, ReviewInboxModal.tsx, tipjar/TipJarProvider.tsx</sub>
+<sub>~150 lines · exports: `TipJarNudgeCard (default)` · used by 4: DebtPaymentCelebrationModal.tsx, DebtPayoffCelebrationModal.tsx, ReviewInboxModal.tsx, tipjar/TipJarProvider.tsx</sub>
 
 ### **TrackingReminderHost.tsx** — Tracking Reminder Host
 App-root glue for the opt-in "log your spending" check-in notifications: routes a tapped notification to the Budget tab and re-plans the schedule on foreground so the nudges track the user's real entry history.
@@ -464,15 +466,15 @@ App-root glue for the opt-in "log your spending" check-in notifications: routes 
 
 ### **TrackingReminderOfferCard.tsx** — Tracking Reminder Offer Card
 The one-time "want a nudge to keep tracking?" card at the top of the Budget tab for phones that never answered the question (installs that predate onboarding's reminders step, or skipped setup).
-<sub>~200 lines · used by 1: screens/BudgetScreen.tsx</sub>
+<sub>~200 lines · exports: `TrackingReminderOfferCard (default)` · used by 1: screens/BudgetScreen.tsx</sub>
 
 ### **TrackingRemindersModal.tsx** — Tracking Reminders settings sheet
 Opt-in check-in notifications that nudge the user to keep logging their spending. Nudges are anchored to the last logged entry, so an active tracker never hears from them - only someone who has gone quiet for the chosen cadence.
-<sub>~500 lines · used by 1: screens/profile/SettingsSection.tsx</sub>
+<sub>~500 lines · exports: `TrackingRemindersModal (default)` · used by 1: screens/profile/SettingsSection.tsx</sub>
 
 ### **TrackingStripCard.tsx** — Tracking Strip Card
 The budget's pulse on the Bridge tab (the tab the app opens on): one status line - month-to-date spend against this month's limits and how long since anything was logged - the last three entries, and an Add button.
-<sub>~250 lines · used by 1: screens/BridgeScreen.tsx</sub>
+<sub>~250 lines · exports: `TrackingStripCard (default)` · used by 1: screens/BridgeScreen.tsx</sub>
 
 ### **UpdateCheckContext.tsx** — Update Check Context
 Lets the Settings "Check for Updates" row ask AppContent to check, rather than running a check of its own.
@@ -480,4 +482,4 @@ Lets the Settings "Check for Updates" row ask AppContent to check, rather than r
 
 ### **WhatIfSpendingCard.tsx** — "What If I Stopped Spending on X" Card
 The Charts-tab what-if tool: pick a spending category (monthly averages from utils/whatIfSpending), choose how much of it to redirect, and see the debt-payoff impact (avalanche / snowball) and the savings growth.
-<sub>~400 lines · used by 1: screens/ChartsScreen.tsx</sub>
+<sub>~400 lines · exports: `WhatIfSpendingCard (default)` · used by 1: screens/ChartsScreen.tsx</sub>
