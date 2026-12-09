@@ -242,6 +242,48 @@ describe("displayMerchantName", () => {
   });
 });
 
+describe("displayMerchantName, bank direction and card prefixes", () => {
+  it("drops Withdrawal / Deposit and how the card was used", () => {
+    expect(displayMerchantName("Withdrawal SIG DEBIT CARD COSTCO WHSE #1234")).toBe(
+      "COSTCO WHSE",
+    );
+    expect(displayMerchantName("Withdrawal Debit Card SIG DEBIT CARD Super 1 Foods")).toBe(
+      "Super 1 Foods",
+    );
+    expect(displayMerchantName("WITHDRAWAL POS #004417 WAL-MART")).toBe("WAL-MART");
+    expect(displayMerchantName("Deposit ACME CORP PAYROLL")).toBe("ACME CORP PAYROLL");
+    expect(displayMerchantName("Deposit ACH GUSTO 6612345")).toBe("ACH GUSTO");
+    expect(displayMerchantName("Withdrawal ATM 1200 MAIN ST")).toBe("ATM MAIN ST");
+  });
+
+  it("drops a card prefix that has no direction word", () => {
+    expect(displayMerchantName("DEBIT CARD PURCHASE - STARBUCKS 06/28")).toBe("STARBUCKS");
+    expect(displayMerchantName("CHECKCARD 0628 TRADER JOE'S")).toBe("TRADER JOE'S");
+    expect(displayMerchantName("PURCHASE AUTHORIZED ON 06/28 SHELL OIL")).toBe("SHELL OIL");
+    expect(displayMerchantName("POS DEBIT MICROSOFT*365")).toBe("MICROSOFT 365");
+  });
+
+  it("never empties the name", () => {
+    expect(displayMerchantName("Deposit")).toBe("Deposit");
+    expect(displayMerchantName("Withdrawal")).toBe("Withdrawal");
+    expect(displayMerchantName("Withdrawal Debit Card")).toBe("Debit Card");
+    expect(displayMerchantName("DEBIT CARD")).toBe("DEBIT CARD");
+    expect(displayMerchantName("POS 004417")).toBe("POS");
+  });
+
+  it("leaves names that only look like a prefix", () => {
+    expect(displayMerchantName("PIN HIGH GOLF")).toBe("PIN HIGH GOLF");
+    expect(displayMerchantName("CARD SHARK GAMES")).toBe("CARD SHARK GAMES");
+    expect(displayMerchantName("POSTMATES 8812345")).toBe("POSTMATES");
+    expect(displayMerchantName("DEPOSITPHOTOS INC")).toBe("DEPOSITPHOTOS INC");
+  });
+
+  it("still counts the tidied name as untouched for a rename rule", () => {
+    const bank = "Withdrawal SIG DEBIT CARD COSTCO WHSE #1234";
+    expect(renameForRule(displayMerchantName(bank), bank)).toBeUndefined();
+  });
+});
+
 describe("renameForRule with the tidied default", () => {
   it("treats the pre-filled display name as untouched", () => {
     const bank = "SUPER 1 FOODS #036780";

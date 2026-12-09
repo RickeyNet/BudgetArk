@@ -9,7 +9,7 @@
 | [components](components.md) | Components (modals, cards, shared UI) | 122 | 49,230 | 0 |
 | [storage](storage.md) | Storage (encrypted persistence, one module per domain) | 55 | 7,380 | 35 |
 | [sync](sync.md) | P2P LAN partner sync | 11 | 3,380 | 11 |
-| [services](services.md) | Services (bank connections, backups, attachments, quotes) | 32 | 7,280 | 26 |
+| [services](services.md) | Services (bank connections, backups, attachments, quotes) | 32 | 7,330 | 26 |
 | [utils](utils.md) | Utils (pure logic - the tested core) | 117 | 29,280 | 117 |
 | [data](data.md) | Static data + lessons (release notes, spotlights, lesson content + lesson UI, templates) | 53 | 10,810 | 14 |
 | [platform](platform.md) | Platform (desktop/web policies + bridges) | 33 | 3,440 | 19 |
@@ -25,13 +25,13 @@
 
 ## Load-bearing decisions
 
-228 "deliberately / intentionally" comments across 166 files, one file per area. Before changing a file, open its area's file and read that file's entries:
+229 "deliberately / intentionally" comments across 166 files, one file per area. Before changing a file, open its area's file and read that file's entries:
 
 - [decisions-screens.md](decisions-screens.md): 18 in 8 files
 - [decisions-components.md](decisions-components.md): 39 in 33 files
 - [decisions-storage.md](decisions-storage.md): 27 in 23 files
 - [decisions-sync.md](decisions-sync.md): 5 in 4 files
-- [decisions-services.md](decisions-services.md): 20 in 12 files
+- [decisions-services.md](decisions-services.md): 21 in 12 files
 - [decisions-utils.md](decisions-utils.md): 59 in 44 files
 - [decisions-data.md](decisions-data.md): 9 in 8 files
 - [decisions-platform.md](decisions-platform.md): 7 in 7 files

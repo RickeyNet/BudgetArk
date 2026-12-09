@@ -239,6 +239,67 @@ const isCalendarPair = (month: string, day: string): boolean => {
 };
 
 /**
+ * Words some banks (credit unions mostly) put in front of every line to
+ * say which way the money went: "Withdrawal SIG DEBIT CARD COSTCO",
+ * "Deposit ACH ACME PAYROLL". The amount's sign already says that.
+ */
+const DIRECTION_WORDS: ReadonlySet<string> = new Set([
+  "WITHDRAWAL",
+  "WITHDRAWL",
+  "DEPOSIT",
+]);
+
+/**
+ * How the card was used, which banks print before the vendor. Whole
+ * phrases only, longest first - a lone "CARD", "PIN" or "CHECK" can be the
+ * start of a real name ("PIN HIGH GOLF"), so single words are listed only
+ * where no vendor starts with them.
+ */
+const CARD_CHANNEL_PHRASES: readonly (readonly string[])[] = [
+  ["RECURRING", "PAYMENT", "AUTHORIZED", "ON"],
+  ["PURCHASE", "AUTHORIZED", "ON"],
+  ["SIGNATURE", "DEBIT", "CARD"],
+  ["SIG", "DEBIT", "CARD"],
+  ["PIN", "DEBIT", "CARD"],
+  ["VISA", "DEBIT", "CARD"],
+  ["DEBIT", "CARD", "PURCHASE"],
+  ["CHECK", "CARD", "PURCHASE"],
+  ["POINT", "OF", "SALE"],
+  ["DEBIT", "CARD"],
+  ["CHECK", "CARD"],
+  ["CARD", "PURCHASE"],
+  ["POS", "PURCHASE"],
+  ["POS", "DEBIT"],
+  ["POS", "WITHDRAWAL"],
+  ["SIG", "PURCHASE"],
+  ["PIN", "PURCHASE"],
+  ["CHECKCARD"],
+  ["POS"],
+];
+
+/**
+ * Drop a leading direction word and card-channel phrases from a display
+ * name's words. Deliberately never empties the name: "Deposit" on its own,
+ * or "Withdrawal Debit Card" with no vendor after it, is shown as the bank
+ * wrote it, because that is all there is to tell the line by.
+ */
+const withoutBankPrefix = (tokens: readonly string[]): readonly string[] => {
+  const upper = tokens.map((token) => token.toUpperCase());
+  let start = 0;
+  if (DIRECTION_WORDS.has(upper[0]) && tokens.length > 1) start = 1;
+  for (;;) {
+    const phrase = CARD_CHANNEL_PHRASES.find(
+      (words) =>
+        start + words.length < tokens.length &&
+        words.every((word, i) => upper[start + i] === word),
+    );
+    if (!phrase) break;
+    start += phrase.length;
+  }
+  return start === 0 ? tokens : tokens.slice(start);
+};
+
+/**
  * A readable name for a bank transaction, for showing and for the default
  * entry name. Unlike normalizeMerchant (a matching key saved on rules - do
  * not change it for looks) this keeps the bank's casing and short numbers,
@@ -250,6 +311,8 @@ const isCalendarPair = (month: string, day: string): boolean => {
  *  - any run of three or more digits goes, even glued to letters
  *    ("STORE036780"); one- and two-digit numbers stay ("Super 1");
  *  - names in PROTECTED_VENDOR_NAMES are kept whole.
+ *  - a leading "Withdrawal" / "Deposit" and how the card was used ("SIG
+ *    DEBIT CARD", "POS") go (withoutBankPrefix); the amount's sign says it.
  * Falls back to the bank's own text when nothing readable is left. The raw
  * description stays stored untouched - matching and detection read that.
  */
@@ -300,7 +363,7 @@ export const displayMerchantName = (description: string): string => {
   while (tokens[0] === "&") tokens.shift();
   while (tokens[tokens.length - 1] === "&") tokens.pop();
 
-  const name = tokens
+  const name = withoutBankPrefix(tokens)
     .join(" ")
     .replace(MASK_CHAR, (mask) => kept[mask.charCodeAt(0) - MASK_BASE] ?? "")
     .trim();
