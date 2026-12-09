@@ -9,8 +9,8 @@
  * "None" for a savings account on day one had no way to map it later - and
  * therefore no Bridge account to designate as their emergency fund.
  *
- * A link has ONE balance destination: a Bridge AssetAccount OR a credit card
- * on the Debts tab (ExternalAccountLink.debtId). Choosing one drops the
+ * A link has ONE balance destination: a Bridge AssetAccount OR a card or
+ * loan on the Debts tab (ExternalAccountLink.debtId). Choosing one drops the
  * other, so a card's balance never also lands on the Bridge as an asset.
  *
  * Kept free of storage so the rules are unit-testable; the service shell
@@ -26,7 +26,7 @@ export interface LinkPreferenceChange {
   /** Balance target; null = stop pushing balances. */
   assetAccountId?: string | null;
   /**
-   * Credit card on the Debts tab this account IS; null = unlink the card.
+   * Card or loan on the Debts tab this account IS; null = unlink it.
    * A card choice wins over an asset choice in the same change (one
    * balance destination per account).
    */

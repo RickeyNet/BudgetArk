@@ -71,9 +71,13 @@ export const debtsForm: Localized<typeof en> = {
   bank: {
     label: "VERBUNDENES BANKKONTO (OPTIONAL)",
     emptyHint:
-      "Verbinde deine Bank (Profil → Bankverbindungen), dann hält diese Karte ihren Saldo selbst aktuell - und mit aktiver Keep-Alive-Überwachung stempelt sie die letzte Nutzung aus deinen Umsätzen.",
+      "Verbinde deine Bank (Profil → Bankverbindungen), dann hält diese Karte oder dieser Kredit den Saldo selbst aktuell - und bei einer Karte mit aktiver Keep-Alive-Überwachung wird die letzte Nutzung aus deinen Umsätzen gestempelt.",
     pickHint:
-      "Wähle das Bankkonto, das diese Karte ist. Sein Saldo landet nach jedem Sync hier, und mit aktiver Keep-Alive-Überwachung stempeln Umsätze das Datum der letzten Nutzung für dich.",
+      "Wähle das Bankkonto, das diese Karte oder dieser Kredit ist. Sein Saldo landet nach jedem Sync hier, und bei einer Karte mit aktiver Keep-Alive-Überwachung stempeln Umsätze das Datum der letzten Nutzung für dich.",
+    emptyHintLoan:
+      "Verbinde deine Bank (Profil → Bankverbindungen), dann hält dieser Kredit seinen Saldo selbst aktuell.",
+    pickHintLoan:
+      "Wähle das Bankkonto, das dieser Kredit ist. Sein Saldo landet nach jedem Sync hier.",
     notConnected: "Nicht verbunden",
     updatesLabel: "SALDO-AKTUALISIERUNG",
     balanceOn: "Saldo von der Bank: Ein",

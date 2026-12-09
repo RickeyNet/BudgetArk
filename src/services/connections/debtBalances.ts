@@ -1,13 +1,15 @@
 /**
- * BudgetArk - Bank Connections: Credit-Card Balance Planner
+ * BudgetArk - Bank Connections: Debt Balance Planner
  * File: src/services/connections/debtBalances.ts
  *
- * Pure logic for mirroring a connected credit-card account's balance onto
- * its Debt-tab record (ExternalAccountLink.debtId). The Bridge half of a
- * bank sync (AssetAccount balances) has always been automatic; before this
- * module a card's balance on the Debts tab was whatever the user last typed,
- * so the payoff ring, net worth, and the card keep-alive watch all sat next
- * to a number the bank had long since moved on from.
+ * Pure logic for mirroring a connected account's balance onto its Debt-tab
+ * record (ExternalAccountLink.debtId) - a credit card, or a loan of any
+ * kind. The Bridge half of a bank sync (AssetAccount balances) has always
+ * been automatic; before this module a debt's balance on the Debts tab was
+ * whatever the user last typed, so the payoff ring, net worth, and the card
+ * keep-alive watch all sat next to a number the bank had long since moved
+ * on from. It started card-only; a user tracking a personal loan could not
+ * find a way to link it, so every debt type is offered now (linkableDebts).
  *
  * Kept free of storage/React so the rules are unit-testable; the sync
  * orchestrator (connectionsSyncService) and the debt editor apply the plan.
@@ -30,6 +32,15 @@ export const debtBalanceFromProvider = (balance: number): number => {
   if (!Number.isFinite(balance)) return 0;
   return Math.abs(roundToCents(balance));
 };
+
+/**
+ * Debts a bank account can be linked to: every live one, whatever its
+ * class. Cards, personal loans, car loans and mortgages all have a balance
+ * the bank knows better than a typed number. Card-only extras (keep-alive,
+ * Card insights) gate on the class themselves, not on this list.
+ */
+export const linkableDebts = (debts: readonly Debt[]): Debt[] =>
+  debts.filter((debt) => !debt.deletedAt);
 
 /** Whether a link feeds its debt's balance (see ExternalAccountLink.updateDebtBalance). */
 export const linkUpdatesDebtBalance = (

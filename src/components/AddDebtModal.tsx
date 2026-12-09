@@ -92,8 +92,9 @@ import SheetKeyboardAvoider from "./SheetKeyboardAvoider";
  * screen is the one that knows the new debt's id. `linkId` null = not
  * connected (clear any link pointing at this debt); `updateBalance` is the
  * link's balance-mirroring toggle (keep-alive stamping rides the same link
- * whenever the watch is on). Undefined extras = not a personal-credit card,
- * leave links untouched.
+ * whenever the watch is on). Sent for every debt type - cards and loans
+ * alike can be linked; `card` and `offers` only ever for Credit / Personal.
+ * Undefined extras = leave links untouched.
  */
 export interface DebtBankLinkExtras {
   linkId: string | null;
@@ -386,18 +387,15 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
   const isCreditCard = debtClass === "personal_credit";
 
   /**
-   * The connected account chosen for this card and, when its balance half
-   * is on and the bank has reported a balance, the amount owed the bank
-   * last saw. Non-null means the balance field is read-only: the bank owns
-   * it from here (and re-owns it on every sync), so a typed number the next
-   * sync would overwrite is not offered.
+   * The connected account chosen for this debt (card or loan, any class)
+   * and, when its balance half is on and the bank has reported a balance,
+   * the amount owed the bank last saw. Non-null means the balance field is
+   * read-only: the bank owns it from here (and re-owns it on every sync), so
+   * a typed number the next sync would overwrite is not offered.
    */
   const bankLink = React.useMemo(
-    () =>
-      isCreditCard
-        ? (accountLinks.find((l) => l.id === bankLinkId) ?? null)
-        : null,
-    [isCreditCard, accountLinks, bankLinkId]
+    () => accountLinks.find((l) => l.id === bankLinkId) ?? null,
+    [accountLinks, bankLinkId]
   );
   const bankBalance = React.useMemo(
     () =>
@@ -523,10 +521,11 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
 
     /* Validate: all fields must be filled, finite, and positive. Credit
        cards may be $0 balance / $0 minimum - a paid-off card tracked purely
-       for keep-alive is exactly that. */
+       for keep-alive is exactly that. A bank-owned balance may be $0 on any
+       debt (the bank says it is paid off; balanceValid already allows it). */
     if (!name.trim()) return;
     if (!Number.isFinite(balanceNum)) return;
-    if (isCreditCard ? balanceNum < 0 : balanceNum <= 0) return;
+    if (isCreditCard || bankBalance !== null ? balanceNum < 0 : balanceNum <= 0) return;
     if (!Number.isFinite(rateNum) || rateNum < 0) return;
     if (!Number.isFinite(paymentNum)) return;
     if (isCreditCard ? paymentNum < 0 : paymentNum <= 0) return;
@@ -554,32 +553,33 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
         )
       : {};
     const cardSetting = cardSettingFromDraft(cardType, parseMoneyInput);
-    const bankLinkExtras: DebtBankLinkExtras | undefined = isCreditCard
-      ? {
-          linkId: bankLinkId,
-          updateBalance: bankUpdateBalance,
-          card:
-            cardTypeTouched || cardSetting.kind !== "none"
-              ? {
-                  setting: cardSetting,
-                  accountKey: bankLink
-                    ? `${bankLink.connectionId}:${bankLink.externalAccountId}`
-                    : undefined,
-                  accountName: bankLink?.externalName,
-                }
-              : undefined,
-          offers: offersTouched
-            ? cardOffersFromDraft(
-                offersDraft,
-                (text) => parseMoneyInput(text) ?? NaN,
-                (() => {
-                  const today = new Date();
-                  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-                })()
-              )
-            : undefined,
-        }
-      : undefined;
+    // The bank link applies to every debt type; card type and offers only
+    // to Credit / Personal (their fields are not shown for loans).
+    const bankLinkExtras: DebtBankLinkExtras = {
+      linkId: bankLinkId,
+      updateBalance: bankUpdateBalance,
+      card:
+        isCreditCard && (cardTypeTouched || cardSetting.kind !== "none")
+          ? {
+              setting: cardSetting,
+              accountKey: bankLink
+                ? `${bankLink.connectionId}:${bankLink.externalAccountId}`
+                : undefined,
+              accountName: bankLink?.externalName,
+            }
+          : undefined,
+      offers:
+        isCreditCard && offersTouched
+          ? cardOffersFromDraft(
+              offersDraft,
+              (text) => parseMoneyInput(text) ?? NaN,
+              (() => {
+                const today = new Date();
+                return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+              })()
+            )
+          : undefined,
+    };
     // Bank-owned balance: originalBalance is a high-water mark so the payoff
     // ring can't go negative after new charges (same rule as the sync path).
     const bankOriginalBalance: Partial<Debt> =
@@ -948,87 +948,93 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
                 )}
               </View>
 
-              {/* ── Connected bank account (credit cards only) ── */}
-              {isCreditCard && (
-                <View style={styles.field}>
-                  <Text style={styles.label}>{t("debts.form.bank.label")}</Text>
-                  {accountLinks.length === 0 ? (
-                    <Text style={styles.dueDayHint}>{t("debts.form.bank.emptyHint")}</Text>
-                  ) : (
-                    <>
-                      <Text style={styles.dueDayHint}>{t("debts.form.bank.pickHint")}</Text>
-                      <View style={styles.keepAliveLinkList}>
-                        <TouchableOpacity
+              {/* ── Connected bank account (every debt type) ── */}
+              <View style={styles.field}>
+                <Text style={styles.label}>{t("debts.form.bank.label")}</Text>
+                {accountLinks.length === 0 ? (
+                  <Text style={styles.dueDayHint}>
+                    {isCreditCard
+                      ? t("debts.form.bank.emptyHint")
+                      : t("debts.form.bank.emptyHintLoan")}
+                  </Text>
+                ) : (
+                  <>
+                    <Text style={styles.dueDayHint}>
+                      {isCreditCard
+                        ? t("debts.form.bank.pickHint")
+                        : t("debts.form.bank.pickHintLoan")}
+                    </Text>
+                    <View style={styles.keepAliveLinkList}>
+                      <TouchableOpacity
+                        style={[
+                          styles.dueDayModeBtn,
+                          bankLinkId === null && styles.dueDayModeBtnActive,
+                        ]}
+                        onPress={() => setBankLinkId(null)}
+                      >
+                        <Text
                           style={[
-                            styles.dueDayModeBtn,
-                            bankLinkId === null && styles.dueDayModeBtnActive,
+                            styles.dueDayModeBtnText,
+                            bankLinkId === null &&
+                              styles.dueDayModeBtnTextActive,
                           ]}
-                          onPress={() => setBankLinkId(null)}
                         >
-                          <Text
-                            style={[
-                              styles.dueDayModeBtnText,
-                              bankLinkId === null &&
-                                styles.dueDayModeBtnTextActive,
-                            ]}
-                          >
-                            {t("debts.form.bank.notConnected")}
-                          </Text>
-                        </TouchableOpacity>
-                        {accountLinks.map((link) => {
-                          const selected = bankLinkId === link.id;
-                          return (
-                            <TouchableOpacity
-                              key={link.id}
-                              style={[
-                                styles.dueDayModeBtn,
-                                selected && styles.dueDayModeBtnActive,
-                              ]}
-                              onPress={() => setBankLinkId(link.id)}
-                            >
-                              <Text
-                                style={[
-                                  styles.dueDayModeBtnText,
-                                  selected && styles.dueDayModeBtnTextActive,
-                                ]}
-                                numberOfLines={1}
-                              >
-                                {link.externalName}
-                              </Text>
-                            </TouchableOpacity>
-                          );
-                        })}
-                      </View>
-                      {bankLink && (
-                        <>
-                          <Text style={styles.keepAliveSubLabel}>
-                            {t("debts.form.bank.updatesLabel")}
-                          </Text>
+                          {t("debts.form.bank.notConnected")}
+                        </Text>
+                      </TouchableOpacity>
+                      {accountLinks.map((link) => {
+                        const selected = bankLinkId === link.id;
+                        return (
                           <TouchableOpacity
+                            key={link.id}
                             style={[
                               styles.dueDayModeBtn,
-                              bankUpdateBalance && styles.dueDayModeBtnActive,
+                              selected && styles.dueDayModeBtnActive,
                             ]}
-                            onPress={() => setBankUpdateBalance((v) => !v)}
+                            onPress={() => setBankLinkId(link.id)}
                           >
                             <Text
                               style={[
                                 styles.dueDayModeBtnText,
-                                bankUpdateBalance &&
-                                  styles.dueDayModeBtnTextActive,
+                                selected && styles.dueDayModeBtnTextActive,
                               ]}
+                              numberOfLines={1}
                             >
-                              {bankUpdateBalance
-                                ? t("debts.form.bank.balanceOn")
-                                : t("debts.form.bank.balanceOff")}
+                              {link.externalName}
                             </Text>
                           </TouchableOpacity>
-                        </>
-                      )}
-                    </>
-                  )}
-                </View>
-              )}
+                        );
+                      })}
+                    </View>
+                    {bankLink && (
+                      <>
+                        <Text style={styles.keepAliveSubLabel}>
+                          {t("debts.form.bank.updatesLabel")}
+                        </Text>
+                        <TouchableOpacity
+                          style={[
+                            styles.dueDayModeBtn,
+                            bankUpdateBalance && styles.dueDayModeBtnActive,
+                          ]}
+                          onPress={() => setBankUpdateBalance((v) => !v)}
+                        >
+                          <Text
+                            style={[
+                              styles.dueDayModeBtnText,
+                              bankUpdateBalance &&
+                                styles.dueDayModeBtnTextActive,
+                            ]}
+                          >
+                            {bankUpdateBalance
+                              ? t("debts.form.bank.balanceOn")
+                              : t("debts.form.bank.balanceOff")}
+                          </Text>
+                        </TouchableOpacity>
+                      </>
+                    )}
+                  </>
+                )}
+              </View>
 
               {/* ── Card type / benefits (credit cards only) ── */}
               {isCreditCard && (

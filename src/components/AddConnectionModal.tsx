@@ -68,6 +68,7 @@ import {
   looksLikeCreditCard,
   suggestAssetCategory,
 } from "../services/connections/assetCategoryHint";
+import { linkableDebts } from "../services/connections/debtBalances";
 import { getLinksForConnection } from "../storage/externalAccountLinksStorage";
 import { getDebts } from "../storage/debtStorage";
 import { usePeople } from "../people/PeopleProvider";
@@ -238,8 +239,8 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
   const [connectionId, setConnectionId] = useState<string | null>(null);
   const [selections, setSelections] = useState<DraftSelection[]>([]);
   const [localAccounts, setLocalAccounts] = useState<AssetAccount[]>(assetAccounts);
-  /** Live credit cards on the Debts tab, for the "Cards on Debts" picker. */
-  const [cardDebts, setCardDebts] = useState<Debt[]>([]);
+  /** Live debts of every type (cards and loans), for the "Cards & loans on Debts" picker. */
+  const [linkDebts, setLinkDebts] = useState<Debt[]>([]);
   /** Live people, for the per-account "whose card is this" picker. */
   const { people } = usePeople();
 
@@ -313,16 +314,12 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
         personId: null,
       })),
     );
-    // Cards can only be picked once they exist on the Debts tab; read them
-    // fresh each time (a card added since the last open must show). A
-    // failed read just leaves the group showing its "add it first" hint.
+    // A card or loan can only be picked once it exists on the Debts tab;
+    // read them fresh each time (one added since the last open must show).
+    // A failed read just leaves the group showing its "add it first" hint.
     void getDebts()
-      .then((debts) =>
-        setCardDebts(
-          debts.filter((d) => !d.deletedAt && d.debtClass === "personal_credit"),
-        ),
-      )
-      .catch(() => setCardDebts([]));
+      .then((debts) => setLinkDebts(linkableDebts(debts)))
+      .catch(() => setLinkDebts([]));
     setStep("mapAccounts");
   }, []);
 
@@ -966,9 +963,9 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
             <Text style={[styles.label, styles.labelCaps]}>
               {t("modals.connections.mapping.cardsOnDebts")}
             </Text>
-            {cardDebts.length > 0 ? (
+            {linkDebts.length > 0 ? (
               <View style={styles.pillWrap}>
-                {cardDebts.map((debt) => (
+                {linkDebts.map((debt) => (
                   <TouchableOpacity
                     key={debt.id}
                     style={[

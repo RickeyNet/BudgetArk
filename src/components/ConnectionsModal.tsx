@@ -69,6 +69,7 @@ import {
 import { MAX_GAP_BACKFILL_DAYS } from "../services/connections/syncGate";
 import type { LinkPreferenceChange } from "../services/connections/linkPreferences";
 import { suggestAssetCategory } from "../services/connections/assetCategoryHint";
+import { linkableDebts } from "../services/connections/debtBalances";
 import { generateUUID } from "../utils/uuid";
 import { useValueChanged } from "../hooks/useValueChanged";
 import type { TFunction } from "i18next";
@@ -282,14 +283,12 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
   /** Live Bridge accounts, for the per-account "balance updates" picker. */
   const [assetAccounts, setAssetAccounts] = useState<AssetAccount[]>([]);
   /**
-   * Live debts: credit cards feed the "Cards on Debts" picker, and every
-   * debt resolves a link's card name in its row subtext.
+   * Live debts: every type (cards and loans) feeds the "Cards & loans on
+   * Debts" picker, and every debt resolves a link's debt name in its row
+   * subtext.
    */
   const [debts, setDebts] = useState<Debt[]>([]);
-  const cardDebts = useMemo(
-    () => debts.filter((d) => !d.deletedAt && d.debtClass === "personal_credit"),
-    [debts],
-  );
+  const linkDebts = useMemo(() => linkableDebts(debts), [debts]);
   /** Link whose preference write is in flight (guards double taps). */
   const [savingLinkId, setSavingLinkId] = useState<string | null>(null);
   // Inline "+ New account" mini-form state (one at a time, per link).
@@ -913,9 +912,9 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
 
                 <View style={styles.personPickerWrap}>
                   <Text style={styles.personPickerLabel}>{t("modals.connections.mapping.cardsOnDebts")}</Text>
-                  {cardDebts.length > 0 ? (
+                  {linkDebts.length > 0 ? (
                     <View style={styles.pillWrap}>
-                      {cardDebts.map((debt) => (
+                      {linkDebts.map((debt) => (
                         <TouchableOpacity
                           key={debt.id}
                           style={[

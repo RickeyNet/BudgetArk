@@ -16,10 +16,10 @@
  *    that would spam P2P sync diffs. Any Bridge category can be a target,
  *    retirement/investment included (their synced balance shows as a Cash
  *    line next to any tickers).
- *  - A link with a `debtId` is a credit card on the Debts tab: its provider
+ *  - A link with a `debtId` is a card or loan on the Debts tab: its provider
  *    balance mirrors onto the Debt (services/connections/debtBalances) and
  *    its outflows stamp the card keep-alive watch, in ONE debt write per
- *    card per pass.
+ *    debt per pass. Only credit cards feed Card insights.
  *  - The Review-Inbox ingest is guarded as a unit: if it throws, balances
  *    and debt links are still applied, the failure is recorded on the
  *    connection (authStatus "error", retried next pass) and the pass
@@ -160,7 +160,7 @@ const fetchForConnection = async (
 
 /**
  * Debt-linked accounts (ExternalAccountLink.debtId = "this account IS this
- * credit card"), two effects in one pass:
+ * card or loan"), two effects in one pass:
  *
  *  1. Balance mirroring - the provider balance replaces the debt's balance
  *     (planDebtBalanceUpdates: live debts, mirroring on, changed values
@@ -229,6 +229,10 @@ const applyDebtLinks = async (
  * transactions on purpose, like the keep-alive stamps above - a credit
  * counts whether or not the user imports transactions from that account,
  * and whether or not the row was ever approved in the Review Inbox.
+ * Only a link to a credit card counts as a card here: any debt can be
+ * linked for its balance, but a personal loan's, car loan's or mortgage's
+ * interest line is not card interest, so those accounts are read like
+ * unlinked ones.
  * Best-effort: must never fail the sync pass.
  */
 const applyCardBenefits = async (
@@ -242,7 +246,12 @@ const applyCardBenefits = async (
     const debts = links.some((l) => l.debtId) ? ((await getDebts()) ?? []) : [];
     const accounts = links.map((link) => {
       const debt = link.debtId
-        ? debts.find((d) => d.id === link.debtId && !d.deletedAt)
+        ? debts.find(
+            (d) =>
+              d.id === link.debtId &&
+              !d.deletedAt &&
+              d.debtClass === "personal_credit",
+          )
         : undefined;
       return {
         accountKey: `${connection.id}:${link.externalAccountId}`,

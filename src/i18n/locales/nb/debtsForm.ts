@@ -72,9 +72,13 @@ export const debtsForm: Localized<typeof en> = {
   bank: {
     label: "TILKOBLET BANKKONTO (VALGFRITT)",
     emptyHint:
-      "Koble til banken din (Profil → Banktilkoblinger), så kan dette kortet holde saldoen sin oppdatert selv - og med aktivitetsovervåkingen på, stemple siste bruk fra kjøpene dine.",
+      "Koble til banken din (Profil → Banktilkoblinger), så kan dette kortet eller lånet holde saldoen sin oppdatert selv - og for et kort med aktivitetsovervåkingen på, stemple siste bruk fra kjøpene dine.",
     pickHint:
-      "Velg bankkontoen som er dette kortet. Saldoen lander her etter hver synk, og med aktivitetsovervåkingen på stempler kjøpene sist-brukt-datoen for deg.",
+      "Velg bankkontoen som er dette kortet eller lånet. Saldoen lander her etter hver synk, og for et kort med aktivitetsovervåkingen på stempler kjøpene sist-brukt-datoen for deg.",
+    emptyHintLoan:
+      "Koble til banken din (Profil → Banktilkoblinger), så kan dette lånet holde saldoen sin oppdatert selv.",
+    pickHintLoan:
+      "Velg bankkontoen som er dette lånet. Saldoen lander her etter hver synk.",
     notConnected: "Ikke tilkoblet",
     updatesLabel: "SALDOOPPDATERINGER",
     balanceOn: "Saldo fra banken: På",

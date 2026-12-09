@@ -88,9 +88,9 @@ Drives a full sync pass across the user's connections: cooldown gating, provider
 The side-effecting shell around utils/bankCsvImport: takes the transactions parsed from a downloaded bank CSV and runs them through the SAME ingest planner a SimpleFIN / Teller sync uses, so statement rows get merchant-rule suggestions, auto-approve / ignore …
 <sub>~200 lines · exports: `StatementImportSummary`, `importStatementTransactions` · used by 1: components/BankStatementImportModal.tsx · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/csvStatementImport.test.ts`</sub>
 
-### **debtBalances.ts** — Bank Connections: Credit-Card Balance Planner
-Pure logic for mirroring a connected credit-card account's balance onto its Debt-tab record (ExternalAccountLink.debtId).
-<sub>~100 lines · exports: `debtBalanceFromProvider`, `linkUpdatesDebtBalance`, `DebtBalanceFields`, `debtFieldsForProviderBalance`, `DebtBalanceUpdate`, `planDebtBalanceUpdates` · used by 5: components/AddDebtModal.tsx, screens/DebtTrackerScreen.tsx, connectionsService.ts, connectionsSyncService.ts, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/debtBalances.test.ts`</sub>
+### **debtBalances.ts** — Bank Connections: Debt Balance Planner
+Pure logic for mirroring a connected account's balance onto its Debt-tab record (ExternalAccountLink.debtId) - a credit card, or a loan of any kind.
+<sub>~100 lines · exports: `debtBalanceFromProvider`, `linkableDebts`, `linkUpdatesDebtBalance`, `DebtBalanceFields`, `debtFieldsForProviderBalance`, `DebtBalanceUpdate`, `planDebtBalanceUpdates` · used by 7: components/AddConnectionModal.tsx, components/AddDebtModal.tsx, components/ConnectionsModal.tsx, screens/DebtTrackerScreen.tsx, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/debtBalances.test.ts`</sub>
 
 ### **http1.ts** — Bank Connections: Minimal HTTP/1.1 Codec
 Teller's API requires mutual-TLS client certificates, which React Native's fetch cannot present.

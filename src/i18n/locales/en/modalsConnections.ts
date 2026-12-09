@@ -37,9 +37,9 @@ export const modalsConnections = {
     balanceUpdates: "Balance updates",
     none: "None",
     newAccount: "+ New account",
-    cardsOnDebts: "Cards on Debts",
+    cardsOnDebts: "Cards & loans on Debts",
     noCardsHint:
-      "Add the card on the Debts tab first, then pick it here or in the card's editor.",
+      "Add the card or loan on the Debts tab first, then pick it here or in its editor.",
     accountNamePlaceholder: "Account name",
     createAndMap: "Create & map",
     savingsHint:
@@ -86,10 +86,10 @@ export const modalsConnections = {
     importsOff: "Import off",
     updatesAccount: " · updates {{name}}",
     balanceFallback: "balance",
-    updatesDebtCard: " · updates a card on Debts",
+    updatesDebtCard: " · updates a card or loan on Debts",
     balanceToCard: " · balance → {{card}}",
     linkedToCardOff: " · linked to {{card}} · balance off",
-    linkedDebtCardOff: " · linked to a card on Debts · balance off",
+    linkedDebtCardOff: " · linked to a card or loan on Debts · balance off",
     balanceNotTracked: " · balance not tracked",
     balanceValue: " · {{amount}}",
     addAnotherBank: "+ Add another bank",
@@ -213,9 +213,9 @@ export const modalsConnections = {
       whoseCard: "WHOSE CARD IS THIS?",
       personHint: "Expenses imported from this account will suggest this person.",
       cardHintNegative:
-        "Negative balance - this looks like a credit card. Pick it under Cards on Debts to track the balance there.",
+        "Negative balance - this looks like a credit card. Pick it under Cards & loans on Debts to track the balance there.",
       cardHintName:
-        "This looks like a credit card. Pick it under Cards on Debts to track the balance there.",
+        "This looks like a credit card. Pick it under Cards & loans on Debts to track the balance there.",
       balanceUpdates: "BALANCE UPDATES",
       saveError: "Saving the account mapping failed. Try again.",
     },

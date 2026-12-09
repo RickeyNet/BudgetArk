@@ -520,7 +520,7 @@ describe("card keep-alive auto-stamping", () => {
   });
 });
 
-describe("credit-card balance mirroring (debt-linked accounts)", () => {
+describe("debt balance mirroring (debt-linked cards and loans)", () => {
   it("writes the provider balance's magnitude onto the linked debt and counts it", async () => {
     mockGetConnections.mockResolvedValue([conn()]);
     mockGetLinksForConnection.mockResolvedValue([
@@ -624,6 +624,68 @@ describe("credit-card balance mirroring (debt-linked accounts)", () => {
     expect(mockUpdateDebt).not.toHaveBeenCalled();
     expect(mockUpdateLink).toHaveBeenCalledWith("link-9", { debtId: null });
   });
+
+  it("mirrors a loan's balance too - any debt type can be linked, not only cards", async () => {
+    mockGetConnections.mockResolvedValue([conn()]);
+    mockGetLinksForConnection.mockResolvedValue([
+      makeExternalAccountLink({ externalAccountId: "ACT-1", debtId: "loan-1", assetAccountId: null }),
+    ]);
+    mockGetDebts.mockResolvedValue([
+      makeDebt({ id: "loan-1", debtClass: "car", balance: 18000, originalBalance: 23000 }),
+    ]);
+    mockFetchSimplefin.mockResolvedValue(okFetch({ accounts: [account({ balance: -17512.34 })] }));
+
+    const [result] = await syncConnections({ now: NOW, manual: true });
+    expect(mockUpdateDebt).toHaveBeenCalledWith("loan-1", { balance: 17512.34 });
+    expect(result.balancesUpdated).toBe(1);
+  });
+});
+
+describe("Card insights only read accounts linked to a card", () => {
+  /** Runs the sync's card-insights updater against an empty state and returns what it wrote. */
+  const capturedCardState = async () => {
+    const { updateCardBenefitsState } = jest.requireMock("../../../storage/cardBenefitsStorage") as {
+      updateCardBenefitsState: jest.Mock;
+    };
+    const updater = updateCardBenefitsState.mock.calls[0]?.[0] as
+      | ((state: { cards: unknown[]; usage: unknown[] }) => { interest?: { debtId: string }[] })
+      | undefined;
+    return updater ? updater({ cards: [], usage: [] }) : undefined;
+  };
+  const interestLine = tx({ providerTxId: "INT-1", amount: -84.12, description: "INTEREST CHARGE" });
+
+  it("records an interest line on a linked card", async () => {
+    mockGetConnections.mockResolvedValue([conn()]);
+    mockGetLinksForConnection.mockResolvedValue([
+      makeExternalAccountLink({ externalAccountId: "ACT-1", debtId: "card-1", assetAccountId: null }),
+    ]);
+    mockGetDebts.mockResolvedValue([makeDebt({ id: "card-1", debtClass: "personal_credit" })]);
+    mockFetchSimplefin.mockResolvedValue(
+      okFetch({ transactions: [tx({ providerTxId: "BUY-1", amount: -30 }), interestLine] }),
+    );
+
+    await syncConnections({ now: NOW, manual: true });
+    const state = await capturedCardState();
+    expect(state?.interest?.map((r) => r.debtId)).toEqual(["card-1"]);
+  });
+
+  it.each(["car", "house"] as const)(
+    "keeps a linked %s loan out of Card insights (its interest is not card interest)",
+    async (debtClass) => {
+      mockGetConnections.mockResolvedValue([conn()]);
+      mockGetLinksForConnection.mockResolvedValue([
+        makeExternalAccountLink({ externalAccountId: "ACT-1", debtId: "loan-1", assetAccountId: null }),
+      ]);
+      mockGetDebts.mockResolvedValue([makeDebt({ id: "loan-1", debtClass })]);
+      mockFetchSimplefin.mockResolvedValue(
+        okFetch({ transactions: [tx({ providerTxId: "PAY-1", amount: -400 }), interestLine] }),
+      );
+
+      await syncConnections({ now: NOW, manual: true });
+      const state = await capturedCardState();
+      expect(state?.interest ?? []).toEqual([]);
+    },
+  );
 });
 
 describe("auto-approve sweep", () => {

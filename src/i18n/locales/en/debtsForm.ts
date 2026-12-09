@@ -70,9 +70,13 @@ export const debtsForm = {
   bank: {
     label: "CONNECTED BANK ACCOUNT (OPTIONAL)",
     emptyHint:
-      "Connect your bank (Profile → Bank Connections) and this card can keep its own balance current - and, with the keep-alive watch on, stamp its last use from your purchases.",
+      "Connect your bank (Profile → Bank Connections) and this card or loan can keep its own balance current - and, for a card with the keep-alive watch on, stamp its last use from your purchases.",
     pickHint:
-      "Pick the bank account that is this card. Its balance lands here after every sync, and with the keep-alive watch on, purchases stamp the last-used date for you.",
+      "Pick the bank account that is this card or loan. Its balance lands here after every sync, and for a card with the keep-alive watch on, purchases stamp the last-used date for you.",
+    emptyHintLoan:
+      "Connect your bank (Profile → Bank Connections) and this loan can keep its own balance current.",
+    pickHintLoan:
+      "Pick the bank account that is this loan. Its balance lands here after every sync.",
     notConnected: "Not connected",
     updatesLabel: "BALANCE UPDATES",
     balanceOn: "Balance from bank: On",

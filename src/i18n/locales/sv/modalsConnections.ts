@@ -36,9 +36,9 @@ export const modalsConnections: Localized<typeof en> = {
     balanceUpdates: "Saldouppdateringar",
     none: "Inget",
     newAccount: "+ Nytt konto",
-    cardsOnDebts: "Kort under Skulder",
+    cardsOnDebts: "Kort och lån under Skulder",
     noCardsHint:
-      "Lägg först till kortet på fliken Skulder och välj det sedan här eller i kortets redigerare.",
+      "Lägg först till kortet eller lånet på fliken Skulder och välj det sedan här eller i dess redigerare.",
     accountNamePlaceholder: "Kontonamn",
     createAndMap: "Skapa & matcha",
     savingsHint:
@@ -85,10 +85,10 @@ export const modalsConnections: Localized<typeof en> = {
     importsOff: "Import av",
     updatesAccount: " · uppdaterar {{name}}",
     balanceFallback: "saldo",
-    updatesDebtCard: " · uppdaterar ett kort under Skulder",
+    updatesDebtCard: " · uppdaterar ett kort eller lån under Skulder",
     balanceToCard: " · saldo → {{card}}",
     linkedToCardOff: " · kopplat till {{card}} · saldo av",
-    linkedDebtCardOff: " · kopplat till ett kort under Skulder · saldo av",
+    linkedDebtCardOff: " · kopplat till ett kort eller lån under Skulder · saldo av",
     balanceNotTracked: " · saldo spåras inte",
     balanceValue: " · {{amount}}",
     addAnotherBank: "+ Lägg till en bank till",
@@ -212,9 +212,9 @@ export const modalsConnections: Localized<typeof en> = {
       whoseCard: "VEMS KORT ÄR DET HÄR?",
       personHint: "Utgifter som importeras från det här kontot föreslår den här personen.",
       cardHintNegative:
-        "Negativt saldo - det här ser ut som ett kreditkort. Välj det under Kort under Skulder för att följa saldot där.",
+        "Negativt saldo - det här ser ut som ett kreditkort. Välj det under Kort och lån under Skulder för att följa saldot där.",
       cardHintName:
-        "Det här ser ut som ett kreditkort. Välj det under Kort under Skulder för att följa saldot där.",
+        "Det här ser ut som ett kreditkort. Välj det under Kort och lån under Skulder för att följa saldot där.",
       balanceUpdates: "SALDOUPPDATERINGAR",
       saveError: "Det gick inte att spara kontomatchningen. Försök igen.",
     },

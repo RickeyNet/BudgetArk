@@ -363,7 +363,7 @@ export interface AccountSelection {
   /** "Whose card is this" - see ExternalAccountLink.personId. */
   personId?: string | null;
   /**
-   * "This account IS this credit card on the Debts tab" - see
+   * "This account IS this card or loan on the Debts tab" - see
    * ExternalAccountLink.debtId. Wins over assetAccountId (one balance
    * destination per account).
    */
@@ -414,8 +414,8 @@ export const finalizeAccountLinks = async (
  * import just turned on, and seeds a newly chosen target with the last-known
  * provider balance so the Bridge (and anything reading it, like a linked
  * emergency fund) is right immediately instead of after the next sync.
- * Choosing a credit card (change.debtId) also clears that card from every
- * other link and seeds the card's balance the same way.
+ * Choosing a debt (change.debtId - a card or loan) also clears that debt
+ * from every other link and seeds its balance the same way.
  * Returns the connection's links after the change; unknown ids are a no-op.
  */
 export const updateLinkPreferences = async (
@@ -473,7 +473,7 @@ export const updateLinkPreferences = async (
 };
 
 /**
- * Point a provider account at a credit card on the Debts tab (or unlink it
+ * Point a provider account at a card or loan on the Debts tab (or unlink it
  * with null) from anywhere outside the debt editor - the wizard's mapping
  * step and the Connections manager. Delegates to updateLinkPreferences, so
  * the card replaces any Bridge target, other links let go of the card, and

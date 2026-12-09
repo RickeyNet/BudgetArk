@@ -946,8 +946,9 @@ export interface ExternalAccountLink {
   lastExternalBalance?: number;
   lastExternalBalanceAt?: string;
   /**
-   * "This provider account IS this credit card": the Debt-tab record the
-   * account feeds. Each sync (a) pushes the provider balance into the debt's
+   * "This provider account IS this debt" (a credit card or a loan of any
+   * class): the Debt-tab record the account feeds. Each sync (a) pushes the
+   * provider balance into the debt's
    * `balance` unless `updateDebtBalance` is false, and (b) stamps the debt's
    * `keepAliveLastUsedAt` from the account's newest outflow when its
    * keep-alive watch is on. Per-device like the rest of the link - never

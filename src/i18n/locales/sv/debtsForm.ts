@@ -72,9 +72,13 @@ export const debtsForm: Localized<typeof en> = {
   bank: {
     label: "KOPPLAT BANKKONTO (VALFRITT)",
     emptyHint:
-      "Koppla din bank (Profil → Bankkopplingar) så kan det här kortet hålla sitt saldo aktuellt självt - och med aktivitetsbevakningen på stämpla senaste användning från dina köp.",
+      "Koppla din bank (Profil → Bankkopplingar) så kan det här kortet eller lånet hålla sitt saldo aktuellt självt - och för ett kort med aktivitetsbevakningen på stämpla senaste användning från dina köp.",
     pickHint:
-      "Välj det bankkonto som är det här kortet. Saldot landar här efter varje synk, och med aktivitetsbevakningen på stämplar köpen senaste användningsdatum åt dig.",
+      "Välj det bankkonto som är det här kortet eller lånet. Saldot landar här efter varje synk, och för ett kort med aktivitetsbevakningen på stämplar köpen senaste användningsdatum åt dig.",
+    emptyHintLoan:
+      "Koppla din bank (Profil → Bankkopplingar) så kan det här lånet hålla sitt saldo aktuellt självt.",
+    pickHintLoan:
+      "Välj det bankkonto som är det här lånet. Saldot landar här efter varje synk.",
     notConnected: "Inte kopplat",
     updatesLabel: "SALDOUPPDATERINGAR",
     balanceOn: "Saldo från banken: På",

@@ -774,8 +774,8 @@ const DebtTrackerScreen: React.FC = () => {
    * account (a card replaces a Bridge target). Its balance seed is a no-op
    * here: the modal already submitted the bank's last-known balance as the
    * debt's balance when mirroring is on. Best-effort: the debt save must
-   * not fail on a link hiccup. No-op when extras are undefined (not a
-   * credit card).
+   * not fail on a link hiccup. Applies to every debt type (cards and loans);
+   * no-op when extras are undefined.
    */
   const applyBankLink = useCallback(
     async (debtId: string, extras?: DebtBankLinkExtras) => {

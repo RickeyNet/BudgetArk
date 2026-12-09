@@ -1,5 +1,5 @@
 /**
- * BudgetArk - Credit-Card Balance Planner Tests
+ * BudgetArk - Debt Balance Planner Tests
  * File: src/services/connections/__tests__/debtBalances.test.ts
  *
  * Pins the bank -> Debt-tab balance rules: sign-tolerant magnitude, cent
@@ -12,6 +12,7 @@ import type { NormalizedAccount } from "../types";
 import {
   debtBalanceFromProvider,
   debtFieldsForProviderBalance,
+  linkableDebts,
   linkUpdatesDebtBalance,
   planDebtBalanceUpdates,
 } from "../debtBalances";
@@ -34,6 +35,18 @@ describe("debtBalanceFromProvider", () => {
     expect(debtBalanceFromProvider(-0)).toBe(0);
     expect(debtBalanceFromProvider(Number.NaN)).toBe(0);
     expect(debtBalanceFromProvider(Number.POSITIVE_INFINITY)).toBe(0);
+  });
+});
+
+describe("linkableDebts", () => {
+  it("offers every live debt - cards, personal loans, car loans and mortgages alike", () => {
+    const debts = [
+      makeDebt({ id: "card", debtClass: "personal_credit" }),
+      makeDebt({ id: "car", debtClass: "car" }),
+      makeDebt({ id: "house", debtClass: "house" }),
+      makeDebt({ id: "gone", debtClass: "car", deletedAt: "2026-06-01T00:00:00.000Z" }),
+    ];
+    expect(linkableDebts(debts).map((d) => d.id)).toEqual(["card", "car", "house"]);
   });
 });
 

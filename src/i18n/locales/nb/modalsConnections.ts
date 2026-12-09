@@ -37,9 +37,9 @@ export const modalsConnections: Localized<typeof en> = {
     balanceUpdates: "Saldooppdateringer",
     none: "Ingen",
     newAccount: "+ Ny konto",
-    cardsOnDebts: "Kort under Gjeld",
+    cardsOnDebts: "Kort og lån under Gjeld",
     noCardsHint:
-      "Legg til kortet på Gjeld-fanen først, og velg det deretter her eller i redigeringen av kortet.",
+      "Legg til kortet eller lånet på Gjeld-fanen først, og velg det deretter her eller i redigeringen av det.",
     accountNamePlaceholder: "Kontonavn",
     createAndMap: "Opprett og knytt til",
     savingsHint:
@@ -86,10 +86,10 @@ export const modalsConnections: Localized<typeof en> = {
     importsOff: "Import av",
     updatesAccount: " · oppdaterer {{name}}",
     balanceFallback: "saldo",
-    updatesDebtCard: " · oppdaterer et kort under Gjeld",
+    updatesDebtCard: " · oppdaterer et kort eller lån under Gjeld",
     balanceToCard: " · saldo → {{card}}",
     linkedToCardOff: " · koblet til {{card}} · saldo av",
-    linkedDebtCardOff: " · koblet til et kort under Gjeld · saldo av",
+    linkedDebtCardOff: " · koblet til et kort eller lån under Gjeld · saldo av",
     balanceNotTracked: " · saldo spores ikke",
     balanceValue: " · {{amount}}",
     addAnotherBank: "+ Legg til en bank til",
@@ -213,9 +213,9 @@ export const modalsConnections: Localized<typeof en> = {
       whoseCard: "HVEM SITT KORT ER DETTE?",
       personHint: "Utgifter som importeres fra denne kontoen, foreslår denne personen.",
       cardHintNegative:
-        "Negativ saldo - dette ser ut som et kredittkort. Velg det under Kort under Gjeld for å følge saldoen der.",
+        "Negativ saldo - dette ser ut som et kredittkort. Velg det under Kort og lån under Gjeld for å følge saldoen der.",
       cardHintName:
-        "Dette ser ut som et kredittkort. Velg det under Kort under Gjeld for å følge saldoen der.",
+        "Dette ser ut som et kredittkort. Velg det under Kort og lån under Gjeld for å følge saldoen der.",
       balanceUpdates: "SALDOOPPDATERINGER",
       saveError: "Kunne ikke lagre kontotilknytningen. Prøv igjen.",
     },
