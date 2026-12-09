@@ -10,7 +10,7 @@ Also checked by (all files below in this directory): `npm test -- --runTestsByPa
 
 ### **autoSyncManager.ts** — Auto-Sync Manager
 Monitors WiFi network changes and triggers automatic sync when both devices are on the configured "home" network. Only fires when the app is in the foreground.
-<sub>~150 lines · exports: `requestLocationPermission`, `startMonitoring`, `stopMonitoring`, `getCurrentSSID` · used by 1: screens/ProfileScreen.tsx · tests: `npm test -- --runTestsByPath src/sync/__tests__/autoSyncManager.test.ts`</sub>
+<sub>~150 lines · exports: `isAutoSyncSupported`, `requestLocationPermission`, `startMonitoring`, `stopMonitoring`, `getCurrentSSID` · used by 2: screens/ProfileScreen.tsx, screens/profile/PartnerSyncSection.tsx · tests: `npm test -- --runTestsByPath src/sync/__tests__/autoSyncManager.test.ts`</sub>
 
 ### **diffEngine.ts** — Diff Engine
 Computes outgoing diffs and applies incoming diffs for P2P sync. Uses last-write-wins conflict resolution based on updatedAt timestamps.
@@ -38,7 +38,7 @@ Pure helpers behind the Profile's "Recent activity" list under Partner Sync: wha
 
 ### **syncOrchestrator.ts** — Sync Orchestrator
 Coordinates the full P2P sync flow: 1. Discover partner via Zeroconf 2. Connect via TCP 3. Exchange encrypted diffs 4. Apply changes and update sync metadata
-<sub>~400 lines · exports: `SyncStatusCallback`, `syncNow` · used by 2: screens/ProfileScreen.tsx, autoSyncManager.ts · tests: `npm test -- --runTestsByPath src/sync/__tests__/autoSyncManager.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/syncOrchestrator.test.ts`</sub>
+<sub>~400 lines · exports: `SyncStatusCallback`, `PARTNER_WAIT_MS`, `syncNow` · used by 2: screens/ProfileScreen.tsx, autoSyncManager.ts · tests: `npm test -- --runTestsByPath src/sync/__tests__/autoSyncManager.test.ts`, `npm test -- --runTestsByPath src/sync/__tests__/syncOrchestrator.test.ts`</sub>
 
 ### **syncPreferences.ts** — Partner sync preferences (pure)
 What this phone shares with its partner, as a handful of groups the user can tick on and off. A group that is off is neither SENT nor APPLIED: unticking Budget means the partner gets none of this phone's budget and this phone takes none of theirs.
