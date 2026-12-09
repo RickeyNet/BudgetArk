@@ -130,6 +130,11 @@ const CategoryPillPicker: React.FC<CategoryPillPickerProps> = ({
         ) : null}
         {selectableCategories.map((item) => {
           const selected = !leadingOption?.selected && value === item;
+          // The label is one line, deliberately (numberOfLines below): the
+          // space after the icon is a line break opportunity, and a selected
+          // (bold, so wider) label that broke there fell onto a second line
+          // the pill clips - the icon showed, the name didn't. A tight fit
+          // ends in an ellipsis instead.
           return (
             <TouchableOpacity
               key={item}
@@ -141,6 +146,7 @@ const CategoryPillPicker: React.FC<CategoryPillPickerProps> = ({
                   styles.categoryPillText,
                   selected && styles.categoryPillTextActive,
                 ]}
+                numberOfLines={1}
               >
                 {getCategoryIcon(item, customCategories)} {categoryLabel(t, item)}
               </Text>

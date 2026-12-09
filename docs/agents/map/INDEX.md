@@ -25,10 +25,10 @@
 
 ## Load-bearing decisions
 
-226 "deliberately / intentionally" comments across 164 files, one file per area. Before changing a file, open its area's file and read that file's entries:
+227 "deliberately / intentionally" comments across 165 files, one file per area. Before changing a file, open its area's file and read that file's entries:
 
 - [decisions-screens.md](decisions-screens.md): 18 in 8 files
-- [decisions-components.md](decisions-components.md): 38 in 32 files
+- [decisions-components.md](decisions-components.md): 39 in 33 files
 - [decisions-storage.md](decisions-storage.md): 27 in 23 files
 - [decisions-sync.md](decisions-sync.md): 5 in 4 files
 - [decisions-services.md](decisions-services.md): 20 in 12 files
