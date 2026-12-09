@@ -230,7 +230,7 @@ Decides when the app-level pop-ups (the automatic OTA check and its "Update Read
 
 ### **githubReleaseNotes.ts** — GitHub Release Notes
 Builds the body of a GitHub Release from the same notes the app shows. Release Please writes a list of commit subjects, cut off mid-sentence and meaningless to someone downloading the desktop app.
-<sub>~150 lines · exports: `CHANGELOG_START`, `CHANGELOG_END`, `GITHUB_RELEASE_BODY_MAX`, `versionFromTag`, `findReleaseNote`, `splitHighlight`, `extractMarkdownSection`, `extractOriginalChangelog`, `releaseTitle`, `GitHubReleaseInput`, `renderGitHubReleaseBody` · used by: no indexed source importers · tests: `npm test -- --runTestsByPath src/utils/__tests__/githubReleaseNotes.test.ts`</sub>
+<sub>~200 lines · exports: `CHANGELOG_START`, `CHANGELOG_END`, `GITHUB_RELEASE_BODY_MAX`, `versionFromTag`, `findReleaseNote`, `splitHighlight`, `extractMarkdownSection`, `extractOriginalChangelog`, `releaseTitle`, `GitHubReleaseInput`, `renderGitHubReleaseBody` · used by: no indexed source importers · tests: `npm test -- --runTestsByPath src/utils/__tests__/githubReleaseNotes.test.ts`</sub>
 
 ### **guideSearch.ts** — onboarding guide keyword search (pure).
 Powers the tab-by-tab tour search in the Feature guide (FeatureGuideModal): type "receipt" or "credit card" and land on how the feature works and where to find it.

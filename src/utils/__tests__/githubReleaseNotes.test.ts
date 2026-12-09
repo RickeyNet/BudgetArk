@@ -105,6 +105,13 @@ describe("extractMarkdownSection", () => {
     expect(extractMarkdownSection(md, "2.0.10")).toBe("- older");
   });
 
+  it("treats regex metacharacters in the version literally", () => {
+    expect(extractMarkdownSection(md, "2.1.0+")).toBeNull();
+    expect(extractMarkdownSection(md, "2.1.0|v2.0.10")).toBeNull();
+    expect(extractMarkdownSection(md, "2\\.1\\.0")).toBeNull();
+    expect(extractMarkdownSection(md, "2.1.0)")).toBeNull();
+  });
+
   it("finds the section for every in-app entry in the real RELEASE_NOTES.md", () => {
     const real = readFileSync(resolve(__dirname, "../../../RELEASE_NOTES.md"), "utf8");
     expect(extractMarkdownSection(real, RELEASE_NOTES[0].version)).not.toBeNull();

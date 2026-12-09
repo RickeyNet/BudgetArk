@@ -468,7 +468,8 @@ function build(all, srcCache) {
   return { outputs, files: [...areaFiles.values()].flat() };
 }
 
-const esc = (s) => s.replace(/\|/g, "\\|");
+// Backslash too, not just "|": a trailing "\" would otherwise eat the pipe escape.
+const esc = (s) => s.replace(/[\\|]/g, "\\$&");
 const rel = (from, to) => {
   const a = from.split("/").slice(0, -1);
   const b = to.split("/");

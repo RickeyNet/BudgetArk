@@ -62,7 +62,8 @@ export function splitHighlight(highlight: string): { lead: string; rest: string 
  */
 export function extractMarkdownSection(markdown: string, version: string): string | null {
   const lines = markdown.split(/\r?\n/);
-  const escaped = version.replace(/\./g, "\\.");
+  // Every regex metacharacter, not just ".", so any version string matches literally.
+  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const heading = new RegExp(`^## v${escaped}(\\s|$)`);
   const start = lines.findIndex((l) => heading.test(l));
   if (start < 0) return null;
