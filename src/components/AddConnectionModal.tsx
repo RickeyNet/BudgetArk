@@ -77,6 +77,7 @@ import { usePeople } from "../people/PeopleProvider";
 import type { NormalizedAccount } from "../services/connections/types";
 import { addAssetAccount } from "../storage/assetAccountStorage";
 import { generateUUID } from "../utils/uuid";
+import { formatBankBalance } from "../utils/money";
 import { openDocumentPicker } from "../utils/importData";
 import { File as ExpoFile } from "expo-file-system";
 import TellerConnectModal, {
@@ -839,7 +840,7 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
                 <Text style={styles.hint}>{summary}</Text>
               </View>
               <Text style={styles.accountBalance}>
-                {ext.balance < 0 ? "-" : ""}${Math.abs(ext.balance).toFixed(2)}
+                {formatBankBalance(ext.balance, ext.currency)}
               </Text>
               <Text style={[styles.chevron, expanded && styles.chevronExpanded]}>›</Text>
             </TouchableOpacity>

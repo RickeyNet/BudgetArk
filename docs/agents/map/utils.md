@@ -290,7 +290,7 @@ Turns the Merchant Rules editor's draft fields into the change payload `reviewIn
 
 ### **money.ts** — Money Math
 The one shared cent-rounding helper. Three independent copies used to exist (connections/types, paycheckMath, an inline in currencyConversion), which is exactly how rounding rules drift; new money math should import from here.
-<sub>~30 lines · exports: `roundToCents`, `formatBankBalance` · used by 19: components/ConnectionsModal.tsx, components/TipJarModal.tsx, services/connections/debtBalances.ts, services/connections/reviewInboxService.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/money.test.ts`</sub>
+<sub>~30 lines · exports: `roundToCents`, `formatBankBalance` · used by 20: components/AddConnectionModal.tsx, components/ConnectionsModal.tsx, components/TipJarModal.tsx, services/connections/debtBalances.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/money.test.ts`</sub>
 
 ### **netWorth.ts** — Net Worth Totals
 Pure net-worth calculation: total assets (asset accounts, savings goals, savings-category budget entries not already credited to an account, and holdings at live quotes) minus total debt.
