@@ -30,6 +30,7 @@ import type {
 } from "../../../types";
 import {
   makeBudgetEntry,
+  makeBusiness,
   makeDebt,
   makeExternalAccountLink,
   makeMerchantRule,
@@ -37,6 +38,7 @@ import {
   makePendingTransaction,
   makeSavingsGoal,
 } from "../../../__tests__/fixtures";
+import { isRentPayment } from "../../../utils/tenants";
 import { inboxPaymentId } from "../../../utils/inboxDebtPayments";
 import { pendingFingerprintFor } from "../ingest";
 import { minimumDuePaymentId } from "../../../utils/debtPaymentDedupe";
@@ -90,6 +92,7 @@ const LEDGER_KEY = "@budgetark_connection_ingest_ledger";
 const RULES_KEY = "@budgetark_merchant_rules";
 const LINKS_KEY = "@budgetark_external_account_links";
 const ENTRIES_KEY = "@budgetark_budget_entries";
+const BUSINESSES_KEY = "@budgetark_businesses";
 const GOALS_KEY = "@budgetark_savings_goals";
 const DEBTS_KEY = "@budgetark_debts";
 const PAYMENTS_KEY = "@budgetark_payments";
@@ -337,6 +340,148 @@ describe("approvePendingTransaction", () => {
     expect(entry?.businessId).toBe("biz-1");
     expect(entry?.personId).toBeUndefined();
     expect(entry?.personIds).toBeUndefined();
+  });
+
+  describe("rent from a tenant", () => {
+    const rental = makeBusiness({
+      id: "biz-rental",
+      kind: "rental",
+      tenants: [
+        {
+          id: "ten-1",
+          name: "Sam",
+          rents: [{ from: "2026-01", amount: 1000 }],
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+      ],
+    });
+    const rentDeposit = (over: Partial<PendingTransaction> = {}) =>
+      makePendingTransaction({
+        id: "p-rent",
+        amount: 600,
+        suggestedType: "income",
+        description: "ZELLE FROM SAM",
+        merchant: "ZELLE",
+        ...over,
+      });
+
+    it("tags the deposit with the picked tenant, so it counts as their payment", async () => {
+      seed(BUSINESSES_KEY, { businesses: [rental], version: 1 });
+      seed(INBOX_KEY, [rentDeposit()]);
+      const entry = await approvePendingTransaction({
+        pendingId: "p-rent",
+        category: "Other",
+        businessId: "biz-rental",
+        tenantId: "ten-1",
+      });
+      expect(entry?.tenantId).toBe("ten-1");
+      expect(isRentPayment(entriesNow()[0], "biz-rental", "ten-1")).toBe(true);
+    });
+
+    it("'Always' remembers the tenant: the payer's next deposit files as their rent", async () => {
+      seed(BUSINESSES_KEY, { businesses: [rental], version: 1 });
+      seed(INBOX_KEY, [rentDeposit(), rentDeposit({ id: "p-rent-2", providerTxId: "TXN-2" })]);
+      await approvePendingTransaction({
+        pendingId: "p-rent",
+        category: "Other",
+        businessId: "biz-rental",
+        tenantId: "ten-1",
+        rememberRule: true,
+      });
+      expect(rulesNow()[0]).toMatchObject({ businessId: "biz-rental", tenantId: "ten-1" });
+
+      expect((await applyRulesToInbox()).autoApprovedCount).toBe(1);
+      const second = entriesNow().find((e: BudgetEntry) => e.externalTxId === "p-rent-2");
+      expect(second?.tenantId).toBe("ten-1");
+      expect(isRentPayment(second, "biz-rental", "ten-1")).toBe(true);
+    });
+
+    it("a rule without a tenant never files rent hands-free: the deposit waits in the inbox", async () => {
+      seed(BUSINESSES_KEY, { businesses: [rental], version: 1 });
+      seed(INBOX_KEY, [rentDeposit(), rentDeposit({ id: "p-rent-2", providerTxId: "TXN-2" })]);
+      await approvePendingTransaction({
+        pendingId: "p-rent",
+        category: "Other",
+        businessId: "biz-rental",
+        rememberRule: true,
+      });
+      expect(rulesNow()[0]).not.toHaveProperty("tenantId");
+
+      expect((await applyRulesToInbox()).autoApprovedCount).toBe(0);
+      expect(inboxNow().map((p) => p.id)).toEqual(["p-rent-2"]);
+      expect(entriesNow()).toHaveLength(1);
+    });
+
+    it("a remembered tenant who was removed is treated as unset: the deposit waits", async () => {
+      seed(BUSINESSES_KEY, { businesses: [rental], version: 1 });
+      seed(INBOX_KEY, [rentDeposit(), rentDeposit({ id: "p-rent-2", providerTxId: "TXN-2" })]);
+      await approvePendingTransaction({
+        pendingId: "p-rent",
+        category: "Other",
+        businessId: "biz-rental",
+        tenantId: "ten-1",
+        rememberRule: true,
+      });
+      seed(BUSINESSES_KEY, {
+        businesses: [
+          {
+            ...rental,
+            tenants: [{ ...rental.tenants![0], id: "ten-2", name: "Lee" }],
+          },
+        ],
+        version: 1,
+      });
+      expect((await applyRulesToInbox()).autoApprovedCount).toBe(0);
+      expect(inboxNow().map((p) => p.id)).toEqual(["p-rent-2"]);
+    });
+
+    it("moving a rule to another business drops its tenant", async () => {
+      seed(BUSINESSES_KEY, { businesses: [rental], version: 1 });
+      seed(INBOX_KEY, [rentDeposit()]);
+      await approvePendingTransaction({
+        pendingId: "p-rent",
+        category: "Other",
+        businessId: "biz-rental",
+        tenantId: "ten-1",
+        rememberRule: true,
+      });
+      const ruleId = rulesNow()[0].id;
+      await changeMerchantRule({ ruleId, action: "approve", category: "Other" });
+      expect(rulesNow()[0].tenantId).toBe("ten-1");
+      await changeMerchantRule({ ruleId, action: "approve", businessId: "biz-other" });
+      expect(rulesNow()[0].tenantId).toBeUndefined();
+    });
+
+    it("vendor-group approval leaves rent in the inbox for a tenant pick", async () => {
+      seed(BUSINESSES_KEY, { businesses: [rental], version: 1 });
+      seed(INBOX_KEY, [
+        rentDeposit({ suggestedBusinessId: "biz-rental" }),
+        rentDeposit({ id: "p-plain", description: "ZELLE FROM PAT" }),
+      ]);
+      const count = await approvePendingGroup(["p-rent", "p-plain"], "Other", {
+        rememberRule: true,
+      });
+      expect(count).toBe(1);
+      expect(inboxNow().map((p: any) => p.id)).toEqual(["p-rent"]);
+      expect(entriesNow()).toHaveLength(1);
+      expect(entriesNow()[0].externalTxId).toBe("p-plain");
+    });
+
+    it("a rule still auto-approves deposits into a business with no tenants", async () => {
+      seed(BUSINESSES_KEY, {
+        businesses: [makeBusiness({ id: "biz-rental", kind: "rental" })],
+        version: 1,
+      });
+      seed(INBOX_KEY, [rentDeposit(), rentDeposit({ id: "p-rent-2", providerTxId: "TXN-2" })]);
+      await approvePendingTransaction({
+        pendingId: "p-rent",
+        category: "Other",
+        businessId: "biz-rental",
+        rememberRule: true,
+      });
+      expect((await applyRulesToInbox()).autoApprovedCount).toBe(1);
+      expect(inboxNow()).toHaveLength(0);
+    });
   });
 
   it("remembers the business on an income rule and falls back to the suggestion", async () => {

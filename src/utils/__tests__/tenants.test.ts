@@ -4,6 +4,7 @@ import {
   buildRentRoll,
   buildTenant,
   buildTenantLedger,
+  depositAwaitsTenantPick,
   businessTenants,
   isRentPayment,
   isRentalBusiness,
@@ -528,5 +529,22 @@ describe("isRentalBusiness", () => {
     expect(resolveTenantId("t1", off, { type: "income" })).toBeUndefined();
     // Switching rental back on brings them straight back.
     expect(businessTenants({ ...off, kind: "rental" }).map((t) => t.id)).toEqual(["t1"]);
+  });
+});
+
+describe("depositAwaitsTenantPick", () => {
+  const rental = { id: "house", kind: "rental" as const, tenants: [tenant()] };
+  const deposit = { suggestedType: "income" as const, suggestedBusinessId: "house" };
+
+  it("holds a deposit suggested for a business that has tenants", () => {
+    expect(depositAwaitsTenantPick(deposit, [rental])).toBe(true);
+  });
+
+  it("lets everything else through", () => {
+    expect(depositAwaitsTenantPick({ ...deposit, suggestedType: "expense" }, [rental])).toBe(false);
+    expect(depositAwaitsTenantPick({ suggestedType: "income" }, [rental])).toBe(false);
+    expect(depositAwaitsTenantPick(deposit, [{ ...rental, tenants: [] }])).toBe(false);
+    expect(depositAwaitsTenantPick(deposit, [{ ...rental, kind: "general" }])).toBe(false);
+    expect(depositAwaitsTenantPick(deposit, [])).toBe(false);
   });
 });

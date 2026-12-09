@@ -34,6 +34,8 @@ export const budgetInbox: Localized<typeof en> = {
     alwaysFileVendor: "Sortera alltid den här handlaren hit",
     working: "Arbetar...",
     approveGroupAs: "Godkänn {{count}} som {{category}}",
+    tenantHeld:
+      "Insättningar till en uthyrning med hyresgäster stannar i inkorgen - öppna var och en och välj vem som betalade.",
     confirmApproveTitle: "Godkänn {{count}} med föreslagna kategorier?",
     confirmApproveMessage:
       "Var och en läggs till i budgeten med sin föreslagna kategori. Du kan fortfarande redigera eller ta bort dem på fliken Budget.",

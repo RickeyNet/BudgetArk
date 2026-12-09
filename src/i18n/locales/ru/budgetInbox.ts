@@ -36,6 +36,8 @@ export const budgetInbox: LocalizedPlural<typeof en> = {
     alwaysFileVendor: "Всегда относить этого продавца сюда",
     working: "Обработка...",
     approveGroupAs: "Подтвердить {{count}} как {{category}}",
+    tenantHeld:
+      "Поступления в бизнес с арендаторами остаются во входящих - откройте каждое и выберите, кто заплатил.",
     confirmApproveTitle: "Подтвердить {{count}} с предложенными категориями?",
     confirmApproveMessage:
       "Каждая операция попадёт в бюджет с предложенной категорией. Любую из них потом можно изменить или удалить на вкладке «Бюджет».",

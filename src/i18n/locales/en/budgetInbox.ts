@@ -32,6 +32,8 @@ export const budgetInbox = {
     alwaysFileVendor: "Always file this vendor here",
     working: "Working...",
     approveGroupAs: "Approve {{count}} as {{category}}",
+    tenantHeld:
+      "Deposits into a rental with tenants stay in the inbox - open each one to pick who paid.",
     confirmApproveTitle: "Approve {{count}} with suggested categories?",
     confirmApproveMessage:
       "Each one is added to your budget under its suggested category. You can still edit or delete any of them in the Budget tab.",

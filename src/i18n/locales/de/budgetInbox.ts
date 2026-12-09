@@ -34,6 +34,8 @@ export const budgetInbox: Localized<typeof en> = {
     alwaysFileVendor: "Diesen Händler immer hier einordnen",
     working: "Bitte warten...",
     approveGroupAs: "{{count}} als {{category}} freigeben",
+    tenantHeld:
+      "Einzahlungen in ein Mietobjekt mit Mietern bleiben im Posteingang - öffne jede einzeln und wähle, wer gezahlt hat.",
     confirmApproveTitle: "{{count}} mit vorgeschlagenen Kategorien freigeben?",
     confirmApproveMessage:
       "Jede Buchung wird mit ihrer vorgeschlagenen Kategorie in dein Budget übernommen. Du kannst sie danach im Budget-Tab weiterhin bearbeiten oder löschen.",

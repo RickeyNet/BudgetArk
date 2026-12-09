@@ -9,7 +9,7 @@
 | [components](components.md) | Components (modals, cards, shared UI) | 122 | 49,180 | 0 |
 | [storage](storage.md) | Storage (encrypted persistence, one module per domain) | 55 | 7,380 | 35 |
 | [sync](sync.md) | P2P LAN partner sync | 11 | 3,380 | 11 |
-| [services](services.md) | Services (bank connections, backups, attachments, quotes) | 32 | 7,230 | 26 |
+| [services](services.md) | Services (bank connections, backups, attachments, quotes) | 32 | 7,280 | 26 |
 | [utils](utils.md) | Utils (pure logic - the tested core) | 117 | 29,280 | 117 |
 | [data](data.md) | Static data + lessons (release notes, spotlights, lesson content + lesson UI, templates) | 53 | 10,810 | 14 |
 | [platform](platform.md) | Platform (desktop/web policies + bridges) | 33 | 3,440 | 19 |

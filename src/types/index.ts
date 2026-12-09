@@ -1161,6 +1161,17 @@ export interface MerchantRule {
    */
   businessId?: string;
   /**
+   * Tenant of `businessId` whose rent future deposits from this merchant
+   * are (see BudgetEntry.tenantId) - saved when the user picks the tenant
+   * and taps "Always" (user request: a payer with their own bank name
+   * should file as rent hands-free). Income rules only. Checked against
+   * the business on every approval: a tenant who was removed, or a rule
+   * whose business changed, is treated as unset and the deposit waits in
+   * the inbox instead (utils/tenants.resolveTenantId). Rules stay on this
+   * device - they are not synced or exported - so no validator gates it.
+   */
+  tenantId?: string;
+  /**
    * Person to assign future approved expenses to (see BudgetEntry.personId).
    * Same dangling-id and ignore-action semantics as `businessId`.
    */

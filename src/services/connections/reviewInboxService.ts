@@ -48,7 +48,7 @@ import {
 } from "../../utils/inboxDebtPayments";
 import { roundToCents } from "../../utils/money";
 import { getBusinesses } from "../../storage/businessStorage";
-import { resolveTenantId } from "../../utils/tenants";
+import { businessTenants, resolveTenantId } from "../../utils/tenants";
 import {
   forgetLedgerDecision,
   getIngestLedger,
@@ -108,9 +108,16 @@ export interface ApproveOptions {
    * BudgetEntry.tenantId / utils/tenants). Deposits only, never a refund,
    * and only kept when the tenant really belongs to the business.
    * `null`/undefined = inherit the tenant of the recurring income the
-   * deposit is filed against, if any. Never remembered on a merchant rule.
+   * deposit is filed against, if any. Remembered on the merchant rule
+   * when `rememberRule` is set (MerchantRule.tenantId).
    */
   tenantId?: string | null;
+  /**
+   * Hands-free callers (rule auto-approval) set this: a deposit into a
+   * business that has tenants is NOT filed unless a tenant resolved - the
+   * row stays in the inbox for the user to pick who paid. Returns null.
+   */
+  holdForTenantPick?: boolean;
   /**
    * People to assign the entry to (expenses only) - one or many, see
    * utils/entryPeople. `null` (or `[]`) = explicitly nobody; undefined =
@@ -246,9 +253,13 @@ export const approvePendingTransaction = async (
     const wanted =
       opts.tenantId ??
       (fulfilled?.businessId === businessId ? fulfilled.tenantId : undefined);
-    if (wanted) {
+    if (wanted || opts.holdForTenantPick) {
       const business = (await getBusinesses()).find((b) => b.id === businessId);
-      tenantId = resolveTenantId(wanted, business, { type });
+      if (wanted) tenantId = resolveTenantId(wanted, business, { type });
+      // Never decide silently whose rent this is (nothing is written yet).
+      if (!tenantId && opts.holdForTenantPick && businessTenants(business).length > 0) {
+        return null;
+      }
     }
   }
   const entry: BudgetEntry = {
@@ -295,6 +306,8 @@ export const approvePendingTransaction = async (
       type,
       renameTo,
       businessId,
+      // "Always" with a tenant picked: their next deposit is rent too.
+      ...(tenantId ? { tenantId } : {}),
       // Everyone picked, not just the first - see MerchantRule.personIds.
       ...people,
       // Remember the bill too, so next month's charge fulfils it hands-free.
@@ -316,7 +329,10 @@ export const approvePendingTransaction = async (
  * rest of the group and every future import from that vendor ride it; the
  * caller should follow with applyRulesToInbox() to sweep anything not in
  * the group. Returns how many entries were created. Skips ids that no
- * longer exist (already approved, synced away).
+ * longer exist (already approved, synced away), and - like every other
+ * hands-free path - leaves a deposit into a business that has tenants in
+ * the inbox unless its tenant resolves (holdForTenantPick): one tap on a
+ * vendor must never file rent that lowers nobody's balance.
  */
 export const approvePendingGroup = async (
   pendingIds: readonly string[],
@@ -330,6 +346,7 @@ export const approvePendingGroup = async (
       pendingId: id,
       category,
       rememberRule: !!opts?.rememberRule && !remembered,
+      holdForTenantPick: true,
     });
     if (entry) {
       approved += 1;
@@ -804,6 +821,11 @@ export const autoApproveInboxByRules = async (): Promise<number> => {
       // file it as a refund in the rule's spending category instead of as
       // income in it (utils/refunds).
       refund: rule.type === "expense" && item.suggestedType === "income",
+      // The tenant the rule remembers (validated against the business in
+      // approvePendingTransaction). A rule without one, or whose tenant is
+      // gone, never files rent silently: the row waits for the user.
+      tenantId: rule.tenantId ?? null,
+      holdForTenantPick: true,
     });
     if (entry) {
       await touchRuleUsage(rule.id);
@@ -937,6 +959,8 @@ export const changeMerchantRule = async (
   const debtId =
     opts.debtId === undefined ? rule.debtId : opts.debtId ?? undefined;
   await updateMerchantRule(opts.ruleId, {
+    // A tenant belongs to one business: moving the rule drops it.
+    tenantId: businessId === rule.businessId ? rule.tenantId : undefined,
     action: opts.action,
     category:
       opts.action !== "ignore" && opts.category

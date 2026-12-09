@@ -62,7 +62,7 @@ import type {
 } from "../types";
 import { describeError } from "../utils/errorMessage";
 import TagPillPicker, { MultiTagPillPicker } from "./TagPillPicker";
-import { businessTenants } from "../utils/tenants";
+import { businessTenants, depositAwaitsTenantPick } from "../utils/tenants";
 import { entryPersonIds, formatPersonNames } from "../utils/entryPeople";
 import { LENT_TO_MAX_LENGTH, lentToSuggestions } from "../utils/loans";
 import { useTheme } from "../theme/ThemeProvider";
@@ -505,9 +505,13 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
     () =>
       pendingTransactions.filter(
         (item) =>
-          item.suggestedCategory && !item.transferLikely && !item.duplicateLikely,
+          item.suggestedCategory &&
+          !item.transferLikely &&
+          !item.duplicateLikely &&
+          // Same filter as handleBulkApprove: rent waits for its tenant.
+          !depositAwaitsTenantPick(item, businesses),
       ).length,
-    [pendingTransactions],
+    [businesses, pendingTransactions],
   );
 
   const toggleExpand = useCallback((item: PendingTransaction) => {
@@ -531,7 +535,17 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
       setDraftName(item.suggestedName ?? displayMerchantName(item.description));
       // Either direction: a client's payment is the business's income.
       setDraftBusinessId(item.suggestedBusinessId);
-      setDraftTenantId(undefined);
+      // The tenant an "Always" rule remembers for this payer, when the rule
+      // is what suggested the business (checked again on approval).
+      const tenantRule =
+        item.suggestedType === "income" && item.merchant
+          ? matchMerchantRule(item.merchant, rules)
+          : undefined;
+      setDraftTenantId(
+        tenantRule?.businessId && tenantRule.businessId === item.suggestedBusinessId
+          ? tenantRule.tenantId
+          : undefined,
+      );
       setDraftPersonIds(
         item.suggestedType === "expense"
           ? entryPersonIds({
@@ -959,10 +973,16 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
   const handleApproveGroup = useCallback(
     async (section: InboxSection) => {
       if (!section.groupKey || section.data.length === 0) return;
+      // Rent into a business with tenants is held by the service: the user
+      // says who paid, one row at a time.
+      const held = section.data.some((item) =>
+        depositAwaitsTenantPick(item, businesses),
+      );
       setBulkBusy(true);
       setActionError(null);
+      setActionNotice(null);
       try {
-        await approvePendingGroup(
+        const approved = await approvePendingGroup(
           section.data.map((item) => item.id),
           groupCategory,
           { rememberRule: groupRemember },
@@ -978,6 +998,9 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
         setCategorizeGroupKey(null);
         await refresh();
         await onChanged();
+        if (held && approved < section.data.length) {
+          setActionNotice(t("budget.inbox.bulk.tenantHeld"));
+        }
         triggerHaptic("success");
       } catch (error) {
         triggerHaptic("error");
@@ -989,13 +1012,17 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
         setBulkBusy(false);
       }
     },
-    [groupCategory, groupRemember, onChanged, refresh, t],
+    [businesses, groupCategory, groupRemember, onChanged, refresh, t],
   );
 
   const handleBulkApprove = useCallback(async () => {
     const ready = pendingTransactions.filter(
       (item) =>
-        item.suggestedCategory && !item.transferLikely && !item.duplicateLikely,
+        item.suggestedCategory &&
+        !item.transferLikely &&
+        !item.duplicateLikely &&
+        // Rent into a business with tenants: the user says who paid.
+        !depositAwaitsTenantPick(item, businesses),
     );
     if (ready.length === 0) return;
     setBulkBusy(true);
@@ -1021,7 +1048,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
     } finally {
       setBulkBusy(false);
     }
-  }, [onChanged, pendingTransactions, refresh, t]);
+  }, [businesses, onChanged, pendingTransactions, refresh, t]);
 
   /**
    * One tap on "Approve N" writes N budget entries and one on "Skip all"
@@ -2196,6 +2223,14 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
                   section.bulkCategorizable &&
                   section.groupKey != null &&
                   categorizeGroupKey === section.groupKey;
+                // Rent deposits wait for their tenant (approvePendingGroup
+                // holds them), so the button counts only what it will file.
+                const groupHeldCount = categorizing
+                  ? section.data.filter((item) =>
+                      depositAwaitsTenantPick(item, businesses),
+                    ).length
+                  : 0;
+                const groupReadyCount = section.data.length - groupHeldCount;
                 return (
                   <View>
                     <View style={styles.sectionHeaderRow}>
@@ -2262,16 +2297,24 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
                             {t("budget.inbox.bulk.alwaysFileVendor")}
                           </Text>
                         </TouchableOpacity>
+                        {groupHeldCount > 0 ? (
+                          <Text style={styles.rememberLabel}>
+                            {t("budget.inbox.bulk.tenantHeld")}
+                          </Text>
+                        ) : null}
                         <TouchableOpacity
-                          style={[styles.groupApproveBtn, bulkBusy && styles.buttonDisabled]}
+                          style={[
+                            styles.groupApproveBtn,
+                            (bulkBusy || groupReadyCount === 0) && styles.buttonDisabled,
+                          ]}
                           onPress={() => void handleApproveGroup(section)}
-                          disabled={bulkBusy}
+                          disabled={bulkBusy || groupReadyCount === 0}
                         >
                           <Text style={styles.groupApproveText}>
                             {bulkBusy
                               ? t("budget.inbox.bulk.working")
                               : t("budget.inbox.bulk.approveGroupAs", {
-                                  count: section.data.length,
+                                  count: groupReadyCount,
                                   category: categoryLabel(t, groupCategory),
                                 })}
                           </Text>

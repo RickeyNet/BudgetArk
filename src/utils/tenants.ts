@@ -565,6 +565,22 @@ export const resolveTenantId = (
     : undefined;
 };
 
+/**
+ * Whether a bank deposit headed for this business must wait for the user
+ * to say which tenant paid: the business has tenants, so filing it
+ * hands-free (a merchant rule, "Approve all") would record income that
+ * lowers nobody's balance. A merchant rule that remembers the tenant
+ * (MerchantRule.tenantId) files it itself; everything else waits.
+ */
+export const depositAwaitsTenantPick = (
+  item: { suggestedType: BudgetEntry["type"]; suggestedBusinessId?: string },
+  businesses: readonly Pick<Business, "id" | "kind" | "tenants">[]
+): boolean => {
+  if (item.suggestedType !== "income" || !item.suggestedBusinessId) return false;
+  const business = businesses.find((b) => b.id === item.suggestedBusinessId);
+  return businessTenants(business).length > 0;
+};
+
 /** One back-dated rent payment to create for a month not yet fully paid. */
 export interface PastPayment {
   monthKey: string;

@@ -71,6 +71,7 @@ export const updateMerchantRule = async (
     | "type"
     | "renameTo"
     | "businessId"
+    | "tenantId"
     | "personId"
     | "personIds"
     | "recurringEntryId"
