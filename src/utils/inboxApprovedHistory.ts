@@ -69,6 +69,12 @@ export interface ApprovedEntryEdit {
   businessId: string | undefined;
   /** Who spent it. Ignored for a deposit - its earner is not edited here. */
   personIds: readonly string[];
+  /**
+   * Tenant this deposit is rent from; undefined = not rent. The caller
+   * offers only tenants of `businessId` and clears it when the business
+   * changes. Ignored for an expense or a refund.
+   */
+  tenantId?: string;
 }
 
 /** The editor's starting values for an entry. */
@@ -77,6 +83,7 @@ export const approvedEntryDraft = (entry: BudgetEntry): ApprovedEntryEdit => ({
   category: entry.category,
   businessId: entry.businessId,
   personIds: entry.type === "expense" ? entryPersonIds(entry) : [],
+  tenantId: entry.tenantId,
 });
 
 const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
@@ -104,10 +111,18 @@ export const approvedEntryPatch = (
   if (edit.category !== entry.category) patch.category = edit.category;
 
   const businessId = edit.businessId || undefined;
-  if (businessId !== (entry.businessId || undefined)) {
-    patch.businessId = businessId;
-    if (entry.tenantId) patch.tenantId = undefined;
-  }
+  const businessChanged = businessId !== (entry.businessId || undefined);
+  if (businessChanged) patch.businessId = businessId;
+
+  // Rent tag: a deposit into a business only, never a refund. A draft
+  // still carrying the entry's own tenant after the business moved is the
+  // stale id, not a pick.
+  const canBeRent = entry.type === "income" && !entry.refund && !!businessId;
+  const tenantId =
+    canBeRent && !(businessChanged && edit.tenantId === entry.tenantId)
+      ? edit.tenantId || undefined
+      : undefined;
+  if (tenantId !== (entry.tenantId || undefined)) patch.tenantId = tenantId;
 
   if (entry.type === "expense") {
     const people = personAssignmentFields(edit.personIds);

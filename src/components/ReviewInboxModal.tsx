@@ -1948,6 +1948,12 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
                 const assigned = isExpense ? entryPersonIds(entry) : [];
                 const unchanged =
                   editing && editDraft ? approvedEntryPatch(entry, editDraft) === null : true;
+                // Rent from a tenant: a deposit (not a refund) into a
+                // business that has tenants - the same rule as approving.
+                const editTenantOptions =
+                  editing && editDraft && entry.type === "income" && !entry.refund
+                    ? businessTenants(businesses.find((b) => b.id === editDraft.businessId))
+                    : [];
                 return (
                   <View style={styles.itemCard}>
                     <TouchableOpacity
@@ -2047,11 +2053,28 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
                               options={businesses}
                               value={editDraft.businessId}
                               onChange={(businessId) =>
-                                setEditDraft((prev) => (prev ? { ...prev, businessId } : prev))
+                                // A tenant belongs to one business.
+                                setEditDraft((prev) =>
+                                  prev ? { ...prev, businessId, tenantId: undefined } : prev,
+                                )
                               }
                               noneLabel={t("budget.inbox.form.personal")}
                               glyph="💼"
                               deletedLabel={t("budget.inbox.row.deletedBusiness")}
+                            />
+                          </>
+                        ) : null}
+                        {editTenantOptions.length > 0 ? (
+                          <>
+                            <Text style={styles.label}>{t("budget.inbox.form.tenantLabel")}</Text>
+                            <TagPillPicker
+                              options={editTenantOptions}
+                              value={editDraft.tenantId}
+                              onChange={(tenantId) =>
+                                setEditDraft((prev) => (prev ? { ...prev, tenantId } : prev))
+                              }
+                              noneLabel={t("budget.inbox.form.tenantNone")}
+                              glyph="🔑"
                             />
                           </>
                         ) : null}

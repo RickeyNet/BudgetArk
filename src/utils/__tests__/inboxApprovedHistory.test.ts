@@ -151,6 +151,50 @@ describe("approvedEntryDraft / approvedEntryPatch", () => {
     ).toEqual({ description: "June rent" });
   });
 
+  it("tags, changes and clears the tenant of a deposit already approved", () => {
+    const deposit = approved("dep", daysAgo(1), {
+      type: "income",
+      category: "Other",
+      businessId: "biz-1",
+    });
+    const draft = approvedEntryDraft(deposit);
+    expect(approvedEntryPatch(deposit, { ...draft, tenantId: "tenant-1" })).toEqual({
+      tenantId: "tenant-1",
+    });
+    // Assigning the business and the tenant in one edit.
+    const personal = approved("dep2", daysAgo(1), { type: "income", category: "Other" });
+    expect(
+      approvedEntryPatch(personal, {
+        ...approvedEntryDraft(personal),
+        businessId: "biz-1",
+        tenantId: "tenant-1",
+      }),
+    ).toEqual({ businessId: "biz-1", tenantId: "tenant-1" });
+    // "Not rent" clears it; no business means no tenant.
+    const rent = { ...deposit, tenantId: "tenant-1" };
+    expect(
+      approvedEntryPatch(rent, { ...approvedEntryDraft(rent), tenantId: undefined }),
+    ).toEqual({ tenantId: undefined });
+    expect(
+      approvedEntryPatch(rent, { ...approvedEntryDraft(rent), businessId: undefined }),
+    ).toEqual({ businessId: undefined, tenantId: undefined });
+  });
+
+  it("never tags a tenant on an expense or a refund", () => {
+    const expense = approved("exp", daysAgo(1), { businessId: "biz-1" });
+    expect(
+      approvedEntryPatch(expense, { ...approvedEntryDraft(expense), tenantId: "tenant-1" }),
+    ).toBeNull();
+    const refund = approved("ref", daysAgo(1), {
+      type: "income",
+      refund: true,
+      businessId: "biz-1",
+    });
+    expect(
+      approvedEntryPatch(refund, { ...approvedEntryDraft(refund), tenantId: "tenant-1" }),
+    ).toBeNull();
+  });
+
   it("never touches a deposit's earner", () => {
     const paycheck = approved("pay", daysAgo(1), {
       type: "income",

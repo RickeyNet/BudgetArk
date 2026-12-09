@@ -258,7 +258,7 @@ Pure column mappings for the transaction CSVs the common budgeting apps export, 
 
 ### **inboxApprovedHistory.ts** — Review Inbox Approved History
 The Review Inbox's "Recently approved" list, the counterpart to "Recently skipped": an approval used to leave the sheet for good, so a wrong category or name meant closing the inbox and hunting the entry down in the Budget tab (user request: change an …
-<sub>~100 lines · exports: `APPROVED_HISTORY_DAYS`, `MAX_APPROVED_HISTORY`, `recentApprovedEntries`, `ApprovedEntryEdit`, `approvedEntryDraft`, `approvedEntryPatch` · used by 1: components/ReviewInboxModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/inboxApprovedHistory.test.ts`</sub>
+<sub>~150 lines · exports: `APPROVED_HISTORY_DAYS`, `MAX_APPROVED_HISTORY`, `recentApprovedEntries`, `ApprovedEntryEdit`, `approvedEntryDraft`, `approvedEntryPatch` · used by 1: components/ReviewInboxModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/inboxApprovedHistory.test.ts`</sub>
 
 ### **inboxDebtPayments.ts** — Review Inbox Debt Payments
 The Budget tab's "Debt Payments" rows are not budget entries: they are derived from the Debt tracker (each debt's minimum, or the payments logged against it - see expenseCategoryRows.ts).
