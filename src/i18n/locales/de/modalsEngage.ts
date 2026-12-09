@@ -106,7 +106,7 @@ export const modalsEngage: Localized<typeof en> = {
     loanPayments: {
       label: "Kreditraten",
       description:
-        "Auto- und Immobilienkredite mit festgelegtem Fälligkeitstag, bis du die Zahlung erfasst",
+        "Privat-, Auto- und Immobilienkredite mit festgelegtem Fälligkeitstag, bis du die Zahlung erfasst",
     },
     cardFees: {
       label: "Jahresgebühren von Karten",

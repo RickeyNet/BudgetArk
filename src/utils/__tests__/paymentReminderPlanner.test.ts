@@ -166,6 +166,28 @@ describe("planPaymentReminders - what is included", () => {
     expect(loans[0].kind).toBe("loan");
   });
 
+  it("files a personal loan under the loan switch, not the card one", () => {
+    const personalLoan = card({ id: "pl-1", creditKind: "loan" });
+    const asCard = planPaymentReminders({
+      entries: [],
+      debts: [personalLoan],
+      payments: [],
+      settings: settings({ cardPaymentsDueEnabled: true }),
+      now: NOW,
+    });
+    expect(asCard).toEqual([]);
+
+    const asLoan = planPaymentReminders({
+      entries: [],
+      debts: [personalLoan],
+      payments: [],
+      settings: settings({ loanPaymentsDueEnabled: true }),
+      now: NOW,
+    });
+    expect(asLoan).toHaveLength(1);
+    expect(asLoan[0].kind).toBe("loan");
+  });
+
   it("skips a debt with no due day set instead of assuming the 15th", () => {
     const planned = planPaymentReminders({
       entries: [],

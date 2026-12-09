@@ -93,7 +93,7 @@ Imported limits land in the current month's limit set.
 | `Rate`            | Yes      | APR as a percentage, 0-200.                   |
 | `MinPayment`      | Yes      | Number, ≥ 0.                                  |
 | `Owner`           | No       | `mine` / `partner` / `joint`. Default `mine`. |
-| `DebtClass`       | No       | `personal_credit` / `car` / `house`. Legacy `car_house` is accepted on import and split to `house` when the name mentions mortgage/house/home, otherwise `car`. |
+| `DebtClass`       | No       | `personal_credit` (credit card) / `personal_loan` / `car` / `house`. `personal_loan` is stored as `personal_credit` with `creditKind: "loan"`. Legacy `car_house` is accepted on import and split to `house` when the name mentions mortgage/house/home, otherwise `car`. |
 | `DebtClassSource` | No       | `manual` / `inferred`.                        |
 | `GoalDate`        | No       | Optional payoff target date.                  |
 | `PaymentDueDay`   | No       | Day of month (1-31) the payment is due.       |

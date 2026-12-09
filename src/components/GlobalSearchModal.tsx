@@ -31,7 +31,8 @@ import { useTheme } from "../theme/ThemeProvider";
 import { useDensity } from "../theme/DensityProvider";
 import type { ThemeColors } from "../theme/themes";
 import type { DensityTokens } from "../theme/density";
-import type { BudgetEntry, Debt, DebtClass, Payment } from "../types";
+import type { BudgetEntry, Debt, DebtType, Payment } from "../types";
+import { debtTypeOf } from "../utils/debtType";
 import { useCurrency } from "../currency/CurrencyProvider";
 import { useCustomCategories } from "../categories/CustomCategoriesProvider";
 import { getCategoryIcon } from "../data/categoryIcons";
@@ -52,8 +53,9 @@ import {
 } from "../utils/searchFilter";
 import { summarizeYearForEntries } from "../utils/annualReport";
 
-const DEBT_CLASS_GLYPHS: Record<DebtClass, string> = {
+const DEBT_TYPE_GLYPHS: Record<DebtType, string> = {
   personal_credit: "💳",
+  personal_loan: "🏦",
   car: "🚗",
   house: "🏠",
 };
@@ -417,7 +419,7 @@ const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                         accessibilityLabel={t("budget.tools.search.debtA11y", { name: debt.name })}
                       >
                         <Text style={styles.resultIcon}>
-                          {DEBT_CLASS_GLYPHS[debt.debtClass] ?? "💳"}
+                          {DEBT_TYPE_GLYPHS[debtTypeOf(debt)] ?? "💳"}
                         </Text>
                         <View style={styles.resultBody}>
                           <Text style={styles.resultTitle} numberOfLines={1}>

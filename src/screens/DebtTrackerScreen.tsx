@@ -165,6 +165,7 @@ import { useTabCoachmark } from "../onboarding/useTabCoachmark";
 import { useCoachmarkAnchor } from "../onboarding/CoachmarkAnchorContext";
 import type { ThemeColors } from "../theme/themes";
 import type { DensityTokens } from "../theme/density";
+import { isCreditCardDebt } from "../utils/debtType";
 
 /**
  * FAB layout constants. The vertical offset derives from the live bottom
@@ -1095,7 +1096,11 @@ const DebtTrackerScreen: React.FC = () => {
         // UndoProvider swallows a rejected onUndo, so the alert lives here.
         onUndo: async () => {
           try {
-            setDebts(await updateDebt(debtId, prior));
+            // creditKind spelled out: a prior card has no key, and the
+            // spread alone would leave the edit's "loan" in place.
+            setDebts(
+              await updateDebt(debtId, { ...prior, creditKind: prior.creditKind })
+            );
           } catch (error) {
             triggerHaptic("error");
             Alert.alert(
@@ -1575,7 +1580,7 @@ const DebtTrackerScreen: React.FC = () => {
     const map = new Map<string, { text: string; warn: boolean; onPress: () => void }>();
     const records = cardBenefits.state.interest ?? [];
     for (const debt of debts) {
-      if (debt.debtClass !== "personal_credit" || benefitsByDebt.has(debt.id)) continue;
+      if (!isCreditCardDebt(debt) || benefitsByDebt.has(debt.id)) continue;
       const summary = summarizeInterest(debt, records, cardBenefits.now);
       if (summary.verdict === "clear") continue;
       map.set(debt.id, {

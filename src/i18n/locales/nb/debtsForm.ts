@@ -41,7 +41,8 @@ export const debtsForm: Localized<typeof en> = {
   type: {
     label: "GJELDSTYPE",
     options: {
-      personal_credit: "Kreditt / privat",
+      personal_credit: "Kredittkort",
+      personal_loan: "Forbrukslån",
       car: "Bil",
       house: "Bolig / boliglån",
     },

@@ -130,6 +130,8 @@ describe("planKeepAliveReminders", () => {
       debts: [
         debt({ keepAliveEnabled: false }),
         debt({ id: "d2", debtClass: "car" }),
+        // A personal loan with a leftover watch from when it was a card.
+        debt({ id: "d5", creditKind: "loan" }),
         debt({ id: "d3", deletedAt: "2026-06-01T00:00:00.000Z" }),
         debt({ id: "d4", keepAliveLastUsedAt: undefined }),
       ],

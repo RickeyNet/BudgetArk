@@ -108,7 +108,7 @@ export const modalsEngage = {
     loanPayments: {
       label: "Loan payments",
       description:
-        "Car and home loans with a due day set, until you log the payment",
+        "Personal, car and home loans with a due day set, until you log the payment",
     },
     cardFees: {
       label: "Card annual fees",

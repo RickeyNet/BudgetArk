@@ -27,6 +27,7 @@ import {
   KEEP_ALIVE_MAX_WINDOW_MONTHS,
   parseKeepAliveDate,
 } from "../utils/cardKeepAlive";
+import { CREDIT_KIND_MAX_LENGTH } from "../utils/debtType";
 export type PayoffStrategyPreference = "custom" | "avalanche" | "snowball";
 
 /**
@@ -114,6 +115,16 @@ const keepAliveFieldsOk = (debt: Debt): boolean =>
   (debt.keepAliveLastUsedAt === undefined ||
     parseKeepAliveDate(debt.keepAliveLastUsedAt) !== null);
 
+/**
+ * Debt.creditKind: any short string survives (a kind from a newer app must
+ * round-trip); a non-string or oversized value is junk and is dropped.
+ */
+const isCreditKindOk = (value: unknown): boolean =>
+  value === undefined ||
+  (typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= CREDIT_KIND_MAX_LENGTH);
+
 const normalizeDebt = (debt: Debt): Debt => {
   const rawClass = (debt as { debtClass?: unknown }).debtClass;
   const ownerOk = isDebtOwner(debt.owner);
@@ -123,7 +134,16 @@ const normalizeDebt = (debt: Debt): Debt => {
   const dueDayOk =
     debt.paymentDueDay === undefined || isPaymentDueDay(debt.paymentDueDay);
   const keepAliveOk = keepAliveFieldsOk(debt);
-  if (ownerOk && classOk && sourceOk && stampOk && dueDayOk && keepAliveOk) {
+  const creditKindOk = isCreditKindOk(debt.creditKind);
+  if (
+    ownerOk &&
+    classOk &&
+    sourceOk &&
+    stampOk &&
+    dueDayOk &&
+    keepAliveOk &&
+    creditKindOk
+  ) {
     return debt;
   }
 
@@ -166,6 +186,7 @@ const normalizeDebt = (debt: Debt): Debt => {
       parseKeepAliveDate(debt.keepAliveLastUsedAt) !== null
         ? debt.keepAliveLastUsedAt
         : undefined,
+    creditKind: creditKindOk ? debt.creditKind : undefined,
     updatedAt: debt.updatedAt || debt.createdAt || new Date().toISOString(),
   };
 };

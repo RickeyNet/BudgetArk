@@ -33,15 +33,16 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import {
-  DEBT_CLASS_OPTIONS,
+  DEBT_TYPE_OPTIONS,
   DEBT_OWNER_OPTIONS,
   Debt,
-  DebtClass,
   DebtOwner,
+  DebtType,
   ExternalAccountLink,
   NewDebtInput,
 } from "../types";
 import { calcPaymentForGoalDate, calcMonthsUntilDate } from "../utils/calculations";
+import { debtFieldsForType, debtTypeOf } from "../utils/debtType";
 import { DEFAULT_DEBT_PAYMENT_DUE_DAY } from "../utils/debtDueCalendar";
 import { localYearMonth } from "../utils/entryDate";
 import MonthDayCalendar from "./MonthDayCalendar";
@@ -203,7 +204,7 @@ interface DebtFormState {
   minPayment: string;
   goalMonth: string;
   owner: DebtOwner;
-  debtClass: DebtClass;
+  debtType: DebtType;
   paymentDueDay: number | null;
   keepAliveEnabled: boolean;
   keepAliveWindowMonths: number;
@@ -217,7 +218,7 @@ const debtFormState = (editDebt: Debt | null | undefined): DebtFormState => ({
   minPayment: editDebt ? String(editDebt.minPayment) : "",
   goalMonth: editDebt?.goalDate ? editDebt.goalDate.slice(0, 7) : "",
   owner: editDebt?.owner ?? "mine",
-  debtClass: editDebt?.debtClass ?? "personal_credit",
+  debtType: editDebt ? debtTypeOf(editDebt) : "personal_credit",
   paymentDueDay: sanitizeDueDay(editDebt?.paymentDueDay),
   keepAliveEnabled: editDebt?.keepAliveEnabled === true,
   keepAliveWindowMonths: editDebt
@@ -262,7 +263,7 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
   const [minPayment, setMinPayment] = useState(initialForm.minPayment);
   const [goalMonth, setGoalMonth] = useState(initialForm.goalMonth);
   const [owner, setOwner] = useState<DebtOwner>(initialForm.owner);
-  const [debtClass, setDebtClass] = useState<DebtClass>(initialForm.debtClass);
+  const [debtType, setDebtType] = useState<DebtType>(initialForm.debtType);
   // null = use app default (DEFAULT_DEBT_PAYMENT_DUE_DAY) without persisting a
   // value, so future default changes flow through and the user's intent stays
   // distinguishable from "I happened to pick 15."
@@ -326,7 +327,7 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
     setMinPayment(next.minPayment);
     setGoalMonth(next.goalMonth);
     setOwner(next.owner);
-    setDebtClass(next.debtClass);
+    setDebtType(next.debtType);
     setPaymentDueDay(next.paymentDueDay);
     setKeepAliveEnabled(next.keepAliveEnabled);
     setKeepAliveWindowMonths(next.keepAliveWindowMonths);
@@ -384,7 +385,7 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
     };
   }, [visible, editDebt]);
 
-  const isCreditCard = debtClass === "personal_credit";
+  const isCreditCard = debtType === "personal_credit";
 
   /**
    * The connected account chosen for this debt (card or loan, any class)
@@ -601,7 +602,9 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
               minPayment: paymentNum,
               goalDate: parsedGoalDate,
               owner,
-              debtClass,
+              // Keeps a creditKind this version doesn't know when the
+              // type was left alone; clears "loan" when it changed.
+              ...debtFieldsForType(debtType, editDebt),
               debtClassSource: "manual",
               paymentDueDay: paymentDueDayValue,
               ...keepAliveFields,
@@ -621,7 +624,7 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
               minPayment: paymentNum,
               goalDate: parsedGoalDate,
               owner,
-              debtClass,
+              ...debtFieldsForType(debtType),
               debtClassSource: "manual",
               paymentDueDay: paymentDueDayValue,
               ...keepAliveFields,
@@ -645,7 +648,7 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
     setMinPayment("");
     setGoalMonth("");
     setOwner("mine");
-    setDebtClass("personal_credit");
+    setDebtType("personal_credit");
     setPaymentDueDay(null);
     setKeepAliveEnabled(false);
     setKeepAliveWindowMonths(KEEP_ALIVE_DEFAULT_WINDOW_MONTHS);
@@ -669,7 +672,7 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
     goalMonth,
     onAdd,
     owner,
-    debtClass,
+    debtType,
     paymentDueDay,
     keepAliveEnabled,
     keepAliveWindowMonths,
@@ -804,20 +807,21 @@ const AddDebtModal: React.FC<AddDebtModalProps> = ({
 
               <View style={styles.field}>
                 <Text style={styles.label}>{t("debts.form.type.label")}</Text>
-                <View style={styles.ownerRow}>
-                  {DEBT_CLASS_OPTIONS.map((option) => {
-                    const selected = debtClass === option.id;
+                <View style={[styles.ownerRow, styles.typeGrid]}>
+                  {DEBT_TYPE_OPTIONS.map((option) => {
+                    const selected = debtType === option.id;
                     return (
                       <TouchableOpacity
                         key={option.id}
                         style={[
                           styles.ownerBtn,
+                          styles.typeBtn,
                           {
                             borderColor: selected ? colors.accent : colors.cardBorder,
                             backgroundColor: selected ? `${colors.accent}20` : colors.bg,
                           },
                         ]}
-                        onPress={() => setDebtClass(option.id)}
+                        onPress={() => setDebtType(option.id)}
                       >
                         <Text
                           style={[
@@ -1296,6 +1300,13 @@ const makeStyles = (colors: ThemeColors) =>
     ownerRow: {
       flexDirection: "row",
       gap: 8,
+    },
+    // Four debt types: two per row instead of four squeezed labels.
+    typeGrid: {
+      flexWrap: "wrap",
+    },
+    typeBtn: {
+      flexBasis: "45%",
     },
     ownerBtn: {
       flex: 1,

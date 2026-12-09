@@ -80,6 +80,8 @@ const VALID_SAVINGS_CATEGORIES = new Set([
 ]);
 const VALID_DEBT_OWNERS = new Set(["mine", "partner", "joint"]);
 const VALID_DEBT_CLASSES = new Set(["personal_credit", "car", "house"]);
+/** The Personal loan type: personal_credit + creditKind "loan" (utils/debtType). */
+const PERSONAL_LOAN_CELL = "personal_loan";
 
 const HOUSE_NAME_KEYWORDS = ["mortgage", "house", "home loan", "home"];
 
@@ -684,6 +686,8 @@ const rowToDebt = (row: Record<string, unknown>): RowResult<Record<string, unkno
   let debtClass: "personal_credit" | "car" | "house";
   if (VALID_DEBT_CLASSES.has(debtClassRaw)) {
     debtClass = debtClassRaw as "personal_credit" | "car" | "house";
+  } else if (debtClassRaw === PERSONAL_LOAN_CELL) {
+    debtClass = "personal_credit";
   } else if (debtClassRaw === "car_house") {
     debtClass = splitLegacyCarHouse(name);
   } else {
@@ -749,6 +753,7 @@ const rowToDebt = (row: Record<string, unknown>): RowResult<Record<string, unkno
     minPayment,
     owner,
     debtClass,
+    ...(debtClassRaw === PERSONAL_LOAN_CELL ? { creditKind: "loan" } : {}),
     debtClassSource,
     goalDate: goalDate || undefined,
     paymentDueDay,

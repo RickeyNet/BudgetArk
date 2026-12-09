@@ -68,6 +68,23 @@ const debtFixture = {
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-02T00:00:00.000Z",
 };
+// Personal loan: stored as personal_credit + creditKind "loan", written to
+// the sheet as DebtClass "personal_loan". Must come back as a loan, or a
+// restore quietly turns it into a credit card again.
+const personalLoanFixture = {
+  id: "d2",
+  name: "Bank loan",
+  balance: 4000,
+  originalBalance: 6000,
+  rate: 9.5,
+  minPayment: 180,
+  owner: "mine",
+  debtClass: "personal_credit",
+  creditKind: "loan",
+  debtClassSource: "manual",
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-02T00:00:00.000Z",
+};
 const paymentFixtures = [
   // Overpayment clamped at the balance: AppliedAmount (the real delta) must
   // round-trip or a later delete restores the full Amount.
@@ -142,7 +159,7 @@ const assetAccountFixtures = [
 ];
 
 jest.mock("../../storage/debtStorage", () => ({
-  getDebts: jest.fn(async () => [debtRef]),
+  getDebts: jest.fn(async () => [debtRef, personalLoanRef]),
   getPayments: jest.fn(async () => paymentsRef),
 }));
 jest.mock("../../storage/budgetStorage", () => ({
@@ -172,6 +189,7 @@ jest.mock("../importData", () => ({
 jest.mock("../uuid", () => ({ generateUUID: () => "gen-uuid" }));
 
 const debtRef = debtFixture;
+const personalLoanRef = personalLoanFixture;
 const paymentsRef = paymentFixtures;
 const entriesRef = entryFixtures;
 const holdingsRef = holdingsFixtures;
@@ -293,7 +311,7 @@ describe("xlsx round-trip", () => {
 
     // Debts survive with their numeric fields intact, and the card keep-alive
     // watch comes back exactly as exported.
-    expect(payload.debts).toHaveLength(1);
+    expect(payload.debts).toHaveLength(2);
     expect(payload.debts[0]).toMatchObject({
       id: "d1", name: "Car Loan", balance: 5000, originalBalance: 10000, rate: 6.5, minPayment: 200,
       keepAliveEnabled: true,
@@ -302,6 +320,14 @@ describe("xlsx round-trip", () => {
     });
     // Precision of the last-used stamp is kept (not flattened to a date cell).
     expect(payload.debts[0].keepAliveLastUsedAt).toBe("2026-05-20T15:30:00.000Z");
+    // Not a loan: never grows a creditKind.
+    expect(payload.debts[0].creditKind).toBeUndefined();
+    // The personal loan comes back as a personal loan.
+    expect(payload.debts[1]).toMatchObject({
+      id: "d2",
+      debtClass: "personal_credit",
+      creditKind: "loan",
+    });
 
     // Payments: the clamped AppliedAmount round-trips; a legacy payment
     // without one never grows the field.

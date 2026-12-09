@@ -2,8 +2,8 @@
  * BudgetArk - English strings: Debts tab (card)
  * File: src/i18n/locales/en/debtsCard.ts
  *
- * Covers: DebtCard.tsx + PaymentHistoryModal.tsx. Owner / debt-class
- * labels are keyed by the DebtOwner / DebtClass ids from src/types so the
+ * Covers: DebtCard.tsx + PaymentHistoryModal.tsx. Owner / debt-type
+ * labels are keyed by the DebtOwner / DebtType ids from src/types so the
  * card can translate an option it only knows by id.
  */
 

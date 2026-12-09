@@ -255,7 +255,7 @@ export const modalsData: LocalizedPlural<typeof en> = {
           minPayment: "Минимальный ежемесячный платёж, ≥ 0.",
           owner: "mine / partner / joint. По умолчанию mine.",
           debtClass:
-            "personal_credit / car / house. (Устаревшее car_house превращается в house, если в названии упомянута ипотека, иначе - car.)",
+            "personal_credit / personal_loan / car / house. (Устаревшее car_house превращается в house, если в названии упомянута ипотека, иначе - car.)",
           debtClassSource: "manual / inferred.",
           goalDate: "Необязательная целевая дата погашения.",
           createdAt: "Метка времени ISO; по умолчанию - сейчас.",

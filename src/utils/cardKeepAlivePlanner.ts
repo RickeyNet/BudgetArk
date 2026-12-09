@@ -24,6 +24,7 @@ import {
   getEffectiveKeepAliveLeadDays,
   keepAliveStatus,
 } from "./cardKeepAlive";
+import { isCreditCardDebt } from "./debtType";
 
 /** How far ahead nudges are scheduled; replanning happens on every app open. */
 export const KEEP_ALIVE_WINDOW_DAYS = 30;
@@ -129,7 +130,7 @@ export const planKeepAliveReminders = (
   const fireDays = new Map<string, Date>();
   for (const debt of input.debts) {
     if (debt.deletedAt) continue;
-    if (debt.debtClass !== "personal_credit") continue;
+    if (!isCreditCardDebt(debt)) continue;
     const status = keepAliveStatus(debt, now);
     if (!status) continue;
 

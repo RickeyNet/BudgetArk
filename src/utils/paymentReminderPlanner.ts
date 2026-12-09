@@ -34,6 +34,7 @@ import {
   hasEarlyPaymentForDueDate,
   hasPaymentInMonth,
 } from "./debtDueCalendar";
+import { isCreditCardDebt } from "./debtType";
 import type {
   PaymentLeadDays,
   TrackingReminderSettings,
@@ -186,7 +187,7 @@ export const planPaymentReminders = (
     for (const debt of input.debts) {
       if (debt.deletedAt) continue;
       if (!(debt.balance > 0)) continue;
-      const kind = debt.debtClass === "personal_credit" ? "card" : "loan";
+      const kind = isCreditCardDebt(debt) ? "card" : "loan";
       if (kind === "card" && !settings.cardPaymentsDueEnabled) continue;
       if (kind === "loan" && !settings.loanPaymentsDueEnabled) continue;
       const dueDay = explicitDueDay(debt);

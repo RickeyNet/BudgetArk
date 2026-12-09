@@ -47,9 +47,9 @@ export interface TrackingReminderSettings {
    * new kind of notification never starts on its own after an update.
    */
   billsDueEnabled: boolean;
-  /** Credit card minimums (`debtClass === "personal_credit"`). */
+  /** Credit card minimums (utils/debtType `isCreditCardDebt`). */
   cardPaymentsDueEnabled: boolean;
-  /** Car and home loan payments (every other debt class). */
+  /** Personal, car and home loan payments (every other debt). */
   loanPaymentsDueEnabled: boolean;
   /** Days before the due date a payment reminder fires. */
   paymentLeadDays: PaymentLeadDays;

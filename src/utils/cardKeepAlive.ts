@@ -20,6 +20,7 @@ import type { Debt, ExternalAccountLink } from "../types";
 import type { NormalizedTransaction } from "../services/connections/types";
 import { dismissalKey } from "./debtDueCalendar";
 import { getMonthKey } from "./budgetMonths";
+import { isCreditCardDebt } from "./debtType";
 
 export const KEEP_ALIVE_DEFAULT_WINDOW_MONTHS = 6;
 export const KEEP_ALIVE_DEFAULT_LEAD_DAYS = 30;
@@ -241,7 +242,7 @@ export const cardsNeedingKeepAlive = (
 
   for (const debt of debts) {
     if (debt.deletedAt) continue;
-    if (debt.debtClass !== "personal_credit") continue;
+    if (!isCreditCardDebt(debt)) continue;
     const status = keepAliveStatus(debt, now);
     if (!status || status.status === "ok") continue;
     if (dismissals[keepAliveDismissalKey(debt.id, monthKey)]) continue;

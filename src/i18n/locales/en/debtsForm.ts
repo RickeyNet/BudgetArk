@@ -4,7 +4,8 @@
  *
  * Covers: AddDebtModal.tsx (add / edit debt sheet). Owner and debt-type
  * labels are keyed by their ids from src/types (DEBT_OWNER_OPTIONS /
- * DEBT_CLASS_OPTIONS) - the ids are stored on the debt and never change.
+ * DEBT_TYPE_OPTIONS) - the ids never change (utils/debtType maps a type
+ * to the stored fields).
  */
 
 export const debtsForm = {
@@ -39,7 +40,8 @@ export const debtsForm = {
   type: {
     label: "DEBT TYPE",
     options: {
-      personal_credit: "Credit / Personal",
+      personal_credit: "Credit card",
+      personal_loan: "Personal loan",
       car: "Car",
       house: "House / Mortgage",
     },

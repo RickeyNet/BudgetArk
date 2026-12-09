@@ -25,7 +25,7 @@
  */
 
 import {
-  DEBT_CLASS_OPTIONS,
+  DEBT_TYPE_OPTIONS,
   DEBT_OWNER_OPTIONS,
   type BudgetEntry,
   type Debt,
@@ -33,6 +33,7 @@ import {
 } from "../types";
 import { t } from "../i18n/translate";
 import { categoryLabel } from "../i18n/categoryLabel";
+import { debtTypeOf } from "./debtType";
 
 /* ─── Filter model ─── */
 
@@ -153,10 +154,13 @@ const matchesTokens = (haystack: string, tokens: readonly string[]): boolean =>
 // Haystacks carry the raw stored value AND its translated label so a query
 // in either language matches (German "Lebensmittel" and English "Grocery"
 // both find a Grocery entry; the stored name never changes).
-const debtClassLabel = (debt: Debt): string =>
-  `${DEBT_CLASS_OPTIONS.find((o) => o.id === debt.debtClass)?.label ?? ""} ${
-    debt.debtClass ? t(`debts.form.type.options.${debt.debtClass}`) : ""
-  }`;
+const debtClassLabel = (debt: Debt): string => {
+  if (!debt.debtClass) return "";
+  const type = debtTypeOf(debt);
+  return `${DEBT_TYPE_OPTIONS.find((o) => o.id === type)?.label ?? ""} ${t(
+    `debts.form.type.options.${type}`
+  )}`;
+};
 
 const debtOwnerLabel = (debt: Debt): string =>
   `${DEBT_OWNER_OPTIONS.find((o) => o.id === debt.owner)?.label ?? ""} ${

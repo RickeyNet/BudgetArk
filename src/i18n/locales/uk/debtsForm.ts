@@ -40,7 +40,8 @@ export const debtsForm: LocalizedPlural<typeof en> = {
   type: {
     label: "ТИП БОРГУ",
     options: {
-      personal_credit: "Кредит / особистий",
+      personal_credit: "Кредитна картка",
+      personal_loan: "Споживчий кредит",
       car: "Автомобіль",
       house: "Будинок / іпотека",
     },

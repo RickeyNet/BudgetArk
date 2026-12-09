@@ -193,6 +193,7 @@ describe("cardsNeedingKeepAlive", () => {
       debt({ id: "warn" }),
       debt({ id: "off", keepAliveEnabled: false }),
       debt({ id: "car", debtClass: "car" }),
+      debt({ id: "loan", creditKind: "loan" }),
       debt({ id: "fresh", keepAliveLastUsedAt: "2026-06-20T12:00:00.000Z" }),
       debt({ id: "gone", deletedAt: "2026-06-01T00:00:00.000Z" }),
     ];

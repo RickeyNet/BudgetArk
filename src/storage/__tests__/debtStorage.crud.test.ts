@@ -391,6 +391,50 @@ describe("legacy car_house debt class split on read", () => {
   });
 });
 
+describe("creditKind on read (personal loans)", () => {
+  it("leaves a record without creditKind alone - no rewrite on read", async () => {
+    const legacy = makeDebt({ id: "card" });
+    seedDebts([legacy]);
+    const before = mockStore.get(DEBTS_KEY);
+
+    const debts = await getDebts();
+    expect(debts[0].creditKind).toBeUndefined();
+    expect(mockStore.get(DEBTS_KEY)).toBe(before);
+  });
+
+  it("keeps loan and an unknown future kind as stored", async () => {
+    seedDebts([
+      makeDebt({ id: "loan", creditKind: "loan" }),
+      makeDebt({ id: "future", creditKind: "line_of_credit" }),
+    ]);
+    const before = mockStore.get(DEBTS_KEY);
+
+    const debts = await getDebts();
+    expect(debts.map((d) => d.creditKind)).toEqual(["loan", "line_of_credit"]);
+    expect(mockStore.get(DEBTS_KEY)).toBe(before);
+  });
+
+  it("drops a junk creditKind without touching updatedAt or the record", async () => {
+    seedDebts([
+      { ...makeDebt({ id: "junk", updatedAt: T0 }), creditKind: 7 },
+      { ...makeDebt({ id: "long", updatedAt: T0 }), creditKind: "x".repeat(41) },
+    ]);
+
+    const debts = await getDebts();
+    expect(debts.map((d) => d.creditKind)).toEqual([undefined, undefined]);
+    expect(debts.map((d) => d.updatedAt)).toEqual([T0, T0]);
+    expect(storedDebts().map((d) => "creditKind" in d)).toEqual([false, false]);
+    expect(storedDebts().map((d) => d.balance)).toEqual([1000, 1000]);
+  });
+
+  it("an edit that clears creditKind removes it from storage", async () => {
+    seedDebts([makeDebt({ id: "loan", creditKind: "loan" })]);
+    await updateDebt("loan", { debtClass: "car", creditKind: undefined });
+    expect("creditKind" in storedDebts()[0]).toBe(false);
+    expect(storedDebts()[0].debtClass).toBe("car");
+  });
+});
+
 describe("payoff strategy envelope migration", () => {
   it("returns null when nothing is stored", async () => {
     await expect(getPayoffStrategyEnvelope()).resolves.toBeNull();

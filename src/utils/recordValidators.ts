@@ -26,6 +26,7 @@ import {
   MAX_LOAN_REPAYMENTS,
 } from "./loans";
 import { isTenantsValue } from "./tenants";
+import { CREDIT_KIND_MAX_LENGTH } from "./debtType";
 
 export const VALIDATOR_LIMITS = {
   MAX_TEXT_LENGTH: 120,
@@ -168,7 +169,12 @@ export const isDebtItem = (item: unknown): item is Record<string, unknown> => {
         Number.isInteger(item.keepAliveLeadDays) &&
         item.keepAliveLeadDays >= 1 &&
         item.keepAliveLeadDays <= KEEP_ALIVE_MAX_LEAD_DAYS)) &&
-    isOptionalIso(item.keepAliveLastUsedAt)
+    isOptionalIso(item.keepAliveLastUsedAt) &&
+    // Credit card vs personal loan (Debt.creditKind). Any short safe text,
+    // not just today's "card" / "loan": a kind a newer app adds must not
+    // make this version reject the whole sync diff or backup collection.
+    (item.creditKind === undefined ||
+      isSafeText(item.creditKind, CREDIT_KIND_MAX_LENGTH))
   );
 };
 

@@ -106,7 +106,7 @@ export const modalsEngage: Localized<typeof en> = {
     loanPayments: {
       label: "Lånebetalningar",
       description:
-        "Bil- och bolån med vald förfallodag, tills du loggar betalningen",
+        "Privat-, bil- och bolån med vald förfallodag, tills du loggar betalningen",
     },
     cardFees: {
       label: "Årsavgift för kort",

@@ -21,6 +21,7 @@ import { Platform } from "react-native";
 import { waitForIosModalTeardown } from "./iosNativeShare";
 import { deleteLocalFileQuietly, shareLocalFileThenDelete } from "./shareTempFile";
 import { roundToCents } from "./money";
+import { debtTypeOf } from "./debtType";
 import { getDebts, getPayments } from "../storage/debtStorage";
 import {
   getBudgetEntries,
@@ -422,7 +423,8 @@ const debtToRow = (debt: Debt) => ({
   Rate: debt.rate,
   MinPayment: debt.minPayment,
   Owner: debt.owner,
-  DebtClass: debt.debtClass,
+  // The picked type, so a personal loan reads as one (utils/debtType).
+  DebtClass: debtTypeOf(debt),
   DebtClassSource: debt.debtClassSource,
   GoalDate: debt.goalDate ? formatDateOnly(debt.goalDate) : "",
   PaymentDueDay: debt.paymentDueDay ?? "",

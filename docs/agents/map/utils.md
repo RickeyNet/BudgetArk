@@ -172,6 +172,10 @@ Builds the per-debt "Debt Payments" lines for one budget month: current and futu
 The pure derivations behind the Debts tab: the headline payoff totals, the "Build Your Ark" milestone progress ring for each step, and the strategy-aware payoff ordering of the debt list.
 <sub>~350 lines · exports: `DebtTotals`, `summarizeDebtTotals`, `ComputedMilestone`, `MilestoneProgressInput`, `computeMilestoneProgress`, `PayoffStrategy`, `shouldPromoteSecuredDebts`, `sortDebtsForPayoff` · used by 1: screens/DebtTrackerScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/debtTrackerMath.test.ts`</sub>
 
+### **debtType.ts** — Debt Type
+The debt "type" the user picks (Credit card, Personal loan, Car, House / Mortgage) and the stored fields behind it.
+<sub>~70 lines · exports: `CREDIT_KIND_MAX_LENGTH`, `isPersonalLoanDebt`, `isCreditCardDebt`, `isLoanDebt`, `debtTypeOf`, `debtFieldsForType` · used by 13: components/AddDebtModal.tsx, components/CardBenefitsModal.tsx, components/DebtCard.tsx, components/GlobalSearchModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/debtType.test.ts`</sub>
+
 ### **emergencyFund.ts** — Emergency Fund Resolution
 Where the emergency-fund value comes from. When the user designates one or more savings accounts as their emergency fund (AssetAccount.isEmergencyFund, set in the Bridge account editor), the fund is "linked": its value is the sum of those accounts' balances - …
 <sub>~100 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `resolveEmergencyFundAmount`, `sumSavingsReserve`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 7: data/achievementDefs.ts, screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, screens/ChartsScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`</sub>

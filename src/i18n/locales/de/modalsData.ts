@@ -229,7 +229,7 @@ export const modalsData: Localized<typeof en> = {
           minPayment: "Monatliche Mindestrate, ≥ 0.",
           owner: "mine / partner / joint. Standard: mine.",
           debtClass:
-            "personal_credit / car / house. (Das alte car_house wird zu house, wenn der Name eine Hypothek erwähnt, sonst zu car.)",
+            "personal_credit / personal_loan / car / house. (Das alte car_house wird zu house, wenn der Name eine Hypothek erwähnt, sonst zu car.)",
           debtClassSource: "manual / inferred.",
           goalDate: "Optionales Zieldatum für die Tilgung.",
           createdAt: "ISO-Zeitstempel; Standard: jetzt.",

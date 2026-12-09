@@ -229,7 +229,7 @@ export const modalsData = {
           minPayment: "Minimum monthly payment, ≥ 0.",
           owner: "mine / partner / joint. Defaults to mine.",
           debtClass:
-            "personal_credit / car / house. (Legacy car_house splits to house when the name mentions a mortgage, otherwise car.)",
+            "personal_credit / personal_loan / car / house. (Legacy car_house splits to house when the name mentions a mortgage, otherwise car.)",
           debtClassSource: "manual / inferred.",
           goalDate: "Optional payoff target date.",
           createdAt: "ISO timestamp; defaults to now.",

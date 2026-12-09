@@ -70,6 +70,7 @@ import {
   setManualInterest,
   summarizeInterest,
 } from "../utils/cardInterest";
+import { isCreditCardDebt } from "../utils/debtType";
 
 interface CardBenefitsModalProps {
   visible: boolean;
@@ -251,7 +252,7 @@ const CardBenefitsModal: React.FC<CardBenefitsModalProps> = ({
   // Interest: every credit card on the Debts tab, premium or not.
   const interestRecords = useMemo(() => view.state.interest ?? [], [view.state.interest]);
   const creditCards = useMemo(
-    () => debts.filter((d) => d.debtClass === "personal_credit" && !d.deletedAt),
+    () => debts.filter((d) => isCreditCardDebt(d) && !d.deletedAt),
     [debts]
   );
   const interestByDebt = useMemo(

@@ -40,7 +40,8 @@ export const debtsForm: Localized<typeof en> = {
   type: {
     label: "ART DER SCHULD",
     options: {
-      personal_credit: "Kredit / Privat",
+      personal_credit: "Kreditkarte",
+      personal_loan: "Privatkredit",
       car: "Auto",
       house: "Haus / Hypothek",
     },

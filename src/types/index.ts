@@ -41,6 +41,19 @@ export interface Debt {
   /** Debt class used for snowball ordering */
   debtClass: DebtClass;
 
+  /**
+   * Splits `debtClass === "personal_credit"` into a credit card (absent or
+   * "card") and a personal loan ("loan"). A separate optional field rather
+   * than a fourth DebtClass on purpose: phones on an older version rewrite
+   * a class they don't know from the debt's name and send the rewrite back
+   * after the next edit or payment, while an unknown field rides through
+   * their spreads untouched (they keep treating the loan as a card, as they
+   * always did). Ignored for every other class. Any other string - a kind
+   * a newer app added - is kept and read as a card here, so it survives a
+   * round trip through this version. Read it through utils/debtType.
+   */
+  creditKind?: CreditKind | (string & {});
+
   /** Whether debt class is manually set or inferred */
   debtClassSource: DebtClassSource;
 
@@ -63,8 +76,8 @@ export interface Debt {
    * Card keep-alive tracking: opt-in inactivity watch so an idle credit
    * card isn't silently closed by the issuer. All fields are optional so
    * records round-trip through older peers/imports untouched. The UI only
-   * offers these for `debtClass === "personal_credit"`, but validation
-   * stays class-agnostic on purpose.
+   * offers these for credit cards (utils/debtType `isCreditCardDebt`), but
+   * validation stays class-agnostic on purpose.
    */
   keepAliveEnabled?: boolean;
 
@@ -101,11 +114,24 @@ export type DebtClass = "personal_credit" | "car" | "house";
 
 export type DebtClassSource = "manual" | "inferred";
 
-export const DEBT_CLASS_OPTIONS: readonly {
-  id: DebtClass;
+/** See Debt.creditKind. */
+export type CreditKind = "card" | "loan";
+
+/**
+ * The type the user picks for a debt: a DebtClass, or "personal_loan" (a
+ * personal_credit debt with creditKind "loan"). Never stored as-is - see
+ * utils/debtType for the mapping. The ids double as i18n keys under
+ * debts.form.type.options.
+ */
+export type DebtType = DebtClass | "personal_loan";
+
+/** English labels (search haystacks); the UI shows the translated key. */
+export const DEBT_TYPE_OPTIONS: readonly {
+  id: DebtType;
   label: string;
 }[] = [
-  { id: "personal_credit", label: "Credit / Personal" },
+  { id: "personal_credit", label: "Credit card" },
+  { id: "personal_loan", label: "Personal loan" },
   { id: "car", label: "Car" },
   { id: "house", label: "House / Mortgage" },
 ];

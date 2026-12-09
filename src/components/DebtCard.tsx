@@ -35,6 +35,7 @@ import {
   parseGoalDateLocal,
 } from "../utils/calculations";
 import { keepAliveStatus, parseKeepAliveDate } from "../utils/cardKeepAlive";
+import { debtTypeOf, isCreditCardDebt } from "../utils/debtType";
 import { parseMoneyInput } from "../utils/parseMoneyInput";
 import ProgressRing from "./ProgressRing";
 import { useTheme } from "../theme/ThemeProvider";
@@ -165,13 +166,13 @@ const DebtCard: React.FC<DebtCardProps> = ({ debt, onPayment, onDelete, onEdit, 
   );
 
   /**
-   * Keep-alive standing. Only rendered for personal-credit cards with the
+   * Keep-alive standing. Only rendered for credit cards with the
    * watch enabled; null otherwise (keepAliveStatus already checks the
    * toggle + anchor, the class check mirrors the banner/planner gate).
    */
   const keepAlive = React.useMemo(
     () =>
-      debt.debtClass === "personal_credit" ? keepAliveStatus(debt) : null,
+      isCreditCardDebt(debt) ? keepAliveStatus(debt) : null,
     [debt]
   );
 
@@ -285,10 +286,12 @@ const DebtCard: React.FC<DebtCardProps> = ({ debt, onPayment, onDelete, onEdit, 
       ? t("debts.card.card.status.progress")
       : t("debts.card.card.status.keepGoing");
 
-  // Owner / class labels are keyed by the DebtOwner / DebtClass ids
+  // Owner / type labels are keyed by the DebtOwner / DebtType ids
   // (see locales/en/debtsCard.ts); an unknown id falls back to the default.
   const ownerLabel = t(`debts.form.owner.options.${debt.owner ?? "mine"}`);
-  const debtClassLabel = t(`debts.form.type.options.${debt.debtClass ?? "personal_credit"}`);
+  const debtClassLabel = t(
+    `debts.form.type.options.${debt.debtClass ? debtTypeOf(debt) : "personal_credit"}`
+  );
   const usesInferredType = debt.debtClassSource !== "manual";
 
   /**

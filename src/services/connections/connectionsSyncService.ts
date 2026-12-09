@@ -84,6 +84,7 @@ import {
   planGapBackfill,
 } from "./syncGate";
 import { t } from "../../i18n/translate";
+import { isCreditCardDebt } from "../../utils/debtType";
 import type {
   NormalizedAccount,
   NormalizedTransaction,
@@ -250,7 +251,7 @@ const applyCardBenefits = async (
             (d) =>
               d.id === link.debtId &&
               !d.deletedAt &&
-              d.debtClass === "personal_credit",
+              isCreditCardDebt(d),
           )
         : undefined;
       return {
