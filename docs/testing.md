@@ -244,6 +244,11 @@ logic runs:
   a build. Scope: `src/{utils,data,sync,storage,crypto,services,hooks,notifications}`.
 - Prefer deterministic clocks: `jest.useFakeTimers().setSystemTime(...)` or a
   `now` parameter. Never assert against two live `Date` reads.
+- **One suite suddenly fails while another session (or editor) is changing
+  files?** Suspect a half-saved file before a flaky test: the run caught a
+  module mid-edit (a new import whose file isn't written yet, a test updated
+  ahead of its source). Check `git status` and file times, wait for the edit
+  to land, and re-run that suite before debugging it.
 
 ## Adding tests
 
