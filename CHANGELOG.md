@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.13.0](https://github.com/RickeyNet/BudgetArk/compare/v1.12.0...v1.13.0) (2026-12-10)
+
+
+### Features
+
+* **businesses:** easier business list and tenant cards ([8689da4](https://github.com/RickeyNet/BudgetArk/commit/8689da48828bc53366bfd17db2c022a552124946))
+* **inbox:** drop bank direction and card prefixes from names ([d1239a6](https://github.com/RickeyNet/BudgetArk/commit/d1239a6bb1b4277847c316a22064973270647e2f))
+* **inbox:** key and name bank lines by vendor, not prefix ([1b6c963](https://github.com/RickeyNet/BudgetArk/commit/1b6c96320946e5ed4a0c59b5643ab391d2adf819))
+* **inbox:** mark an approved deposit as rent ([d6fec52](https://github.com/RickeyNet/BudgetArk/commit/d6fec52abbbf773b743ca1c6f79f56cb90b378c4))
+* **inbox:** remember a payer's tenant, hold rent without one ([e951381](https://github.com/RickeyNet/BudgetArk/commit/e951381243ea1999cb13faa1913d42ad83550a26))
+* **rules:** show and change a rule's tenant ([919c752](https://github.com/RickeyNet/BudgetArk/commit/919c7525d459018eef329d2013e8770a44b5f983))
+* **ui:** one themed confirmation window ([997f741](https://github.com/RickeyNet/BudgetArk/commit/997f741cd2f55822126975854db88064b4839d6e))
+
+
+### Bug Fixes
+
+* escape backslashes and regex characters ([c5a69a8](https://github.com/RickeyNet/BudgetArk/commit/c5a69a8e36a12b7e588c3422d7a9ff2da30edb05))
+* **ui:** selected category pills keep their name ([fdc28c2](https://github.com/RickeyNet/BudgetArk/commit/fdc28c2b6f07a0a20708f0f0ce1f3294c99aa5e5))
+
 ## [1.12.0](https://github.com/RickeyNet/BudgetArk/compare/v1.11.0...v1.12.0) (2026-12-09)
 
 
