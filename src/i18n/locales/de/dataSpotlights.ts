@@ -27,6 +27,61 @@ export const dataSpotlights: Localized<typeof en> = {
       step5: "Gutschriften auf der Abrechnung werden bei jeder Banksynchronisierung eingetragen. Guthaben in Apps und sonstige Vorteile tippst du an, wenn du sie nutzt; erneutes Tippen nimmt es zurück.",
     },
   },
+  "desktop-app": {
+    title: "BudgetArk auf deinem Computer",
+    blurb: "Es gibt jetzt eine BudgetArk-App für Windows und Linux. Dein Budget, deine Schulden und Konten bleiben verschlüsselt auf diesem Computer, genau wie auf deinem Handy, und BudgetArk hat weiterhin keinen Server.",
+    guide: {
+      where: "GitHub-Releases-Seite von BudgetArk",
+      step1: "Öffne auf deinem Computer die GitHub-Releases-Seite von BudgetArk und lade die Datei für Windows oder Linux herunter.",
+      step2: "Installiere sie und richte sie ein wie die App auf dem Handy. Alles, was du eingibst, wird nur auf diesem Computer verschlüsselt gespeichert.",
+      step3: "Um sie mit einem Handy abzugleichen, kopple beide über Partner-Sync, während sie im selben Netzwerk sind.",
+    },
+  },
+  "loan-payments": {
+    title: "Kredite, die zu deiner Bank passen",
+    blurb: "Mit der neuen Art Privatkredit bleiben Kredite aus den Karteneinblicken heraus. Die Kreditzahlungen eines Monats decken zuerst die Zinsen dieses Monats, und ein mit seinem Bankkonto verknüpfter Kredit übernimmt den Saldo von deiner Bank.",
+    cta: "Schulden-Tab öffnen",
+    guide: {
+      where: "Schulden-Tab → Kredit bearbeiten",
+      step1: "Bearbeite im Schulden-Tab einen Privatkredit, den du als Kreditkarte führst, und ändere seine Art in Privatkredit.",
+      step2: "Trag den effektiven Jahreszins des Kredits ein. Die Zahlungen eines Monats gehen zuerst an die Zinsen dieses Monats, der Rest senkt den Saldo.",
+      step3: "Öffne den Zahlungsverlauf eines Kredits, um zu sehen, wie jede Zahlung auf Zinsen und Saldo aufgeteilt wurde.",
+      step4: "Damit deine Bank den Saldo führt, verknüpfe den Kredit in seinem Bearbeitungsfenster oder unter Profil → Bankverbindungen mit seinem Bankkonto.",
+    },
+  },
+  "payment-reminders": {
+    title: "Ein Hinweis, bevor eine Zahlung fällig ist",
+    blurb: "Schalte Erinnerungen für Rechnungen, Kreditkartenzahlungen und Kreditraten ein, am Tag selbst oder ein paar Tage vorher. Sie zeigen nie einen Namen oder Betrag auf dem Sperrbildschirm, und eine Zahlung, die du schon erfasst hast, wird übersprungen.",
+    cta: "Erinnerungen einrichten",
+    guide: {
+      where: "Profil-Tab → Einstellungen → Erinnerungen",
+      step1: "Öffne Profil → Erinnerungen und schalte Rechnungen, Kreditkartenzahlungen oder Kreditraten ein.",
+      step2: "Wähle, ob jede Erinnerung am Tag selbst, einen Tag vorher oder drei Tage vorher kommt.",
+      step3: "Für Karten- und Kreditraten-Erinnerungen trag im Schulden-Tab einen Fälligkeitstag bei der Schuld ein.",
+      step4: "Die Mitteilung sagt nur, dass eine Zahlung fällig ist. Öffne BudgetArk, um zu sehen, welche.",
+    },
+  },
+  "net-worth-moved": {
+    title: "Sieh, was dein Nettovermögen bewegt hat",
+    blurb: "Unter dem Nettovermögen-Diagramm auf der Brücke teilt „Was es bewegt hat“ die Veränderung in Marktbewegung, abbezahlte Schulden und gespartes oder entnommenes Geld auf, damit ein Kursrückgang nicht wie ein schlechter Monat aussieht.",
+    cta: "Zur Brücke",
+    guide: {
+      where: "Brücke-Tab → Nettovermögen-Diagramm → Was es bewegt hat",
+      step1: "Öffne die Brücke und scrolle zu „Was es bewegt hat“ unter dem Nettovermögen-Diagramm.",
+      step2: "Lies die Veränderung aufgeteilt in Marktbewegung, abbezahlte oder neue Schulden und gespartes oder entnommenes Geld.",
+      step3: "Die Marktbewegung erscheint ein bis zwei Tage nach dem ersten Aktualisieren, sobald an zwei Tagen Kurse erfasst wurden.",
+    },
+  },
+  "partner-sync-choices": {
+    title: "Wähle, was Partner-Sync teilt",
+    blurb: "Hak nur an, was du mit deinem Partner teilen willst: Schulden, Budget, Sparziele, Konten und Nettovermögen sowie Karteneinblicke. Was nicht angehakt ist, wird weder gesendet noch übernommen, und jeder von euch behält seine eigenen Bankverbindungen.",
+    guide: {
+      where: "Profil-Tab → Partner-Sync → Sync-Optionen",
+      step1: "Öffne Profil, such Partner-Sync und tippe auf den Optionen-Button (⋯).",
+      step2: "Hak unter „Was synchronisiert wird“ Schulden, Budget, Sparziele, Konten und Nettovermögen sowie Karteneinblicke an oder ab.",
+      step3: "Ein Bereich wird nur synchronisiert, wenn ihr ihn beide angehakt habt. Karteneinblicke braucht außerdem Schulden.",
+    },
+  },
   "yearly-insights": {
     title: "Dein ganzes Jahr, direkt in den Einblicken",
     blurb: "Die Einblicke im Budget-Tab haben jetzt einen Schalter Monat / Jahr, sodass dein Jahresrückblick direkt neben deinen Monatstrends liegt. Tippe unter Jahr auf eine Kategorie, um zu sehen, woraus sie besteht: wann das Geld Monat für Monat floss, wie es im Vergleich zum Vorjahr aussieht und jedes Abo und jedes Geschäft mit Namen.",

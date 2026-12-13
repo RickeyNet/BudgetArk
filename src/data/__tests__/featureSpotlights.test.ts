@@ -390,11 +390,24 @@ describe("FEATURE_SPOTLIGHTS data", () => {
   });
 });
 
+describe("1.12 debut", () => {
+  it("debuts the desktop app and the other 1.12 features, not only card insights", () => {
+    expect(selectReplaySpotlights(FEATURE_SPOTLIGHTS, undefined, "1.12.0").map((s) => s.id)).toEqual([
+      "desktop-app",
+      "card-benefits",
+      "loan-payments",
+      "payment-reminders",
+      "net-worth-moved",
+      "partner-sync-choices",
+    ]);
+  });
+});
+
 describe("withoutPhoneOnlySpotlights", () => {
   it("drops only the phone-only spotlights, in order", () => {
     const desktop = withoutPhoneOnlySpotlights(FEATURE_SPOTLIGHTS);
     const dropped = FEATURE_SPOTLIGHTS.filter((s) => s.phoneOnly).map((s) => s.id);
-    expect(dropped).toEqual(["tracking-reminders"]);
+    expect(dropped).toEqual(["desktop-app", "payment-reminders", "tracking-reminders"]);
     expect(desktop.map((s) => s.id)).toEqual(
       FEATURE_SPOTLIGHTS.map((s) => s.id).filter((id) => !dropped.includes(id))
     );

@@ -105,8 +105,9 @@ export type FeatureSpotlight = {
    */
   requiresRuntimeVersion?: string;
   /**
-   * The feature exists only in the phone apps (reminder notifications), so
-   * the desktop app's carousel, badges and Feature guide leave it out. See
+   * The feature exists only in the phone apps (reminder notifications), or
+   * is only news on a phone (the desktop-app debut), so the desktop app's
+   * carousel, badges and Feature guide leave it out. See
    * withoutPhoneOnlySpotlights and data/spotlightsForPlatform.ts.
    */
   phoneOnly?: true;
@@ -131,6 +132,22 @@ export type FeatureSpotlight = {
 
 export const FEATURE_SPOTLIGHTS: readonly FeatureSpotlight[] = [
   {
+    // The Windows / Linux desktop app. Advertised on phones only: on the
+    // desktop it is the app you are already in. No CTA on purpose - a
+    // link out to GitHub would be a new network destination (rule 4).
+    id: "desktop-app",
+    sinceVersion: "1.12.0",
+    phoneOnly: true,
+    area: "profile",
+    icon: "🖥️",
+    get title() {
+      return t("data.spotlights.desktop-app.title");
+    },
+    get blurb() {
+      return t("data.spotlights.desktop-app.blurb");
+    },
+  },
+  {
     // Card Benefits tracker on the Debts tab: statement credits detected
     // from the bank sync, measured against each card's annual fee.
     // Pure JS - debuts via OTA, no runtime requirement.
@@ -148,6 +165,78 @@ export const FEATURE_SPOTLIGHTS: readonly FeatureSpotlight[] = [
         return t("data.spotlights.card-benefits.cta");
       },
       kind: "debt-tracker",
+    },
+  },
+  {
+    // Personal loan debt type, interest-first loan payments and bank-fed
+    // loan balances, as one slide. Pure JS - debuts via OTA.
+    id: "loan-payments",
+    sinceVersion: "1.12.0",
+    icon: "🏦",
+    get title() {
+      return t("data.spotlights.loan-payments.title");
+    },
+    get blurb() {
+      return t("data.spotlights.loan-payments.blurb");
+    },
+    cta: {
+      get label() {
+        return t("data.spotlights.loan-payments.cta");
+      },
+      kind: "debt-tracker",
+    },
+  },
+  {
+    // Bill / card / loan payment reminders in Tracking Reminders. Local
+    // notifications, so phone-only like tracking-reminders.
+    id: "payment-reminders",
+    sinceVersion: "1.12.0",
+    phoneOnly: true,
+    icon: "🔔",
+    get title() {
+      return t("data.spotlights.payment-reminders.title");
+    },
+    get blurb() {
+      return t("data.spotlights.payment-reminders.blurb");
+    },
+    cta: {
+      get label() {
+        return t("data.spotlights.payment-reminders.cta");
+      },
+      kind: "profile-section",
+      section: "trackingReminders",
+    },
+  },
+  {
+    // What moved it, under the Bridge's net worth chart.
+    id: "net-worth-moved",
+    sinceVersion: "1.12.0",
+    icon: "📊",
+    get title() {
+      return t("data.spotlights.net-worth-moved.title");
+    },
+    get blurb() {
+      return t("data.spotlights.net-worth-moved.blurb");
+    },
+    cta: {
+      get label() {
+        return t("data.spotlights.net-worth-moved.cta");
+      },
+      kind: "bridge",
+    },
+  },
+  {
+    // The What syncs choices in Partner Sync's options sheet. No
+    // profile-section deep link reaches that sheet, so no CTA.
+    id: "partner-sync-choices",
+    sinceVersion: "1.12.0",
+    area: "profile",
+    icon: "🤝",
+    get title() {
+      return t("data.spotlights.partner-sync-choices.title");
+    },
+    get blurb() {
+      return t("data.spotlights.partner-sync-choices.blurb");
     },
   },
   {

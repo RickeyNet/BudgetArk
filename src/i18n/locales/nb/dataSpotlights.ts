@@ -26,6 +26,61 @@ export const dataSpotlights: Localized<typeof en> = {
       step5: "Kreditter på kontoutskriften fylles inn ved hver banksynkronisering. Kreditter i apper og andre fordeler trykker du på når du bruker dem; trykk igjen for å angre.",
     },
   },
+  "desktop-app": {
+    title: "BudgetArk på datamaskinen",
+    blurb: "Nå finnes BudgetArk som app for Windows og Linux. Budsjettet, gjelden og kontoene dine lagres kryptert på den datamaskinen, akkurat som på telefonen, og BudgetArk har fortsatt ingen server.",
+    guide: {
+      where: "BudgetArks GitHub-utgivelsesside",
+      step1: "Åpne BudgetArks GitHub-utgivelsesside på datamaskinen og last ned filen for Windows eller Linux.",
+      step2: "Installer den og sett den opp som appen på telefonen. Alt du legger inn lagres kryptert bare på den datamaskinen.",
+      step3: "For å holde den i takt med en telefon, koble dem sammen i Partnersynk mens begge er på samme nettverk.",
+    },
+  },
+  "loan-payments": {
+    title: "Lån som stemmer med banken",
+    blurb: "Den nye typen Forbrukslån holder lån utenfor Kortinnsikt. Lånebetalingene i en måned dekker månedens renter først, og et lån som er koblet til bankkontoen sin, henter saldoen fra banken.",
+    cta: "Åpne Gjeld-fanen",
+    guide: {
+      where: "Gjeld-fanen → rediger et lån",
+      step1: "Rediger et forbrukslån du fører som Kredittkort i Gjeld-fanen, og endre typen til Forbrukslån.",
+      step2: "Legg inn lånets effektive rente. Månedens betalinger går først til månedens renter, og resten trekkes fra saldoen.",
+      step3: "Åpne Betalingshistorikk for et lån for å se hvordan hver betaling ble delt mellom renter og saldo.",
+      step4: "Vil du at banken skal holde saldoen oppdatert, kobler du lånet til bankkontoen i redigeringsarket eller under Profil → Banktilkoblinger.",
+    },
+  },
+  "payment-reminders": {
+    title: "Et varsel før en betaling forfaller",
+    blurb: "Slå på påminnelser for regninger, kredittkortbetalinger og lånebetalinger, samme dag eller noen dager før. De viser aldri navn eller beløp på låseskjermen, og en betaling du allerede har ført, hoppes over.",
+    cta: "Sett opp påminnelser",
+    guide: {
+      where: "Profil-fanen → Innstillinger → Loggpåminnelser",
+      step1: "Åpne Profil → Loggpåminnelser og slå på Regninger, Kredittkortbetalinger eller Lånebetalinger.",
+      step2: "Velg om hver påminnelse kommer samme dag, en dag før eller tre dager før.",
+      step3: "For kort- og lånepåminnelser må gjelden ha en forfallsdag i Gjeld-fanen.",
+      step4: "Varselet sier bare at en betaling forfaller. Åpne BudgetArk for å se hvilken.",
+    },
+  },
+  "net-worth-moved": {
+    title: "Se hva som flyttet nettoformuen",
+    blurb: "Under nettoformue-grafen på Broen deler Hva som flyttet den endringen i markedsbevegelse, nedbetalt gjeld og penger du har spart eller tatt ut, så et kursfall ikke forveksles med en dårlig måned.",
+    cta: "Se Broen",
+    guide: {
+      where: "Broen → nettoformue-grafen → Hva som flyttet den",
+      step1: "Åpne Broen og bla ned til Hva som flyttet den, under nettoformue-grafen.",
+      step2: "Se endringen delt i markedsbevegelse, nedbetalt eller ny gjeld, og penger spart eller tatt ut.",
+      step3: "Markedsbevegelse vises en dag eller to etter at du begynner å oppdatere, når kurser er registrert på to dager.",
+    },
+  },
+  "partner-sync-choices": {
+    title: "Velg hva partnersynk deler",
+    blurb: "Huk av bare det du vil dele med partneren din: Gjeld, Budsjett, Sparemål, Kontoer og nettoformue, og Kortinnsikt. Det som ikke er huket av, verken sendes eller tas imot, og hver av dere beholder sine egne banktilkoblinger.",
+    guide: {
+      where: "Profil-fanen → Partnersynk → Synkvalg",
+      step1: "Åpne Profil, finn Partnersynk og trykk på valgknappen (⋯).",
+      step2: "Under Hva som synkroniseres huker du av eller på Gjeld, Budsjett, Sparemål, Kontoer og nettoformue, og Kortinnsikt.",
+      step3: "En gruppe synkroniseres bare når dere begge har huket den av. Kortinnsikt krever også Gjeld.",
+    },
+  },
   "yearly-insights": {
     title: "Hele året ditt, rett i Innsikt",
     blurb: "Innsikt i Budsjett-fanen har nå en bryter for Måned / År, så årsoversikten ligger rett ved siden av månedstrendene dine. Under År kan du trykke på en kategori for å se hva den består av: når pengene gikk måned for måned, hvordan det ser ut mot fjoråret, og hvert abonnement og hver butikk ved navn.",

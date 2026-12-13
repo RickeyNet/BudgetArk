@@ -23,6 +23,61 @@ export const dataSpotlights = {
       step5: "Statement credits fill in on each bank sync. For in-app credits and perks, tap the benefit when you use it; tap again to undo.",
     },
   },
+  "desktop-app": {
+    title: "BudgetArk on your computer",
+    blurb: "There is now a BudgetArk app for Windows and Linux. Your budget, debts and accounts stay encrypted on that computer, just like on your phone, and BudgetArk still has no server.",
+    guide: {
+      where: "BudgetArk's GitHub releases page",
+      step1: "On your computer, open BudgetArk's GitHub releases page and download the file for Windows or Linux.",
+      step2: "Install it and set it up like the phone app. Everything you enter is stored encrypted on that computer only.",
+      step3: "To keep it in step with a phone, pair the two in Partner Sync while both are on the same network.",
+    },
+  },
+  "loan-payments": {
+    title: "Loans that match your lender",
+    blurb: "The new Personal loan type keeps loans out of Card insights. Each month's loan payments cover that month's interest first, and a loan linked to its bank account takes its balance from your bank.",
+    cta: "Open the Debts tab",
+    guide: {
+      where: "Debts tab → edit a loan",
+      step1: "On the Debts tab, edit a personal loan you track as Credit card and change its type to Personal loan.",
+      step2: "Set the loan's APR. Each month's payments go to that month's interest first, and the rest comes off the balance.",
+      step3: "Open a loan's Payment History to see how each payment was split between interest and balance.",
+      step4: "To let your bank keep the balance, link the loan to its bank account in its edit sheet or under Profile → Bank Connections.",
+    },
+  },
+  "payment-reminders": {
+    title: "A heads-up before a payment is due",
+    blurb: "Opt in to reminders for bills, credit card payments and loan payments, on the day or a few days before. They never show a name or an amount on your lock screen, and a payment you have already logged is skipped.",
+    cta: "Set up reminders",
+    guide: {
+      where: "Profile tab → Settings → Tracking Reminders",
+      step1: "Open Profile → Tracking Reminders and switch on Bills, Credit card payments or Loan payments.",
+      step2: "Choose whether each reminder arrives on the day, a day before or three days before.",
+      step3: "For card and loan reminders, set a due day on the debt in the Debts tab.",
+      step4: "The notification only says that a payment is due. Open BudgetArk to see which one.",
+    },
+  },
+  "net-worth-moved": {
+    title: "See what moved your net worth",
+    blurb: "Under the net worth chart on the Bridge, What moved it splits the change into market movement, debt you paid down, and money you saved or took out, so a market dip is not mistaken for a bad month.",
+    cta: "See your Bridge",
+    guide: {
+      where: "Bridge tab → net worth chart → What moved it",
+      step1: "Open the Bridge and scroll to What moved it, under the net worth chart.",
+      step2: "Read the change split into market movement, debt paid down or added, and money saved or withdrawn.",
+      step3: "Market movement appears a day or two after you start updating, once prices have been recorded on two days.",
+    },
+  },
+  "partner-sync-choices": {
+    title: "Choose what partner sync shares",
+    blurb: "Tick only what you want to share with your partner: Debts, Budget, Savings goals, Accounts and net worth, and Card insights. Anything unticked is neither sent nor taken in, and each of you keeps your own bank links.",
+    guide: {
+      where: "Profile tab → Partner Sync → Sync options",
+      step1: "Open Profile, find Partner Sync and tap the options button (⋯).",
+      step2: "Under What syncs, tick or untick Debts, Budget, Savings goals, Accounts and net worth, and Card insights.",
+      step3: "A group syncs only when you both have it ticked. Card insights also needs Debts ticked.",
+    },
+  },
   "yearly-insights": {
     title: "Your whole year, inside Insights",
     blurb: "Insights on the Budget tab now has a Month / Year switch, so your year in review sits right beside your monthly trends. In Year, tap any category to see what it is made of: when the money went month by month, how it compares with last year, and every subscription and store by name.",

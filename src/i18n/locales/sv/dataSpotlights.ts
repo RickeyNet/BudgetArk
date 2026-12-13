@@ -26,6 +26,61 @@ export const dataSpotlights: Localized<typeof en> = {
       step5: "Krediter på kontoutdraget fylls i vid varje banksynkronisering. Krediter i appar och andra förmåner trycker du på när du använder dem; tryck igen för att ångra.",
     },
   },
+  "desktop-app": {
+    title: "BudgetArk på datorn",
+    blurb: "Nu finns BudgetArk som app för Windows och Linux. Din budget, dina skulder och konton lagras krypterade på den datorn, precis som på telefonen, och BudgetArk har fortfarande ingen server.",
+    guide: {
+      where: "BudgetArks GitHub-sida för releaser",
+      step1: "Öppna BudgetArks GitHub-sida för releaser på datorn och ladda ner filen för Windows eller Linux.",
+      step2: "Installera den och ställ in den som appen på telefonen. Allt du lägger in lagras krypterat bara på den datorn.",
+      step3: "För att hålla den i takt med en telefon, para ihop dem i Partnersynk medan båda är på samma nätverk.",
+    },
+  },
+  "loan-payments": {
+    title: "Lån som stämmer med banken",
+    blurb: "Den nya typen Privatlån håller lån utanför Kortinsikter. Månadens lånebetalningar täcker först månadens ränta, och ett lån som är kopplat till sitt bankkonto hämtar saldot från banken.",
+    cta: "Öppna fliken Skulder",
+    guide: {
+      where: "Fliken Skulder → redigera ett lån",
+      step1: "Redigera ett privatlån som du för som Kreditkort på fliken Skulder och ändra typen till Privatlån.",
+      step2: "Ange lånets effektiva ränta. Månadens betalningar går först till månadens ränta och resten dras från saldot.",
+      step3: "Öppna Betalningshistorik för ett lån för att se hur varje betalning delades mellan ränta och saldo.",
+      step4: "Vill du att banken ska hålla saldot uppdaterat, koppla lånet till sitt bankkonto i redigeringsbladet eller under Profil → Bankkopplingar.",
+    },
+  },
+  "payment-reminders": {
+    title: "En påminnelse innan en betalning förfaller",
+    blurb: "Slå på påminnelser för räkningar, kreditkortsbetalningar och lånebetalningar, samma dag eller några dagar innan. De visar aldrig namn eller belopp på låsskärmen, och en betalning du redan har loggat hoppas över.",
+    cta: "Ställ in påminnelser",
+    guide: {
+      where: "Fliken Profil → Inställningar → Loggpåminnelser",
+      step1: "Öppna Profil → Loggpåminnelser och slå på Räkningar, Kreditkortsbetalningar eller Lånebetalningar.",
+      step2: "Välj om varje påminnelse kommer samma dag, en dag innan eller tre dagar innan.",
+      step3: "För kort- och lånepåminnelser behöver skulden en förfallodag på fliken Skulder.",
+      step4: "Notisen säger bara att en betalning förfaller. Öppna BudgetArk för att se vilken.",
+    },
+  },
+  "net-worth-moved": {
+    title: "Se vad som flyttade din nettoförmögenhet",
+    blurb: "Under nettoförmögenhetsdiagrammet på Bryggan delar Vad som flyttade den upp förändringen i marknadsrörelse, avbetald skuld och pengar du sparat eller tagit ut, så att en börsnedgång inte misstas för en dålig månad.",
+    cta: "Se Bryggan",
+    guide: {
+      where: "Fliken Bryggan → nettoförmögenhetsdiagrammet → Vad som flyttade den",
+      step1: "Öppna Bryggan och skrolla till Vad som flyttade den, under nettoförmögenhetsdiagrammet.",
+      step2: "Se förändringen uppdelad i marknadsrörelse, avbetald eller ny skuld, och pengar sparade eller uttagna.",
+      step3: "Marknadsrörelse visas en dag eller två efter att du börjar uppdatera, när kurser har registrerats två dagar.",
+    },
+  },
+  "partner-sync-choices": {
+    title: "Välj vad partnersynk delar",
+    blurb: "Bocka bara i det du vill dela med din partner: Skulder, Budget, Sparmål, Konton och nettoförmögenhet, och Kortinsikter. Det som inte är ibockat varken skickas eller tas emot, och var och en av er behåller sina egna bankkopplingar.",
+    guide: {
+      where: "Fliken Profil → Partnersynk → Synkalternativ",
+      step1: "Öppna Profil, leta upp Partnersynk och tryck på alternativknappen (⋯).",
+      step2: "Under Vad som synkas bockar du i eller ur Skulder, Budget, Sparmål, Konton och nettoförmögenhet, och Kortinsikter.",
+      step3: "En grupp synkas bara när ni båda har bockat i den. Kortinsikter kräver också Skulder.",
+    },
+  },
   "yearly-insights": {
     title: "Hela ditt år, direkt i Insikter",
     blurb: "Insikter på fliken Budget har nu en växel för Månad / År, så din årsöversikt ligger precis bredvid dina månadstrender. Under År kan du trycka på en kategori för att se vad den består av: när pengarna gick månad för månad, hur det ser ut mot förra året, och varje abonnemang och butik vid namn.",
