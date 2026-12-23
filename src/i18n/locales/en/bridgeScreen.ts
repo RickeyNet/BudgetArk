@@ -73,10 +73,14 @@ export const bridgeScreen = {
     updateA11y: "Update prices now",
     updating: "Updating...",
     update: "Update prices",
+    updateNew: "Price new tickers",
     notices: {
       unavailable:
         "Couldn't update prices right now. Check your connection and try again in a few minutes.",
       rateLimited: "Prices were already updated today.",
+      newLater: "New tickers can't be priced yet. They'll be included in the next daily update.",
+      unpriced:
+        "No price found for {{symbols}}. Check the ticker, and whether it should be Stock/ETF or Crypto.",
       partial_one:
         "Updated most prices - still fetching {{count}} ticker. Tap again in a few minutes to finish.",
       partial_other:

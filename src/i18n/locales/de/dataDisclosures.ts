@@ -57,7 +57,7 @@ export const dataDisclosures: Localized<typeof en> = {
       stored:
         "Deine Tickersymbole und Stückzahlen werden auf diesem Gerät gespeichert und mit deinem gekoppelten Partner synchronisiert, genau wie deine Konten.",
       symbolsOnly:
-        "Um Kurse anzuzeigen, werden nur deine Tickersymbole etwa einmal täglich an den Kursdienst von BudgetArk gesendet. Deine Stückzahlen, Kontostände und Identität werden nie gesendet.",
+        "Um Kurse anzuzeigen, werden nur deine Tickersymbole etwa einmal täglich an den Kursdienst von BudgetArk gesendet, dazu neu hinzugefügte Ticker, wenn du ihren Kurs abrufst. Deine Stückzahlen, Kontostände und Identität werden nie gesendet.",
       thirdParty: "Kurse stammen von einem externen Marktdatenanbieter.",
     },
   },

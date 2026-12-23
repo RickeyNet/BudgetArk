@@ -178,7 +178,7 @@ Device-local "I paid this quarter" marks for the Quarterly Taxes tool, keyed by 
 
 ### **quoteCacheStorage.ts** — Quote Cache Storage
 Per-device cache of the most recent stock prices plus the timestamp of the last successful fetch (which drives the daily-refresh gate).
-<sub>~50 lines · exports: `QuoteCache`, `getQuoteCache`, `saveQuoteCache`, `getCachedQuotes`, `clearQuoteCache` · used by 3: screens/BridgeScreen.tsx, services/quotesService.ts, netWorthSnapshotStorage.ts</sub>
+<sub>~50 lines · exports: `QuoteCache`, `getQuoteCache`, `saveQuoteCache`, `getCachedQuotes`, `clearQuoteCache` · used by 3: screens/BridgeScreen.tsx, services/quotesService.ts, netWorthSnapshotStorage.ts · tests: `npm test -- --runTestsByPath src/services/__tests__/quotesService.test.ts`</sub>
 
 ### **quotePriceHistoryStorage.ts** — Quote Price History Storage
 Persists one price per held symbol per day, so the Bridge can say how much of a net-worth change was the market moving (see utils/netWorthAttribution.ts). The quote cache keeps only the latest price, which is not enough to compare two days.

@@ -54,9 +54,9 @@ Each of these is **off until you turn it on**, and the app shows a plain-languag
 
 ### Live Holdings (investment prices)
 
-- To show current prices, the app sends **only your ticker symbols** to BudgetArk's quote service - a small proxy hosted on Cloudflare - which fetches prices from a third-party market data provider (Twelve Data) and returns them. Requests happen at most about once a day and only when you tap "Update prices."
+- To show current prices, the app sends **only your ticker symbols** to BudgetArk's quote service - a small proxy hosted on Cloudflare - which fetches prices from a third-party market data provider (Twelve Data) and returns them. Requests happen only when you tap the price button: about once a day for all your tickers, and in between only for newly added tickers that have no price yet.
 - Your share counts, cost basis, balances, account names, and identity are never sent.
-- The quote service keeps a short-lived price cache keyed by symbol, a one-way hash of your random device identifier for rate limiting, and a list of symbols that have been requested. It does not store which device asked for which symbols, and it keeps no request logs that would. Like any web request, it can see your IP address, which is used only for abuse prevention and is not stored with any symbol data.
+- The quote service keeps a short-lived price cache keyed by symbol, a one-way hash of your random device identifier for rate limiting, a daily count of requests for new tickers under that same hash, and a list of symbols that have been requested. It does not store which device asked for which symbols, and it keeps no request logs that would. Like any web request, it can see your IP address, which is used only for abuse prevention and is not stored with any symbol data.
 
 ### Exchange rates
 

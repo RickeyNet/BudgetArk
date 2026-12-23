@@ -22,7 +22,7 @@ The side-effecting half of the Card insights statement import: lets the user cho
 
 ### **quotesService.ts** — Quotes Service
 Orchestrates fetching stock prices from the quote-proxy Worker and caching them per-device. This is the ONLY module that talks to the network for the holdings feature; storage and math stay side-effect-light and testable.
-<sub>~200 lines · exports: `RefreshOutcome`, `RefreshResult`, `refreshQuotes` · used by 1: screens/BridgeScreen.tsx</sub>
+<sub>~200 lines · exports: `RefreshOutcome`, `RefreshResult`, `refreshQuotes` · used by 1: screens/BridgeScreen.tsx · tests: `npm test -- --runTestsByPath src/services/__tests__/quotesService.test.ts`</sub>
 
 ## `src/services/attachments/`
 

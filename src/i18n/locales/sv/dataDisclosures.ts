@@ -57,7 +57,7 @@ export const dataDisclosures: Localized<typeof en> = {
       stored:
         "Dina tickersymboler och antal andelar lagras på den här enheten och synkas till din ihopkopplade partner, precis som dina konton.",
       symbolsOnly:
-        "För att visa kurser skickas bara dina tickersymboler till BudgetArks kurstjänst ungefär en gång om dagen. Ditt antal andelar, dina saldon och din identitet skickas aldrig.",
+        "För att visa kurser skickas bara dina tickersymboler till BudgetArks kurstjänst ungefär en gång om dagen, plus nya tickers när du ber om deras kurs. Ditt antal andelar, dina saldon och din identitet skickas aldrig.",
       thirdParty: "Kurserna kommer från en extern leverantör av marknadsdata.",
     },
   },

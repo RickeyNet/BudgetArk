@@ -40,6 +40,11 @@ describe("constants duplicated from RN-importing modules", () => {
 });
 
 describe("quotes", () => {
+  it("allows the top-up marker the app sends for new tickers", () => {
+    const url = `${QUOTES_PROXY_URL}/quotes?symbols=XRP%2FUSD&topup=1`;
+    expect(classifyEgress({ ...quotes("XRP/USD"), url })?.url).toBe(url);
+  });
+
   it("allows ticker symbols with the app key and device id", () => {
     const allowed = classifyEgress(quotes("AAPL,BRK.B,BTC/USD", { "x-device": DEVICE }));
     expect(allowed).toEqual({
@@ -65,6 +70,8 @@ describe("quotes", () => {
     ["an empty list", quotes("")],
     ["too many symbols", quotes(Array.from({ length: 121 }, (_, i) => `S${i}`).join(","))],
     ["an extra query parameter", { ...quotes("AAPL"), url: `${QUOTES_PROXY_URL}/quotes?symbols=AAPL&shares=12` }],
+    ["a top-up marker carrying a value", { ...quotes("AAPL"), url: `${QUOTES_PROXY_URL}/quotes?symbols=AAPL&topup=5123` }],
+    ["a parameter after the top-up marker", { ...quotes("AAPL"), url: `${QUOTES_PROXY_URL}/quotes?symbols=AAPL&topup=1&shares=12` }],
     ["an extra header", quotes("AAPL", { "x-balance": "5123.45" })],
     ["a wrong app key", { ...quotes("AAPL"), headers: { "x-app-key": "nope" } }],
     ["a malformed device id", quotes("AAPL", { "x-device": "Jane Doe <jane@example.com>" })],

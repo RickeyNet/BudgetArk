@@ -10,8 +10,10 @@ import {
   isQuoteRefreshDue,
   isValidSymbol,
   normalizeSymbol,
+  planQuoteRequest,
   quoteCurrency,
   resolveTickerSymbol,
+  unpricedSymbols,
 } from "../holdingsMath";
 
 // ts-jest runs transpile-only, so light `as any` fixtures keep these concise
@@ -357,5 +359,45 @@ describe("resolveTickerSymbol", () => {
   it("tells pairs from tickers", () => {
     expect(isCryptoPair("XRP/USD")).toBe(true);
     expect(isCryptoPair("XRP")).toBe(false);
+  });
+});
+
+describe("planQuoteRequest", () => {
+  const now = Date.parse("2026-12-23T12:00:00.000Z");
+  const base = {
+    symbols: ["VTI", "XRP/USD"],
+    quotes: { VTI: quote(300) },
+    lastFetchedAt: "2026-12-23T09:00:00.000Z",
+    now,
+    force: true,
+  };
+
+  it("asks only for never-priced symbols inside the daily window", () => {
+    expect(planQuoteRequest(base)).toEqual({ mode: "top-up", symbols: ["XRP/USD"] });
+  });
+
+  it("asks for everything once the window opens, or on the first fetch", () => {
+    for (const lastFetchedAt of ["2026-12-22T09:00:00.000Z", null]) {
+      expect(planQuoteRequest({ ...base, lastFetchedAt, force: false })).toEqual({
+        mode: "full",
+        symbols: base.symbols,
+      });
+    }
+  });
+
+  it("never tops up without an explicit tap", () => {
+    expect(planQuoteRequest({ ...base, force: false }).mode).toBe("none");
+  });
+
+  it("forces a full request when every symbol already has a price", () => {
+    expect(planQuoteRequest({ ...base, symbols: ["VTI"] })).toEqual({ mode: "full", symbols: ["VTI"] });
+  });
+
+  it("does nothing with no symbols", () => {
+    expect(planQuoteRequest({ ...base, symbols: [] }).mode).toBe("none");
+  });
+
+  it("counts an unusable cached price as unpriced", () => {
+    expect(unpricedSymbols(["A", "B"], { A: quote(NaN), B: quote(1) })).toEqual(["A"]);
   });
 });

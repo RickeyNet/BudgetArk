@@ -5,8 +5,9 @@
  * most importantly - how Twelve Data's HTTP-200 error bodies are classified
  * (the bug class that once poisoned the 24h miss cache for whole batches).
  */
-import { describe, expect, it } from "vitest";
-import {
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import worker, {
+  type Env,
   mapTwelveDataResponse,
   parseSymbols,
   pruneRegistry,
@@ -127,5 +128,66 @@ describe("mapTwelveDataResponse", () => {
     expect(() => mapTwelveDataResponse(["AAPL"], null)).toThrow(/malformed/);
     expect(() => mapTwelveDataResponse(["AAPL"], "<html>")).toThrow(/malformed/);
     expect(() => mapTwelveDataResponse(["AAPL"], [1, 2])).toThrow(/malformed/);
+  });
+});
+
+describe("per-device throttle and top-ups", () => {
+  let kv: Map<string, string>;
+  let upstream: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    kv = new Map();
+    upstream = vi.fn(async () => Response.json({ price: "2.5" }));
+    vi.stubGlobal("fetch", upstream);
+    vi.stubGlobal("caches", { default: { match: async () => undefined, put: async () => undefined } });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const get = async (query: string) => {
+    const env = {
+      TWELVE_DATA_API_KEY: "test",
+      QUOTES: {
+        get: async (key: string, type?: string) => {
+          const value = kv.get(key) ?? null;
+          return value !== null && type === "json" ? JSON.parse(value) : value;
+        },
+        put: async (key: string, value: string) => void kv.set(key, value),
+      },
+    } as unknown as Env;
+    const work: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (p: Promise<unknown>) => void work.push(p) } as unknown as ExecutionContext;
+    const req = new Request(`https://quotes.example/quotes?symbols=${query}`, {
+      headers: { "x-device": "device-1" },
+    });
+    const res = await worker.fetch(req, env, ctx);
+    await Promise.all(work);
+    return res;
+  };
+
+  it("allows one plain request a day, then a top-up for a new symbol", async () => {
+    expect((await get("AAPL")).status).toBe(200);
+    expect((await get("XRP/USD")).status).toBe(429);
+
+    const res = await get("XRP/USD&topup=1");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ quotes: { "XRP/USD": { price: 2.5 } } });
+  });
+
+  it("doesn't let a top-up use up the daily refresh", async () => {
+    expect((await get("XRP/USD&topup=1")).status).toBe(200);
+    expect((await get("AAPL")).status).toBe(200);
+  });
+
+  it("stops at the daily top-up limit without calling the provider", async () => {
+    for (let i = 0; i < 10; i++) expect((await get(`S${i}&topup=1`)).status).toBe(200);
+    expect((await get("S10&topup=1")).status).toBe(429);
+    expect(upstream).toHaveBeenCalledTimes(10);
+  });
+
+  it("stores the top-up count without the device id or its symbols", async () => {
+    await get("XRP/USD&topup=1");
+    const entry = [...kv].find(([key]) => key.startsWith("topup:"));
+    expect(entry?.[0]).toMatch(/^topup:v2:\d{4}-\d\d-\d\d:[0-9a-f]{64}$/);
+    expect(entry?.[1]).toBe("1");
   });
 });

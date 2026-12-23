@@ -17,24 +17,23 @@ export type ReleaseNote = {
 };
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
-  // COMING SOON - not released yet; set the real date here and in
-  // RELEASE_NOTES.md on the day it ships.
-  {
-    version: "1.12.1",
-    title: "Crypto, Priced Right",
-    releasedAt: "2026-12-23",
-    highlights: [
-      "Crypto now gets the coin's price, not a stock's. Some coins share a ticker with a US stock or ETF, so typing XRP, ARB or LINK could show the wrong value. Each ticker in an investment account now has a Stock/ETF or Crypto choice: pick Crypto, type the coin, and its price is shown in your currency. Crypto amounts are also called units instead of shares. If you already added a coin by its ticker alone, open the account, tap Crypto on that row and save. Prices update once a day, so the new value can take until your next update to appear.",
-    ],
-  },
   // COMING SOON - not released yet (no git tag). RELEASE_NOTES.md heads
   // this version "(coming soon)"; set the real date in both files on the
   // day it ships. `releasedAt` must stay a parseable date in the meantime
   // (releaseNotes.test.ts, and older bundles parse it from the OTA message).
   {
+    version: "1.12.1",
+    title: "Crypto, Priced Right",
+    releasedAt: "2026-12-23",
+    highlights: [
+      "Crypto now gets the coin's price, not a stock's. Some coins share a ticker with a US stock or ETF, so typing XRP, ARB or LINK could show the wrong value. Each ticker in an investment account now has a Stock/ETF or Crypto choice: pick Crypto, type the coin, and its price is shown in your currency. Crypto amounts are also called units instead of shares. If you already added a coin by its ticker alone, open the account, tap Crypto on that row and save.",
+      "New tickers no longer wait a day for a price. After adding or changing a ticker, tap Price new tickers on the Bridge and only the ones without a price are looked up; everything else still updates once a day. If no price is found for a ticker, BudgetArk now tells you which one.",
+    ],
+  },
+  {
     version: "1.12.0",
     title: "Enhanced Awareness",
-    releasedAt: "2026-12-05",
+    releasedAt: "2026-12-09",
     highlights: [
       "New: BudgetArk for your computer. There is now a Windows and Linux app, with your budget, debts and accounts kept encrypted on that computer, just like on your phone. Download it from BudgetArk's GitHub releases page.",
       "New: Card insights on the Debts tab, for every credit card. Each card gets a plain verdict on whether it is paying off, and the dashboard adds up what your cards have given back, what they cost in fees and interest, and what you can still use right now. It is stored encrypted on your phone and goes nowhere else unless you share it with your partner.",

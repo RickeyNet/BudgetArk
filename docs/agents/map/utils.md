@@ -246,7 +246,7 @@ Thin wrapper around expo-haptics that: - Caches the user's haptics preference in
 
 ### **holdingsMath.ts** — Holdings Math
 Pure helpers for the Live Stock Holdings feature: the daily-refresh gate, market-value math, and symbol collection.
-<sub>~250 lines · exports: `QUOTE_REFRESH_INTERVAL_MS`, `isValidSymbol`, `normalizeSymbol`, `quoteCurrency`, `isCryptoPair`, `CRYPTO_QUOTE_CURRENCIES`, `resolveTickerSymbol`, `HoldingValueOptions`, `isQuoteRefreshDue`, `HoldingKind`, `holdingKind`, `collectSymbols`, `holdingMarketValue`, `holdingsTotalValue` +2 more · used by 10: components/NetWorthHistoryCard.tsx, screens/BridgeScreen.tsx, services/quotesService.ts, storage/netWorthSnapshotStorage.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/holdingsMath.test.ts`</sub>
+<sub>~300 lines · exports: `QUOTE_REFRESH_INTERVAL_MS`, `isValidSymbol`, `normalizeSymbol`, `quoteCurrency`, `isCryptoPair`, `CRYPTO_QUOTE_CURRENCIES`, `resolveTickerSymbol`, `HoldingValueOptions`, `isQuoteRefreshDue`, `HoldingKind`, `holdingKind`, `collectSymbols`, `unpricedSymbols`, `QuoteRequestPlan` +5 more · used by 10: components/NetWorthHistoryCard.tsx, screens/BridgeScreen.tsx, services/quotesService.ts, storage/netWorthSnapshotStorage.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/holdingsMath.test.ts`</sub>
 
 ### **importData.ts** — Data Import Utility
 Two import paths: 1. importData() - opens a document picker to select a JSON file 2. importFromString() - accepts a raw JSON string (e.g. pasted text)

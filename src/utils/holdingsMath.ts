@@ -153,6 +153,38 @@ export const collectSymbols = (holdings: Holding[]): string[] => {
   return [...seen];
 };
 
+/** Of these symbols, the ones with no usable cached price. */
+export const unpricedSymbols = (
+  symbols: readonly string[],
+  quotes: Record<string, CachedQuote>,
+): string[] => symbols.filter((symbol) => !Number.isFinite(quotes[symbol]?.price));
+
+/** What a price request should cover; "none" means the daily gate is closed. */
+export type QuoteRequestPlan = { mode: "full" | "top-up" | "none"; symbols: string[] };
+
+/**
+ * Decide what to ask the Worker for. Once a day everything is refreshed. In
+ * between, an explicit tap may still price symbols that have never had a
+ * price (a new ticker, or a coin switched from its stock ticker) and sends
+ * only those, so nobody waits a day to see a holding they just added.
+ */
+export const planQuoteRequest = (input: {
+  symbols: string[];
+  quotes: Record<string, CachedQuote>;
+  lastFetchedAt: string | null | undefined;
+  now: number;
+  force: boolean;
+}): QuoteRequestPlan => {
+  const { symbols, quotes, lastFetchedAt, now, force } = input;
+  if (symbols.length === 0) return { mode: "none", symbols: [] };
+  if (isQuoteRefreshDue(lastFetchedAt, now)) return { mode: "full", symbols };
+  if (!force) return { mode: "none", symbols: [] };
+  const unpriced = unpricedSymbols(symbols, quotes);
+  return unpriced.length > 0
+    ? { mode: "top-up", symbols: unpriced }
+    : { mode: "full", symbols };
+};
+
 /**
  * Market value of a single holding given the current quote map. Returns 0
  * when there's no cached price (a missing quote must never poison the

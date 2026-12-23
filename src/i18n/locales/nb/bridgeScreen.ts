@@ -75,10 +75,14 @@ export const bridgeScreen: Localized<typeof en> = {
     updateA11y: "Oppdater kurser nå",
     updating: "Oppdaterer...",
     update: "Oppdater kurser",
+    updateNew: "Hent kurs for nye tickere",
     notices: {
       unavailable:
         "Kunne ikke oppdatere kursene akkurat nå. Sjekk tilkoblingen og prøv igjen om noen minutter.",
       rateLimited: "Kursene er allerede oppdatert i dag.",
+      newLater: "Nye tickere kan ikke få kurs ennå. De blir med i neste daglige oppdatering.",
+      unpriced:
+        "Fant ingen kurs for {{symbols}}. Sjekk tickeren, og om den skal være Aksje/ETF eller Krypto.",
       partial_one:
         "De fleste kursene er oppdatert - henter fortsatt {{count}} ticker. Trykk igjen om noen minutter for å fullføre.",
       partial_other:

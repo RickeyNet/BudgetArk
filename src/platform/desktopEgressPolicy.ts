@@ -7,7 +7,8 @@
  * made by the main process, and only after this module has recognised it as
  * one of the destinations the phones already use (CLAUDE.md rule 4):
  *
- *   quotes      GET  the quotes proxy, ticker symbols only
+ *   quotes      GET  the quotes proxy, ticker symbols only (plus a bare
+ *                    `topup=1` marker when pricing newly added ones)
  *   rates       GET  the public exchange-rate table, no parameters
  *   simplefin   GET  {the user's own bridge}/accounts, or POST a claim URL
  *   teller      one GET to api.teller.io over mutual TLS
@@ -98,7 +99,9 @@ const QUOTES_ENDPOINT = `${QUOTES_PROXY_URL}/quotes`;
 
 const classifyQuotes = (url: URL, headers: Map<string, string>): AllowedEgress | null => {
   const params = [...url.searchParams.keys()];
-  if (params.length !== 1 || params[0] !== "symbols") return null;
+  const topUp = params.length === 2 && params[1] === "topup";
+  if (params[0] !== "symbols" || (params.length !== 1 && !topUp)) return null;
+  if (topUp && url.searchParams.get("topup") !== "1") return null;
   const symbols = (url.searchParams.get("symbols") ?? "").split(",");
   if (symbols.length === 0 || symbols.length > MAX_QUOTE_SYMBOLS) return null;
   if (!symbols.every((symbol) => SYMBOL_PATTERN.test(symbol))) return null;
@@ -112,7 +115,7 @@ const classifyQuotes = (url: URL, headers: Map<string, string>): AllowedEgress |
   if (device !== undefined) out["x-device"] = device;
   return {
     kind: "quotes",
-    url: `${QUOTES_ENDPOINT}?symbols=${encodeURIComponent(symbols.join(","))}`,
+    url: `${QUOTES_ENDPOINT}?symbols=${encodeURIComponent(symbols.join(","))}${topUp ? "&topup=1" : ""}`,
     method: "GET",
     headers: out,
   };

@@ -74,7 +74,7 @@ Tests live next to the code under `__tests__/` folders: `src/utils/`,
 | `taxCalc.test.ts` | `taxCalc.ts` | Take-home pay: 2026 federal brackets, state tables, FICA, filing statuses |
 | `netWorth.test.ts` | `netWorth.ts` | Net worth totals, reserve-category counting, linked-account double-count guard |
 | `bridgeMath.test.ts` | `bridgeMath.ts` | Bridge tab derivations: trailing cash flow (January/February year boundary), account changes/breakdown, holdings-by-category sections, donut slices, next-quote-refresh label |
-| `holdingsMath.test.ts` | `holdingsMath.ts` | Holding valuation: shares × price, proxy anchors, manual values, cost basis gain/loss |
+| `holdingsMath.test.ts` | `holdingsMath.ts` | Holding valuation: shares × price, proxy anchors, manual values, cost basis gain/loss, crypto pairs, which symbols a price request covers |
 | `accountValueHistory.test.ts` | `accountValueHistory.ts` | Per-account rise/drop tracker: daily upsert/retention, baseline per window, category roll-up, fail-closed sanitizer |
 | `assetBalanceDeltas.test.ts` | `assetBalanceDeltas.ts` | Applying budget-entry deltas to linked asset balances |
 | `linkedAccountRecurring.test.ts` | `linkedAccountRecurring.ts` | Linked-account catch-up: missed recurring months credited, orphan-account skip, marker advancement |

@@ -8,6 +8,7 @@
  * It stores NO portfolio data:
  *   - the price cache is keyed by SYMBOL only (quote:<ver>:AAPL)
  *   - the throttle is keyed by a SHA-256 HASH of the device id (throttle:<ver>:<hash>)
+ *     and so is the daily top-up COUNT (topup:<ver>:<day>:<hash>) - a number, no symbols
  *   - the warmer's symbol registry (symbols:<ver>:registry) is a flat set of
  *     symbols with last-requested stamps - no device association
  * so nothing here records who holds what. (<ver> is CACHE_VERSION - bump it to
@@ -18,6 +19,7 @@
  * than the provider's per-minute credit allowance.
  *
  * Endpoint:  GET /quotes?symbols=AAPL,VTI,MSFT
+ *            &topup=1 prices newly added symbols between daily refreshes
  * Header:    x-device: <stable per-install id>   (optional but enables throttle)
  * Response:  { "quotes": { "AAPL": { "price": 192.31, "asOf": "..." }, ... } }
  */
@@ -54,6 +56,13 @@ export interface Env {
 
 const QUOTE_TTL_SECONDS = 24 * 60 * 60; // cache a price for a day (matches refresh cadence)
 const THROTTLE_TTL_SECONDS = 24 * 60 * 60; // 1 request per day per device
+/**
+ * Top-ups per device per UTC day. A top-up (`&topup=1`) lets a device that
+ * already had its daily refresh price tickers it has just added. It skips
+ * only the per-device throttle: the burst limit, per-IP daily cap, per-minute
+ * batch cap and global daily budget all still apply.
+ */
+const TOP_UP_DAILY_LIMIT = 10;
 const MAX_SYMBOLS = 120; // Twelve Data batch limit
 
 /**
@@ -252,10 +261,17 @@ export default {
     // --- Per-device daily throttle (cooperative clients). Hashed so we never
     // store the raw id. ---
     const deviceId = req.headers.get("x-device") ?? "";
+    const topUp = url.searchParams.get("topup") === "1";
     let throttleKey: string | null = null;
+    let topUpsUsed = 0;
     if (deviceId) {
-      throttleKey = `throttle:${CACHE_VERSION}:${await sha256Hex(deviceId)}`;
-      if (await env.QUOTES.get(throttleKey)) {
+      const deviceHash = await sha256Hex(deviceId);
+      throttleKey = topUp
+        ? `topup:${CACHE_VERSION}:${today}:${deviceHash}`
+        : `throttle:${CACHE_VERSION}:${deviceHash}`;
+      const used = await env.QUOTES.get(throttleKey);
+      if (topUp) topUpsUsed = Number(used) || 0;
+      if (topUp ? topUpsUsed >= TOP_UP_DAILY_LIMIT : used) {
         return json({ error: "rate_limited" }, 429);
       }
     }
@@ -324,7 +340,10 @@ export default {
     // the gap instead of eating a 429 until tomorrow. The burst limit + per-IP
     // daily cap still bound how hard an un-throttled device can retry.
     if (throttleKey && pending.length === 0) {
-      await env.QUOTES.put(throttleKey, "1", { expirationTtl: THROTTLE_TTL_SECONDS });
+      // A top-up has its own key, so it never uses up the daily refresh.
+      await env.QUOTES.put(throttleKey, topUp ? String(topUpsUsed + 1) : "1", {
+        expirationTtl: THROTTLE_TTL_SECONDS,
+      });
     }
     // Charge this source's daily request budget (best-effort; KV has no atomic
     // increment, which is fine for a soft cap).

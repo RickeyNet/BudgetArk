@@ -7,7 +7,9 @@
  * holdings feature; storage and math stay side-effect-light and testable.
  *
  * Design rules this enforces:
- *   - One request per day per device (client gate mirrors the Worker throttle).
+ *   - One full refresh per day per device (client gate mirrors the Worker
+ *     throttle). In between, a tap may price never-priced symbols: a "top-up"
+ *     that sends only those and leaves the daily window alone.
  *   - Never throws into net-worth math: callers always get the best cache we
  *     have; a network/upstream failure just leaves prices stale.
  *   - Sends a stable `x-device` header so the Worker can throttle abuse without
@@ -25,8 +27,9 @@ import {
 import {
   collectSymbols,
   holdingKind,
-  isQuoteRefreshDue,
   normalizeSymbol,
+  planQuoteRequest,
+  unpricedSymbols,
 } from "../utils/holdingsMath";
 import type { CachedQuote } from "../types";
 
@@ -37,6 +40,7 @@ export type RefreshOutcome =
   | "fresh" // cache still within the daily window; no call made
   | "no-symbols" // user holds nothing to price
   | "rate-limited" // Worker throttled this device (429)
+  | "top-up-refused" // new symbols can't be priced before the next daily update
   | "unavailable"; // network/upstream failure; cache left as-is
 
 export interface RefreshResult {
@@ -44,15 +48,17 @@ export interface RefreshResult {
   cache: QuoteCache;
   /** Symbols the Worker couldn't price this pass (only set for "partial"). */
   pending?: string[];
+  /** Requested symbols the provider has no price for (only set for "updated"). */
+  unpriced?: string[];
 }
 
 /** Network timeout for the Worker call - prices are non-critical, fail fast. */
 const REQUEST_TIMEOUT_MS = 10_000;
 
-const buildUrl = (symbols: string[]): string => {
+const buildUrl = (symbols: string[], topUp: boolean): string => {
   const capped = symbols.slice(0, MAX_QUOTE_SYMBOLS);
   const query = encodeURIComponent(capped.join(","));
-  return `${QUOTES_PROXY_URL}/quotes?symbols=${query}`;
+  return `${QUOTES_PROXY_URL}/quotes?symbols=${query}${topUp ? "&topup=1" : ""}`;
 };
 
 /**
@@ -61,7 +67,8 @@ const buildUrl = (symbols: string[]): string => {
  * stamps `lastFetchedAt`. Returns the resulting cache regardless of outcome so
  * the caller can render immediately.
  *
- * @param options.force  skip the daily gate (e.g. an explicit pull-to-refresh)
+ * @param options.force  an explicit tap: skip the daily gate, asking only for
+ *                       never-priced symbols when there are any (planQuoteRequest)
  * @param options.now    injectable clock for tests (defaults to Date.now())
  */
 export const refreshQuotes = async (
@@ -76,9 +83,18 @@ export const refreshQuotes = async (
     return { outcome: "no-symbols", cache };
   }
 
-  if (!options.force && !isQuoteRefreshDue(cache.lastFetchedAt, now)) {
+  const plan = planQuoteRequest({
+    symbols,
+    quotes: cache.quotes,
+    lastFetchedAt: cache.lastFetchedAt,
+    now,
+    force: options.force === true,
+  });
+  if (plan.mode === "none") {
     return { outcome: "fresh", cache };
   }
+  const topUp = plan.mode === "top-up";
+  const requested = plan.symbols.slice(0, MAX_QUOTE_SYMBOLS);
 
   let deviceId: string;
   try {
@@ -94,11 +110,17 @@ export const refreshQuotes = async (
     // drives the Worker's per-device daily throttle).
     const headers: Record<string, string> = { "x-app-key": QUOTES_APP_KEY };
     if (deviceId) headers["x-device"] = deviceId;
-    const res = await fetch(buildUrl(symbols), {
+    const res = await fetch(buildUrl(requested, topUp), {
       method: "GET",
       headers,
       signal: controller.signal,
     });
+
+    if (res.status === 429 && topUp) {
+      // Out of top-ups for today (or a Worker that predates them). The daily
+      // window belongs to full refreshes, so leave its stamp alone.
+      return { outcome: "top-up-refused", cache };
+    }
 
     if (res.status === 429) {
       // Server already served this device today. Respect the window
@@ -162,11 +184,17 @@ export const refreshQuotes = async (
 
     const next: QuoteCache = {
       quotes: mergedQuotes,
-      lastFetchedAt: new Date(now).toISOString(),
+      // A top-up only covered the new symbols; stamping it would push the
+      // next refresh of everything else back a day.
+      lastFetchedAt: topUp ? cache.lastFetchedAt : new Date(now).toISOString(),
     };
     await saveQuoteCache(next);
 
-    return { outcome: "updated", cache: next };
+    return {
+      outcome: "updated",
+      cache: next,
+      unpriced: unpricedSymbols(requested, mergedQuotes),
+    };
   } catch {
     // Network error, abort/timeout, or bad JSON - keep the stale cache and
     // DON'T stamp lastFetchedAt, so the next opportunity retries.

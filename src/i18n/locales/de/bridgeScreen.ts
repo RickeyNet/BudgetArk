@@ -72,10 +72,14 @@ export const bridgeScreen: Localized<typeof en> = {
     updateA11y: "Kurse jetzt aktualisieren",
     updating: "Wird aktualisiert...",
     update: "Kurse aktualisieren",
+    updateNew: "Neue Ticker abrufen",
     notices: {
       unavailable:
         "Kurse konnten gerade nicht aktualisiert werden. Prüfe deine Verbindung und versuch es in ein paar Minuten erneut.",
       rateLimited: "Die Kurse wurden heute bereits aktualisiert.",
+      newLater: "Neue Ticker können noch nicht abgerufen werden. Sie sind bei der nächsten täglichen Aktualisierung dabei.",
+      unpriced:
+        "Kein Kurs für {{symbols}} gefunden. Prüfe den Ticker und ob er Aktie/ETF oder Krypto sein sollte.",
       partial_one:
         "Die meisten Kurse sind aktualisiert - {{count}} Ticker wird noch geladen. Tippe in ein paar Minuten erneut, um abzuschließen.",
       partial_other:

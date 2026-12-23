@@ -53,7 +53,7 @@ export const dataDisclosures = {
       stored:
         "Your tickers and share counts are stored on this device and sync to your paired partner, just like your accounts.",
       symbolsOnly:
-        "To show prices, only your ticker symbols are sent to BudgetArk's quote service about once a day. Your share counts, balances, and identity are never sent.",
+        "To show prices, only your ticker symbols are sent to BudgetArk's quote service about once a day, plus any newly added tickers when you ask for their price. Your share counts, balances, and identity are never sent.",
       thirdParty: "Prices come from a third-party market data provider.",
     },
   },

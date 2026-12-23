@@ -55,6 +55,8 @@ so it keeps serving while you configure things.
 
 ```
 GET /quotes?symbols=AAPL,VTI,MSFT
+Optional: &topup=1 prices newly added symbols after the daily refresh was used
+          (10 per device per UTC day; every other limit still applies)
 Header (required if APP_SHARED_KEY set): x-app-key: <shared app key>
 Header (optional):                       x-device: <stable per-install id>  # enables 1/day throttle
 
@@ -63,14 +65,14 @@ Header (optional):                       x-device: <stable per-install id>  # en
        # per-minute upstream cap; retry in a few minutes (no throttle consumed)
 400 -> { "error": "no_symbols" }
 404 -> { "error": "not_found" }            # unknown path OR missing/wrong x-app-key
-429 -> { "error": "rate_limited" }         # device already fetched today
+429 -> { "error": "rate_limited" }         # device already fetched today, or is out of top-ups
 502 -> { "error": "upstream_unavailable" } # provider down and nothing cached
 503 -> { "error": "busy" }                 # per-IP burst / daily cap; retry later
 ```
 
 ## Cache warmer
 
-A cron trigger (`*/5 * * * *` in `wrangler.toml`) refetches up to 8
+A cron trigger (`*/10 * * * *` in `wrangler.toml`) refetches up to 8
 registered-but-stale symbols per pass, so serving a request never needs an
 upstream batch bigger than Twelve Data's free-tier allowance (8 credits/min,
 1 credit per symbol - the reason a 9+ ticker portfolio used to 502 on every
@@ -84,6 +86,7 @@ negative-cache for 24h (`miss:<ver>:<sym>`) so they can't drain the budget.
 In `src/index.ts`:
 - `QUOTE_TTL_SECONDS` - how long a price is cached (default 1 day).
 - `THROTTLE_TTL_SECONDS` - per-device cooldown (default 1 day).
+- `TOP_UP_DAILY_LIMIT` - top-ups per device per UTC day.
 - `MAX_SYMBOLS` - request batch cap (Twelve Data accepts 120 per call).
 - `UPSTREAM_MINUTE_BATCH_LIMIT` - max symbols fetched upstream per call/cron
   pass (free tier: 8 credits/minute).

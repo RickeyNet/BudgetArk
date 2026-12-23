@@ -105,6 +105,7 @@ import {
   normalizeSymbol,
   accountHoldingsValue,
   isQuoteRefreshDue,
+  unpricedSymbols,
 } from "../utils/holdingsMath";
 import { syncNetWorthSnapshot } from "../storage/netWorthSnapshotStorage";
 import { getAccountValueHistory } from "../storage/accountValueSnapshotStorage";
@@ -625,6 +626,15 @@ const BridgeScreen: React.FC = () => {
    * hide it rather than let it silently do nothing.
    */
   const hasFetchableSymbols = useMemo(() => collectSymbols(holdings).length > 0, [holdings]);
+  /**
+   * Tickers that have never had a price don't wait for the daily window: the
+   * button opens for them, and the request sends only those (planQuoteRequest).
+   */
+  const hasUnpricedSymbols = useMemo(
+    () => unpricedSymbols(collectSymbols(holdings), quotes).length > 0,
+    [holdings, quotes]
+  );
+  const canUpdatePrices = priceRefreshDue || hasUnpricedSymbols;
   /**
    * Human label for how long until the next refresh is allowed
    * (interval-aware). The clock is read inside the memo - deliberately NOT a
@@ -1253,7 +1263,7 @@ const BridgeScreen: React.FC = () => {
 
   /**
    * The only path that reaches out to the quote proxy. The UI still greys the
-   * button until the daily window opens, but an explicit tap forces the
+   * button until the daily window opens or a ticker has no price yet, but an explicit tap forces the
    * attempt (`force: true`) so a stale UI/storage disagreement can never eat
    * the tap - the Worker's per-device throttle remains the cost gate. Every
    * non-success outcome is surfaced via `priceRefreshNotice`; a silent
@@ -1272,6 +1282,12 @@ const BridgeScreen: React.FC = () => {
         setPriceRefreshNotice(t("bridge.screen.prices.notices.unavailable"));
       } else if (result.outcome === "rate-limited") {
         setPriceRefreshNotice(t("bridge.screen.prices.notices.rateLimited"));
+      } else if (result.outcome === "top-up-refused") {
+        setPriceRefreshNotice(t("bridge.screen.prices.notices.newLater"));
+      } else if (result.unpriced && result.unpriced.length > 0) {
+        setPriceRefreshNotice(
+          t("bridge.screen.prices.notices.unpriced", { symbols: result.unpriced.join(", ") })
+        );
       } else if (result.outcome === "partial") {
         // The price service fetches a limited batch per minute; the rest are
         // warming up server-side. The button stays enabled for the follow-up.
@@ -1823,21 +1839,27 @@ const BridgeScreen: React.FC = () => {
                   </Text>
                   <TouchableOpacity
                     onPress={refreshPricesManually}
-                    disabled={!priceRefreshDue || isRefreshingPrices}
+                    disabled={!canUpdatePrices || isRefreshingPrices}
                     accessibilityRole="button"
-                    accessibilityLabel={t("bridge.screen.prices.updateA11y")}
+                    accessibilityLabel={
+                      priceRefreshDue || !hasUnpricedSymbols
+                        ? t("bridge.screen.prices.updateA11y")
+                        : t("bridge.screen.prices.updateNew")
+                    }
                   >
                     <Text
                       style={[
                         styles.accountsAddBtn,
-                        { color: priceRefreshDue && !isRefreshingPrices ? colors.accent : colors.textMuted },
+                        { color: canUpdatePrices && !isRefreshingPrices ? colors.accent : colors.textMuted },
                       ]}
                     >
                       {isRefreshingPrices
                         ? t("bridge.screen.prices.updating")
                         : priceRefreshDue
                           ? t("bridge.screen.prices.update")
-                          : nextRefreshLabel}
+                          : hasUnpricedSymbols
+                            ? t("bridge.screen.prices.updateNew")
+                            : nextRefreshLabel}
                     </Text>
                   </TouchableOpacity>
                 </View>
