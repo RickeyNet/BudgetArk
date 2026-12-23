@@ -11,8 +11,9 @@
  *   MISS  Russian-only letters (ы э ъ ё) in Ukrainian, or Ukrainian-only
  *         letters (і ї є ґ) in Russian - one language pasted into the other
  *   MISS  a hard-coded English string added to a component (JSX text,
- *         accessibilityLabel/placeholder/title, Alert.alert) or `i18n.t(` in
- *         a .tsx file (doesn't re-render on a language change)
+ *         accessibilityLabel/placeholder/title, a showConfirm title, message
+ *         or button) or `i18n.t(` in a .tsx file (doesn't re-render on a
+ *         language change)
  *   --    English reworded but a translation left as it was (judgment: a
  *         typo fix needs no retranslation, a meaning change does)
  *   --    a GLOSSARY.md term in the English with no sign of its prescribed
@@ -170,8 +171,40 @@ const changed = [
 const HARD_CODED = [
   [/>\s*[A-Z][a-z]+(\s+[a-z']+)+[.!?]?\s*</, "JSX text"],
   [/\b(accessibilityLabel|accessibilityHint|placeholder|title|label)=["'][A-Z][a-z]/, "string prop"],
-  [/\bAlert\.alert\(\s*["'`][A-Z]/, "Alert.alert literal"],
 ];
+// showConfirm calls usually span several lines, so a per-line pattern misses
+// them: read the arguments from the syntax tree. Returns [line, text] for each
+// literal in the title, the message and the buttons' `text`. Alert.alert is
+// banned (confirmHostCoverage.test.ts) but takes the same arguments.
+const dialogLiterals = (file, source) => {
+  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const out = [];
+  const literals = (n) => {
+    if (!n) return;
+    if (ts.isStringLiteralLike(n) || ts.isTemplateExpression(n)) {
+      const words = ts.isTemplateExpression(n) ? [n.head, ...n.templateSpans.map((s) => s.literal)].map((p) => p.text).join(" ") : n.text;
+      if (/[A-Za-z]{2,}/.test(words)) out.push([sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, n.getText(sf)]);
+    } else if (ts.isConditionalExpression(n)) [n.whenTrue, n.whenFalse].forEach(literals);
+    else if (ts.isBinaryExpression(n)) [n.left, n.right].forEach(literals);
+    else if (ts.isParenthesizedExpression(n)) literals(n.expression);
+  };
+  const buttons = (n) => {
+    if (ts.isPropertyAssignment(n) && n.name.getText(sf) === "text") literals(n.initializer);
+    // An onPress body is code, not button text; a dialog raised in it is visited on its own.
+    else if (!ts.isFunctionLike(n)) ts.forEachChild(n, buttons);
+  };
+  const visit = (n) => {
+    if (ts.isCallExpression(n) && /^(showConfirm|Alert\.alert)$/.test(n.expression.getText(sf))) {
+      const [title, message, list] = n.arguments;
+      literals(title);
+      literals(message);
+      if (list) buttons(list);
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return out;
+};
 for (const file of new Set(changed)) {
   const untracked = git("ls-files", "--error-unmatch", file) == null;
   const addedLines = untracked
@@ -190,6 +223,10 @@ for (const file of new Set(changed)) {
     if (/^\s*(\/\/|\*|\/\*)/.test(line) || /__DEV__|console\./.test(line)) continue;
     for (const [re, what] of HARD_CODED) if (re.test(line)) row("MISS", `${file}:${n}`, `${what}: ${line.trim().slice(0, 90)}`);
     if (file.endsWith(".tsx") && /\bi18n\.t\(/.test(line)) row("MISS", `${file}:${n}`, "i18n.t( in a component - use useTranslation()'s t");
+  }
+  const addedText = new Map(addedLines);
+  for (const [n, text] of dialogLiterals(file, fromDisk(file) ?? "")) {
+    if (addedText.has(n) && !/__DEV__/.test(addedText.get(n))) row("MISS", `${file}:${n}`, `showConfirm literal: ${cut(text)}`);
   }
 }
 

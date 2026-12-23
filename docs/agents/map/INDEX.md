@@ -17,7 +17,7 @@
 | [app-shell](app-shell.md) | App shell (root, navigation, providers, hooks, notifications, onboarding, misc) | 34 | 7,400 | 11 |
 | [desktop](desktop.md) | Desktop app (Electron shell) | 15 | 2,750 | 8 |
 | [worker](worker.md) | Cloudflare quotes-proxy Worker | 1 | 550 | 1 |
-| [tooling](tooling.md) | CI workflows, scripts, Metro config, lint rules, Expo plugins, native targets, skill checkers | 36 | 5,400 | 5 |
+| [tooling](tooling.md) | CI workflows, scripts, Metro config, lint rules, Expo plugins, native targets, skill checkers | 36 | 5,450 | 5 |
 
 ## Storage keys
 

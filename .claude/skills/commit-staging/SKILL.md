@@ -106,14 +106,14 @@ Batch N of M: <name>
 <git diff --cached --stat>
 check-batch: typecheck ok, lint ok, tests ok (<suites line>), map staged, docs ok | red until batch N
 Release note: <the bullet> | none: <reason>
-Next: <batch N+1 name>
+**Next:** say "next" for batch N+1, <name>
 ```
 
 then the commit message in a code block: Conventional Commits
 (`fix(scope):`, `feat(scope):`, `test:`, `build:`, `docs:`), a subject
 under 72 characters, a body that says **why** (what was broken or missing
-for the user, or what the change protects), and the trailer
-`Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. If the subject
+for the user, or what the change protects), and the `Co-Authored-By`
+trailer Claude Code gives for the model running this session. If the subject
 needs "and", it is probably two batches.
 
 ## Plan file

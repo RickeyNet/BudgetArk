@@ -9,6 +9,9 @@ The user wants to prompt less. Each final report ends with the follow-up
 work the task exposed, so the next turn can be "B" instead of a new brief.
 Never start that work yourself unless it is part of the current task.
 
+A `commit-staging` hand-over is the exception: it ends with its own `**Next`
+line, which the user answers with "next", so it gets no lettered list.
+
 Steps are lettered, never numbered, so they cannot clash with a numbered
 list in the report.
 

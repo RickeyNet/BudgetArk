@@ -52,7 +52,7 @@ A new field on a record that partner sync already carries rides along through th
 
 ### **check-strings.mjs** — UI string checker
 Typecheck already fails on a key missing from a language (or a missing ru/uk plural form), and locales.test.ts fails on a dropped {{placeholder}} or a fragment copied over wholesale.
-<sub>~200 lines · run by: .github/workflows/ci.yml → .claude/skills/ui-string/check-strings.mjs · used by: no indexed source importers</sub>
+<sub>~250 lines · run by: .github/workflows/ci.yml → .claude/skills/ui-string/check-strings.mjs · used by: no indexed source importers</sub>
 
 ## `.github/workflows/`
 

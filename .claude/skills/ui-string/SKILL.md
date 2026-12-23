@@ -47,7 +47,7 @@ The checker reports exactly these.
 4. Component: `const { t } = useTranslation()`; plain modules:
    `src/i18n/translate.ts`, read at call time, never at module load. No
    literal English in JSX, `accessibilityLabel`, `placeholder` or
-   `Alert.alert`.
+   `showConfirm` (never `Alert.alert`: `src/components/CLAUDE.md`).
 
 ## Rewording existing English
 
