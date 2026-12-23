@@ -28,6 +28,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     highlights: [
       "Crypto now gets the coin's price, not a stock's. Some coins share a ticker with a US stock or ETF, so typing XRP, ARB or LINK could show the wrong value. Each ticker in an investment account now has a Stock/ETF or Crypto choice: pick Crypto, type the coin, and its price is shown in your currency. Crypto amounts are also called units instead of shares. If you already added a coin by its ticker alone, open the account, tap Crypto on that row and save.",
       "New tickers no longer wait a day for a price. After adding or changing a ticker, tap Price new tickers on the Bridge and only the ones without a price are looked up; everything else still updates once a day. If no price is found for a ticker, BudgetArk now tells you which one.",
+      "Thank you to maaz5791 on GitHub for finding and reporting the crypto price bug.",
     ],
   },
   {
