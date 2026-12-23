@@ -17,10 +17,6 @@ export type ReleaseNote = {
 };
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
-  // COMING SOON - not released yet (no git tag). RELEASE_NOTES.md heads
-  // this version "(coming soon)"; set the real date in both files on the
-  // day it ships. `releasedAt` must stay a parseable date in the meantime
-  // (releaseNotes.test.ts, and older bundles parse it from the OTA message).
   {
     version: "1.12.1",
     title: "Crypto, Priced Right",
