@@ -1,5 +1,9 @@
 # BudgetArk Release Notes
 
+## v1.12.1 - Crypto, Priced Right (coming soon)
+
+- **Crypto tickers are no longer priced as the stock or ETF with the same symbol (bug fix, user report, #96).** A bare `XRP`, `ARB` or `LINK` was sent to the quotes proxy as typed and came back with the US listing's price. Ticker rows in the Bridge account editor (`BridgeScreen`) gain a Stock/ETF or Crypto choice; `resolveTickerSymbol` in `utils/holdingsMath.ts` (tested) stores a bare coin as its USD pair (`XRP/USD`), converted to the display currency like any other quote, and keeps a typed pair such as `ETH/EUR`. New or edited pairs must be quoted in a currency from `USD_EXCHANGE_RATES`; an untouched saved pair is left alone (`resolveRowSymbol` in `utils/accountEditorValidation.ts`, tested). Crypto holdings are labelled units, not shares, in all six locales. Existing bare tickers are not converted, because the stock or ETF may be what the user owns. No storage, sync or Worker change.
+
 ## v1.12.0 - Enhanced Awareness (coming soon)
 
 - **Desktop app for Windows and Linux.** An Electron shell (`desktop/`) around the app's web export, packaged by electron-builder as an NSIS installer, `.deb`, `.pacman` and AppImage, built by the "Desktop build" workflow and attached to the GitHub Release (named per OS, e.g. `BudgetArk-<version>-Windows-x64-Setup.exe`). Storage master key in the OS keystore (DPAPI / Secret Service; refuses to start without one), sandboxed renderer, Electron fuses off, privacy mode and app lock, partner sync over LAN (main process holds the sockets and mDNS; private-network addresses only), and Teller Connect in a sandboxed window. Partner sync's home-WiFi auto-sync is not offered on desktop (the WiFi name is not readable there; `isAutoSyncSupported`), and the pairing copy says "same network" rather than "same WiFi" via `DESKTOP_EDITS`. No auto-update and no update request: users install newer downloads themselves.

@@ -6,10 +6,12 @@ import {
   holdingKind,
   holdingMarketValue,
   holdingsTotalValue,
+  isCryptoPair,
   isQuoteRefreshDue,
   isValidSymbol,
   normalizeSymbol,
   quoteCurrency,
+  resolveTickerSymbol,
 } from "../holdingsMath";
 
 // ts-jest runs transpile-only, so light `as any` fixtures keep these concise
@@ -319,5 +321,41 @@ describe("proxy-tracked holdings", () => {
     ];
     const quotes = { AAPL: quote(100), VOO: quote(110) };
     expect(holdingsTotalValue(holdings, quotes)).toBe(6300);
+  });
+});
+
+describe("resolveTickerSymbol", () => {
+  it("keeps a stock/ETF ticker bare", () => {
+    expect(resolveTickerSymbol(" xrp ", false)).toBe("XRP");
+    expect(resolveTickerSymbol("BRK.B", false)).toBe("BRK.B");
+    expect(resolveTickerSymbol("", false)).toBeNull();
+  });
+
+  it("prices a bare coin as its USD pair (issue #96)", () => {
+    for (const coin of ["XRP", "ARB", "LINK", "RENDER", "AVAX"]) {
+      expect(resolveTickerSymbol(coin.toLowerCase(), true)).toBe(`${coin}/USD`);
+    }
+  });
+
+  it("keeps a typed pair, whichever type is selected", () => {
+    expect(resolveTickerSymbol("eth/eur", true)).toBe("ETH/EUR");
+    expect(resolveTickerSymbol("BTC / USD", false)).toBe("BTC/USD");
+  });
+
+  it("refuses currencies we can't convert and malformed coins", () => {
+    for (const bad of ["ETH/BTC", "BTC/", "/USD", "BTC/USD/EUR", "BTC-USD", "", "ABCDEFGHIJKL"]) {
+      expect(resolveTickerSymbol(bad, true)).toBeNull();
+    }
+  });
+
+  it("values a USD pair in the display currency", () => {
+    const xrp = holding({ symbol: "XRP/USD", shares: 10 });
+    const opts = { displayCurrency: "EUR", rates: { USD: 1, EUR: 0.5 } };
+    expect(holdingMarketValue(xrp, { "XRP/USD": quote(2) }, opts)).toBe(10);
+  });
+
+  it("tells pairs from tickers", () => {
+    expect(isCryptoPair("XRP/USD")).toBe(true);
+    expect(isCryptoPair("XRP")).toBe(false);
   });
 });

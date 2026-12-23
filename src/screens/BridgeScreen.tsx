@@ -27,6 +27,8 @@ import { useTranslation } from "react-i18next";
 import { TAB_BAR_BASE_HEIGHT } from "../navigation/tabBarLayout";
 import { parseMoneyInput } from "../utils/parseMoneyInput";
 import {
+  isCryptoRow,
+  resolveRowSymbol,
   type AccountFieldIssue,
   type AccountRowIssue,
   validateAccountEditor,
@@ -98,6 +100,7 @@ import {
   holdingsTotalValue,
   holdingGainLoss,
   holdingKind,
+  isCryptoPair,
   isValidSymbol,
   normalizeSymbol,
   accountHoldingsValue,
@@ -191,7 +194,9 @@ const ACCOUNT_FIELD_ERROR_KEYS = {
 
 const ACCOUNT_ROW_ERROR_KEYS = {
   symbol: "bridge.screen.assetModal.errors.symbol",
+  cryptoSymbol: "bridge.screen.assetModal.errors.cryptoSymbol",
   shares: "bridge.screen.assetModal.errors.shares",
+  units: "bridge.screen.assetModal.errors.units",
   costBasis: "bridge.screen.assetModal.errors.costBasis",
   fundName: "bridge.screen.assetModal.errors.fundName",
   fundValue: "bridge.screen.assetModal.errors.fundValue",
@@ -202,6 +207,10 @@ type TickerDraft = {
   key: string;
   id?: string;
   kind: "ticker" | "fund";
+  /** Crypto rather than Stock/ETF (kind === "ticker"); see resolveRowSymbol. */
+  isCrypto?: boolean;
+  /** Symbol already stored for this holding; undefined on new rows. */
+  savedSymbol?: string;
   symbol: string;
   shares: string;
   costBasis: string;
@@ -759,6 +768,8 @@ const BridgeScreen: React.FC = () => {
               // A proxy fund keeps its proxy ticker in `symbol`; a manual fund
               // has none. A plain ticker uses `symbol` as usual.
               symbol: kind === "manual" ? "" : h.symbol,
+              isCrypto: kind === "ticker" && isCryptoPair(h.symbol),
+              savedSymbol: kind === "ticker" ? h.symbol : undefined,
               shares: kind === "ticker" ? String(h.shares) : "",
               costBasis: h.costBasis != null ? String(h.costBasis) : "",
               name: h.name ?? "",
@@ -798,7 +809,7 @@ const BridgeScreen: React.FC = () => {
     }
     setBrokerTickers((prev) => [
       ...prev,
-      { key: generateUUID(), kind: "ticker", symbol: "", shares: "", costBasis: "", name: "", value: "" },
+      { key: generateUUID(), kind: "ticker", isCrypto: false, symbol: "", shares: "", costBasis: "", name: "", value: "" },
     ]);
   }, [holdingsSettings.disclosureAcknowledged, holdingsSettings.enabled]);
 
@@ -830,6 +841,20 @@ const BridgeScreen: React.FC = () => {
     },
     []
   );
+
+  /**
+   * Switch a row between Stock/ETF and Crypto. Going back to Stock/ETF drops
+   * the "/USD" half, since a pair always counts as crypto.
+   */
+  const setTickerRowCrypto = useCallback((key: string, isCrypto: boolean) => {
+    setBrokerTickers((prev) =>
+      prev.map((row) =>
+        row.key === key
+          ? { ...row, isCrypto, symbol: isCrypto ? row.symbol : row.symbol.split("/")[0] }
+          : row
+      )
+    );
+  }, []);
 
   const removeTickerRow = useCallback((key: string) => {
     setBrokerTickers((prev) => prev.filter((row) => row.key !== key));
@@ -963,9 +988,9 @@ const BridgeScreen: React.FC = () => {
                 value,
               };
             }
-            const symbol = normalizeSymbol(row.symbol);
+            const symbol = resolveRowSymbol(row);
             const shares = parseMoneyInput(row.shares) ?? NaN;
-            if (!isValidSymbol(symbol) || !Number.isFinite(shares) || shares <= 0) {
+            if (symbol === null || !Number.isFinite(shares) || shares <= 0) {
               return null;
             }
             return { id: row.id, kind: "ticker", symbol, shares, costBasis, value: 0 };
@@ -1273,7 +1298,7 @@ const BridgeScreen: React.FC = () => {
     if (showAssetModal && categorySupportsHoldings(assetCategory)) {
       setBrokerTickers((prev) => [
         ...prev,
-        { key: generateUUID(), kind: "ticker", symbol: "", shares: "", costBasis: "", name: "", value: "" },
+        { key: generateUUID(), kind: "ticker", isCrypto: false, symbol: "", shares: "", costBasis: "", name: "", value: "" },
       ]);
     }
     await loadHoldingsState();
@@ -1738,7 +1763,9 @@ const BridgeScreen: React.FC = () => {
                                         kind === "ticker" ? symbol : h.name || symbol || t("bridge.screen.accounts.fund");
                                       const subtitle =
                                         kind === "ticker"
-                                          ? t("bridge.screen.accounts.shares", { count: h.shares })
+                                          ? isCryptoPair(symbol)
+                                            ? t("bridge.screen.accounts.units", { count: h.shares })
+                                            : t("bridge.screen.accounts.shares", { count: h.shares })
                                           : kind === "proxy"
                                             ? t("bridge.screen.accounts.tracks", { symbol })
                                             : t("bridge.screen.accounts.manualValue");
@@ -2113,12 +2140,49 @@ const BridgeScreen: React.FC = () => {
                         </View>
                       );
                     }
+                    const crypto = isCryptoRow(row);
+                    const pair = crypto ? resolveRowSymbol(row) : null;
                     return (
                       <View key={row.key}>
+                        <View style={styles.assetCategoryRow} accessibilityRole="radiogroup">
+                          {[false, true].map((option) => {
+                            const isSelected = crypto === option;
+                            return (
+                              <TouchableOpacity
+                                key={option ? "crypto" : "stock"}
+                                style={[
+                                  styles.assetCategoryChip,
+                                  {
+                                    borderColor: isSelected ? colors.accent : colors.cardBorder,
+                                    backgroundColor: isSelected ? `${colors.accent}20` : colors.bg,
+                                  },
+                                ]}
+                                onPress={() => setTickerRowCrypto(row.key, option)}
+                                accessibilityRole="radio"
+                                accessibilityState={{ checked: isSelected }}
+                              >
+                                <Text
+                                  style={[
+                                    styles.assetCategoryChipText,
+                                    { color: isSelected ? colors.accent : colors.textDim },
+                                  ]}
+                                >
+                                  {option
+                                    ? t("bridge.screen.assetModal.typeCrypto")
+                                    : t("bridge.screen.assetModal.typeStock")}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
                         <View style={styles.tickerRow}>
                           <TextInput
                             style={[styles.modalInput, styles.tickerSymbolInput]}
-                            placeholder={t("bridge.screen.assetModal.tickerPlaceholder")}
+                            placeholder={
+                              crypto
+                                ? t("bridge.screen.assetModal.cryptoPlaceholder")
+                                : t("bridge.screen.assetModal.tickerPlaceholder")
+                            }
                             placeholderTextColor={colors.textMuted}
                             autoCapitalize="characters"
                             autoCorrect={false}
@@ -2127,7 +2191,11 @@ const BridgeScreen: React.FC = () => {
                           />
                           <TextInput
                             style={[styles.modalInput, styles.tickerNumInput]}
-                            placeholder={t("bridge.screen.assetModal.sharesPlaceholder")}
+                            placeholder={
+                              crypto
+                                ? t("bridge.screen.assetModal.unitsPlaceholder")
+                                : t("bridge.screen.assetModal.sharesPlaceholder")
+                            }
                             placeholderTextColor={colors.textMuted}
                             keyboardType="decimal-pad"
                             value={row.shares}
@@ -2149,6 +2217,11 @@ const BridgeScreen: React.FC = () => {
                             <Text style={[styles.tickerRemove, { color: colors.danger }]}>✕</Text>
                           </TouchableOpacity>
                         </View>
+                        {pair ? (
+                          <Text style={styles.tickerFundHint}>
+                            {t("bridge.screen.assetModal.cryptoHint", { symbol: pair })}
+                          </Text>
+                        ) : null}
                         {assetRowError(row.key)}
                       </View>
                     );

@@ -17,6 +17,16 @@ export type ReleaseNote = {
 };
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
+  // COMING SOON - not released yet; set the real date here and in
+  // RELEASE_NOTES.md on the day it ships.
+  {
+    version: "1.12.1",
+    title: "Crypto, Priced Right",
+    releasedAt: "2026-12-23",
+    highlights: [
+      "Crypto now gets the coin's price, not a stock's. Some coins share a ticker with a US stock or ETF, so typing XRP, ARB or LINK could show the wrong value. Each ticker in an investment account now has a Stock/ETF or Crypto choice: pick Crypto, type the coin, and its price is shown in your currency. Crypto amounts are also called units instead of shares. If you already added a coin by its ticker alone, open the account, tap Crypto on that row and save. Prices update once a day, so the new value can take until your next update to appear.",
+    ],
+  },
   // COMING SOON - not released yet (no git tag). RELEASE_NOTES.md heads
   // this version "(coming soon)"; set the real date in both files on the
   // day it ships. `releasedAt` must stay a parseable date in the meantime

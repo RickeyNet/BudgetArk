@@ -17,7 +17,12 @@
  * Pure (no React, no storage) so the rules are pinned by tests.
  */
 
-import { isValidSymbol, normalizeSymbol } from "./holdingsMath";
+import {
+  isCryptoPair,
+  isValidSymbol,
+  normalizeSymbol,
+  resolveTickerSymbol,
+} from "./holdingsMath";
 import { parseMoneyInput } from "./parseMoneyInput";
 import { parseApyInput } from "./savingsInterest";
 
@@ -27,6 +32,10 @@ export type AccountEditorRow = {
   /** Present when the row edits a holding that already exists. */
   id?: string;
   kind: "ticker" | "fund";
+  /** Ticker rows: the user picked Crypto, so a bare symbol means the coin. */
+  isCrypto?: boolean;
+  /** The symbol already stored for this holding, when the row edits one. */
+  savedSymbol?: string;
   symbol: string;
   shares: string;
   costBasis: string;
@@ -38,7 +47,9 @@ export type AccountFieldIssue = "name" | "balance" | "apy";
 
 export type AccountRowIssue =
   | "symbol"
+  | "cryptoSymbol"
   | "shares"
+  | "units"
   | "costBasis"
   | "fundName"
   | "fundValue"
@@ -51,6 +62,27 @@ export type AccountEditorValidation = {
   rowIssues: Record<string, AccountRowIssue[]>;
   /** Keys of new, completely empty rows - safe to leave out of the save. */
   blankRowKeys: string[];
+};
+
+/** A typed pair (ETH/EUR) counts as crypto even if Crypto was never tapped. */
+export const isCryptoRow = (row: Pick<AccountEditorRow, "isCrypto" | "symbol">): boolean =>
+  row.isCrypto === true || isCryptoPair(row.symbol);
+
+/**
+ * The symbol a ticker row will be stored under, or null when it's unusable.
+ * An untouched saved symbol is deliberately kept as is, even if it wouldn't
+ * be accepted when typed today: an old pair must not block saving the account.
+ */
+export const resolveRowSymbol = (
+  row: Pick<AccountEditorRow, "isCrypto" | "savedSymbol" | "symbol">,
+): string | null => {
+  const typed = normalizeSymbol(row.symbol);
+  const untouched =
+    row.savedSymbol !== undefined &&
+    typed === normalizeSymbol(row.savedSymbol) &&
+    isCryptoRow(row) === isCryptoPair(typed);
+  if (untouched && isValidSymbol(typed)) return typed;
+  return resolveTickerSymbol(row.symbol, isCryptoRow(row));
 };
 
 const isBlank = (text: string): boolean => text.trim() === "";
@@ -86,9 +118,10 @@ const validateRow = (row: AccountEditorRow): AccountRowIssue[] => {
       issues.push("proxy");
     }
   } else {
-    if (!isValidSymbol(normalizeSymbol(row.symbol))) issues.push("symbol");
+    const crypto = isCryptoRow(row);
+    if (resolveRowSymbol(row) === null) issues.push(crypto ? "cryptoSymbol" : "symbol");
     const shares = requiredMoney(row.shares);
-    if (shares === null || shares <= 0) issues.push("shares");
+    if (shares === null || shares <= 0) issues.push(crypto ? "units" : "shares");
   }
   if (optionalMoneyInvalid(row.costBasis)) issues.push("costBasis");
   return issues;

@@ -14,7 +14,7 @@ Modal grid of every Ark badge. Re-evaluates on open so users see retroactive unl
 
 ### **BridgeScreen.tsx** — Bridge Tab (net worth)
 The app's home tab: assets vs debts, net worth history, per-account rise/drop deltas, Live Holdings, and the emergency-fund summary.
-<sub>~2750 lines · exports: `BridgeScreen (default)` · used by 1: navigation/AppNavigator.tsx</sub>
+<sub>~3000 lines · exports: `BridgeScreen (default)` · used by 1: navigation/AppNavigator.tsx</sub>
 
 ### **BudgetScreen.tsx** — Budget Tab
 Monthly income/expense ledger: entry list with category budgets and limits, the month-start cash-flow card, recurring entries, private entries, bank Review Inbox access, and the Add/Edit entry modal.

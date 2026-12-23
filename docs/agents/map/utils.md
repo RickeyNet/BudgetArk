@@ -10,7 +10,7 @@ Also checked by (all files below in this directory): `npm test -- --runTestsByPa
 
 ### **accountEditorValidation.ts** — Account editor validation
 Decides, before anything is written, whether the Bridge account editor's form can be saved - and if not, exactly which fields are wrong, so the sheet can say so instead of Save doing nothing.
-<sub>~150 lines · exports: `AccountEditorRow`, `AccountFieldIssue`, `AccountRowIssue`, `AccountEditorValidation`, `validateAccountEditor` · used by 1: screens/BridgeScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/accountEditorValidation.test.ts`</sub>
+<sub>~150 lines · exports: `AccountEditorRow`, `AccountFieldIssue`, `AccountRowIssue`, `AccountEditorValidation`, `isCryptoRow`, `resolveRowSymbol`, `validateAccountEditor` · used by 1: screens/BridgeScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/accountEditorValidation.test.ts`</sub>
 
 ### **accountValueHistory.ts** — Account Value History Math
 Pure logic behind the per-account rise/drop tracker on the Bridge: one value snapshot per account per day (cash balance + holdings market value), plus the change-over-period math the UI renders per account and summed per category.
@@ -246,7 +246,7 @@ Thin wrapper around expo-haptics that: - Caches the user's haptics preference in
 
 ### **holdingsMath.ts** — Holdings Math
 Pure helpers for the Live Stock Holdings feature: the daily-refresh gate, market-value math, and symbol collection.
-<sub>~200 lines · exports: `QUOTE_REFRESH_INTERVAL_MS`, `isValidSymbol`, `normalizeSymbol`, `quoteCurrency`, `HoldingValueOptions`, `isQuoteRefreshDue`, `HoldingKind`, `holdingKind`, `collectSymbols`, `holdingMarketValue`, `holdingsTotalValue`, `accountHoldingsValue`, `holdingGainLoss` · used by 10: components/NetWorthHistoryCard.tsx, screens/BridgeScreen.tsx, services/quotesService.ts, storage/netWorthSnapshotStorage.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/holdingsMath.test.ts`</sub>
+<sub>~250 lines · exports: `QUOTE_REFRESH_INTERVAL_MS`, `isValidSymbol`, `normalizeSymbol`, `quoteCurrency`, `isCryptoPair`, `CRYPTO_QUOTE_CURRENCIES`, `resolveTickerSymbol`, `HoldingValueOptions`, `isQuoteRefreshDue`, `HoldingKind`, `holdingKind`, `collectSymbols`, `holdingMarketValue`, `holdingsTotalValue` +2 more · used by 10: components/NetWorthHistoryCard.tsx, screens/BridgeScreen.tsx, services/quotesService.ts, storage/netWorthSnapshotStorage.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/holdingsMath.test.ts`</sub>
 
 ### **importData.ts** — Data Import Utility
 Two import paths: 1. importData() - opens a document picker to select a JSON file 2. importFromString() - accepts a raw JSON string (e.g. pasted text)

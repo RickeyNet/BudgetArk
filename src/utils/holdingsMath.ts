@@ -9,7 +9,7 @@
  */
 
 import type { CachedQuote, Holding } from "../types";
-import { convertAmount } from "./currencyConversion";
+import { convertAmount, USD_EXCHANGE_RATES } from "./currencyConversion";
 
 /** One refresh per day per device - matches the Worker's throttle window. */
 export const QUOTE_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -44,6 +44,36 @@ export const quoteCurrency = (symbol: string): string => {
     if (quote) return quote;
   }
   return "USD";
+};
+
+/** True when a symbol is a crypto pair (BTC/USD) rather than a stock/ETF ticker. */
+export const isCryptoPair = (symbol: string): boolean => symbol.includes("/");
+
+/** Currencies a newly typed crypto pair may be quoted in: the ones we can always convert. */
+export const CRYPTO_QUOTE_CURRENCIES: readonly string[] = Object.keys(USD_EXCHANGE_RATES);
+
+/** Plain letters/digits only, so Yahoo-style "BTC-USD" is refused, not saved as "BTC-USD/USD". */
+const COIN_PATTERN = /^[A-Z0-9]+$/;
+
+/**
+ * Turn what the user typed into the symbol to store and price, or null when it
+ * isn't usable. A bare coin becomes a USD pair, because the provider reads a
+ * bare "XRP" as the US-listed stock/ETF with that ticker and returns its price
+ * instead. USD is deliberate for every display currency: quotes are converted
+ * afterwards, and one shared pair keeps the Worker's price cache small.
+ *
+ * A pair in a currency we can't always convert (ETH/BTC) is refused, since
+ * `convertAmount` would fall back to treating the price as dollars.
+ */
+export const resolveTickerSymbol = (raw: string, isCrypto: boolean): string | null => {
+  const symbol = normalizeSymbol(raw);
+  if (!isCrypto && !isCryptoPair(symbol)) return isValidSymbol(symbol) ? symbol : null;
+
+  const [coin, currency = "USD", ...extra] = symbol.split("/").map((part) => part.trim());
+  if (extra.length > 0 || !COIN_PATTERN.test(coin)) return null;
+  if (!CRYPTO_QUOTE_CURRENCIES.includes(currency)) return null;
+  const pair = `${coin}/${currency}`;
+  return isValidSymbol(pair) ? pair : null;
 };
 
 /**

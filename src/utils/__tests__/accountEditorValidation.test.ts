@@ -9,6 +9,8 @@
 
 import {
   type AccountEditorRow,
+  isCryptoRow,
+  resolveRowSymbol,
   validateAccountEditor,
 } from "../accountEditorValidation";
 
@@ -172,5 +174,46 @@ describe("validateAccountEditor - holding rows", () => {
       noval: ["fundValue"],
       proxy: ["proxy"],
     });
+  });
+});
+
+describe("crypto rows", () => {
+  const issuesFor = (over: Partial<AccountEditorRow>) =>
+    validateAccountEditor({ ...base, rows: [row(over)] }).rowIssues.k1;
+
+  it("accepts a bare coin and stores its USD pair", () => {
+    const coin = row({ isCrypto: true, symbol: "xrp", shares: "7" });
+    expect(issuesFor(coin)).toBeUndefined();
+    expect(resolveRowSymbol(coin)).toBe("XRP/USD");
+  });
+
+  it("names crypto problems in crypto terms", () => {
+    expect(issuesFor({ isCrypto: true, symbol: "ETH/BTC", shares: "" })).toEqual([
+      "cryptoSymbol",
+      "units",
+    ]);
+  });
+
+  it("treats a typed pair as crypto without the toggle", () => {
+    expect(isCryptoRow(row({ symbol: "BTC/USD" }))).toBe(true);
+    expect(isCryptoRow(row({ symbol: "XRP" }))).toBe(false);
+  });
+
+  it("switches a saved bare ticker to the coin", () => {
+    const saved = row({ id: "h1", savedSymbol: "XRP", symbol: "XRP" });
+    expect(resolveRowSymbol(saved)).toBe("XRP");
+    expect(resolveRowSymbol({ ...saved, isCrypto: true })).toBe("XRP/USD");
+  });
+
+  it("lets an untouched saved pair through, but not a newly typed one", () => {
+    const pair = { id: "h1", isCrypto: true, symbol: "BTC/CHF", shares: "1" };
+    expect(issuesFor({ ...pair, savedSymbol: "BTC/CHF" })).toBeUndefined();
+    expect(issuesFor({ ...pair, savedSymbol: "BTC/USD" })).toEqual(["cryptoSymbol"]);
+  });
+
+  it("still ignores a new row where only Crypto was tapped", () => {
+    const result = validateAccountEditor({ ...base, rows: [row({ isCrypto: true })] });
+    expect(result.blankRowKeys).toEqual(["k1"]);
+    expect(result.valid).toBe(true);
   });
 });
