@@ -7,6 +7,7 @@ import {
   getEmergencyFundSource,
   resolveEmergencyFundAmount,
   resolveEmergencyFundGoal,
+  fundSavingsNotice,
   isUndecidedSavingsEntry,
   sumEmergencyFundEntries,
   withKeelTarget,
@@ -201,5 +202,20 @@ describe("withKeelTarget", () => {
     const result = withKeelTarget([efGoal({ targetAmount: 1200 }), travel], 1500);
     expect(result[0].targetAmount).toBe(1500);
     expect(result[1]).toBe(travel);
+  });
+});
+
+describe("fundSavingsNotice", () => {
+  const old = entry({ amount: 450 });
+  it("shows while past Savings are undecided and the fund isn't account-tracked", () => {
+    expect(fundSavingsNotice(false, [old], [])).toBe("show");
+  });
+  it("settles for good when it isn't needed on the first look", () => {
+    expect(fundSavingsNotice(false, [], [])).toBe("settle");
+    expect(fundSavingsNotice(false, [entry({ forEmergencyFund: false })], [])).toBe("settle");
+    expect(fundSavingsNotice(false, [old], [account({ isEmergencyFund: true })])).toBe("settle");
+  });
+  it("never returns once settled", () => {
+    expect(fundSavingsNotice(true, [old], [])).toBe("none");
   });
 });

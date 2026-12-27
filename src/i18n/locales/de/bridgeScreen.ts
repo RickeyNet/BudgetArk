@@ -172,6 +172,10 @@ export const bridgeScreen: Localized<typeof en> = {
       message: "Beim Speichern ist ein Fehler aufgetreten. Bitte versuche es erneut oder lege das Konto neu an.",
     },
   },
+  efNotice: {
+    title: "Dein Notgroschen kann niedriger aussehen",
+    body: "Sparbuchungen zählen jetzt nur noch, wenn du es so willst. {{amount}} aus früheren Sparbuchungen zählen nicht mit. Zähle sie mit, wenn das Geld für Notfälle ist. Das geht auch später: Tippe unten auf Notgroschen.",
+  },
   efModal: {
     title: "Notgroschen",
     currentBalance: "Aktueller Stand: {{amount}}",

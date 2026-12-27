@@ -175,6 +175,10 @@ export const bridgeScreen: Localized<typeof en> = {
       message: "Noe gikk galt under lagring. Prøv igjen, eller legg til kontoen på nytt.",
     },
   },
+  efNotice: {
+    title: "Bufferen din kan se lavere ut",
+    body: "Spareposter telles nå bare med hvis du velger det. Du har {{amount}} i tidligere spareposter som ikke telles med. Tell dem med hvis pengene er til nødstilfeller. Du kan også gjøre det senere: trykk på Buffer nedenfor.",
+  },
   efModal: {
     title: "Buffer",
     currentBalance: "Nåværende saldo: {{amount}}",

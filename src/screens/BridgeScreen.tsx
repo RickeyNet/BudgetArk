@@ -63,6 +63,11 @@ import PurchasePlanList, {
   filterPurchasePlans,
 } from "../components/PurchasePlanList";
 import {
+  getEmergencyFundNoticeSettled,
+  settleEmergencyFundNotice,
+} from "../storage/emergencyFundNoticeStorage";
+import EmergencyFundSavingsBanner from "../components/EmergencyFundSavingsBanner";
+import {
   addBudgetEntry,
   countUndecidedSavingsTowardEmergencyFund,
   getBudgetEntries,
@@ -152,7 +157,8 @@ import { usePresentAfterDismiss } from "../hooks/usePresentAfterDismiss";
 import {
   getEmergencyFundSource,
   resolveEmergencyFundGoal,
-  isUndecidedSavingsEntry,
+  fundSavingsNotice,
+  sumUndecidedSavings,
   sumEmergencyFundEntries,
 } from "../utils/emergencyFund";
 import DonutChart, { type DonutSlice } from "../components/DonutChart";
@@ -315,6 +321,7 @@ const BridgeScreen: React.FC = () => {
   const [showEfContribModal, setShowEfContribModal] = useState(false);
   const [efContribAmount, setEfContribAmount] = useState("");
   const [efContribInvalid, setEfContribInvalid] = useState(false);
+  const [showEfSavingsNotice, setShowEfSavingsNotice] = useState(false);
   const presentAfterDismiss = usePresentAfterDismiss();
   const [showAchievements, setShowAchievements] = useState(false);
   const {
@@ -451,6 +458,7 @@ const BridgeScreen: React.FC = () => {
             storedAssets,
             milestonePlan,
             storedKeepAliveDismissals,
+            efNoticeSettled,
           ] = await Promise.all([
             getBudgetEntries(),
             getDebts(),
@@ -458,6 +466,7 @@ const BridgeScreen: React.FC = () => {
             getAssetAccounts(),
             getDebtMilestonePlan(),
             getCardKeepAliveDismissals(),
+            getEmergencyFundNoticeSettled(),
           ]);
           if (cancelled) return;
 
@@ -478,6 +487,15 @@ const BridgeScreen: React.FC = () => {
           setSavingsGoals(storedGoals);
           setAssetAccounts(processed.assetAccounts);
           setKeelTarget(keelStep?.targetAmount ?? 1000);
+          const notice = fundSavingsNotice(
+            efNoticeSettled,
+            processed.entries,
+            processed.assetAccounts
+          );
+          setShowEfSavingsNotice(notice === "show");
+          // Not awaited into the load: a flag that fails to save must not
+          // read as "your data didn't load". It is simply retried next time.
+          if (notice === "settle") void settleEmergencyFundNotice().catch(() => undefined);
           await refreshNetWorthSnapshots();
           if (cancelled) return;
           // Holdings load last and from cache only - no network. The user
@@ -508,7 +526,7 @@ const BridgeScreen: React.FC = () => {
   const markedSavings = useMemo(() => sumEmergencyFundEntries(entries), [entries]);
   // Savings entries from before they could be marked: offered in the dialog.
   const undecidedSavings = useMemo(
-    () => entries.filter(isUndecidedSavingsEntry).reduce((sum, entry) => sum + entry.amount, 0),
+    () => sumUndecidedSavings(entries),
     [entries]
   );
 
@@ -1398,6 +1416,17 @@ const BridgeScreen: React.FC = () => {
     void refreshAchievements();
   }, [efContribAmount, efSource.linked, keelTarget, refreshAchievements, refreshNetWorthSnapshots, savingsGoals, markedSavings, t]);
 
+  /** The notice is one-time: gone for good once dismissed or acted on. */
+  const handleSettleEfNotice = useCallback(async () => {
+    setShowEfSavingsNotice(false);
+    try {
+      await settleEmergencyFundNotice();
+    } catch (error) {
+      // Not saved: it comes back on the next load, which is harmless.
+      if (__DEV__) console.error("Failed to settle the savings notice:", error);
+    }
+  }, []);
+
   /** Count Savings entries from before the switch existed, once confirmed. */
   const handleCountPastSavings = useCallback(() => {
     showConfirm(
@@ -1409,14 +1438,21 @@ const BridgeScreen: React.FC = () => {
           text: t("bridge.screen.efModal.countPastConfirm"),
           onPress: () => {
             void (async () => {
-              setEntries(await countUndecidedSavingsTowardEmergencyFund());
+              try {
+                setEntries(await countUndecidedSavingsTowardEmergencyFund());
+              } catch (error) {
+                // Nothing was marked: the offer stays up for another try.
+                if (__DEV__) console.error("Failed to count past savings:", error);
+                return;
+              }
+              void handleSettleEfNotice();
               void refreshAchievements();
             })();
           },
         },
       ]
     );
-  }, [formatCurrency, refreshAchievements, t, undecidedSavings]);
+  }, [formatCurrency, handleSettleEfNotice, refreshAchievements, t, undecidedSavings]);
 
   /** The target lives on the Keel step, so editing it opens Build Your Ark there. */
   const handleEditEfTarget = useCallback(() => {
@@ -1471,6 +1507,16 @@ const BridgeScreen: React.FC = () => {
         onOpen={() => navigation.navigate("Profile", { openSection: "connections" })}
         style={{ marginBottom: tokens.gap }}
       />
+
+      {/* One-time, after the update that stopped counting unmarked Savings. */}
+      {showEfSavingsNotice && undecidedSavings > 0 && !efSource.linked ? (
+        <EmergencyFundSavingsBanner
+          amount={formatCurrency(undecidedSavings)}
+          onCount={handleCountPastSavings}
+          onDismiss={() => void handleSettleEfNotice()}
+          style={{ marginBottom: tokens.gap }}
+        />
+      ) : null}
 
       {/* The budget's pulse on the home tab: month-to-date spend, days since
           the last entry, the last three entries, and Add. Hands off to the

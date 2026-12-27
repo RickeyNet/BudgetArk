@@ -104,9 +104,13 @@ Handles all persistent storage operations for debt data. Uses AsyncStorage (key-
 A stable, random per-install id sent to the quote-proxy Worker as the `x-device` header so the Worker can enforce its 1-request-per-day throttle.
 <sub>~30 lines · exports: `getDeviceId` · used by 1: services/quotesService.ts</sub>
 
+### **emergencyFundNoticeStorage.ts** — Emergency Fund Savings Notice Storage
+Whether the one-time Bridge notice about past Savings entries is settled on this device: counted, dismissed, or never needed.
+<sub>~20 lines · exports: `getEmergencyFundNoticeSettled`, `settleEmergencyFundNotice` · used by 1: screens/BridgeScreen.tsx</sub>
+
 ### **encryptedStorage.ts** — Encrypted Storage Wrapper
 Drop-in replacement for AsyncStorage.getItem/setItem that encrypts all values at rest using AES-256 with HMAC-SHA256 integrity verification.
-<sub>~800 lines · exports: `DecryptionError`, `EncryptionUnavailableError`, `isEncryptionAvailable`, `encryptStringWithMasterKey`, `decryptStringWithMasterKey`, `getItem`, `setItem`, `updateItem`, `removeItem`, `multiRemove`, `multiSet` · used by 67: components/PairingModal.tsx, i18n/LanguageProvider.tsx, services/attachments/attachmentStore.ts, services/attachments/attachmentSweepRunner.ts, … · tests: `npm test -- --runTestsByPath src/platform/__tests__/desktopStoragePolicy.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsService.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/connectionSecretsStorage.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/encryptedStorage.multi.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/encryptedStorage.test.ts` +5 more</sub>
+<sub>~800 lines · exports: `DecryptionError`, `EncryptionUnavailableError`, `isEncryptionAvailable`, `encryptStringWithMasterKey`, `decryptStringWithMasterKey`, `getItem`, `setItem`, `updateItem`, `removeItem`, `multiRemove`, `multiSet` · used by 68: components/PairingModal.tsx, i18n/LanguageProvider.tsx, services/attachments/attachmentStore.ts, services/attachments/attachmentSweepRunner.ts, … · tests: `npm test -- --runTestsByPath src/platform/__tests__/desktopStoragePolicy.test.ts`, `npm test -- --runTestsByPath src/services/connections/__tests__/connectionsService.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/connectionSecretsStorage.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/encryptedStorage.multi.test.ts`, `npm test -- --runTestsByPath src/storage/__tests__/encryptedStorage.test.ts` +5 more</sub>
 
 ### **exchangeRatesSettingsStorage.ts** — Exchange Rates Settings Storage
 Per-device consent state for the live exchange-rate fetch behind the Settings currency switch.

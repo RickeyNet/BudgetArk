@@ -173,6 +173,10 @@ export const bridgeScreen = {
       message: "Something went wrong while saving. Please try again, or add the account again.",
     },
   },
+  efNotice: {
+    title: "Your emergency fund may look lower",
+    body: "Savings entries now count only if you choose. You have {{amount}} in earlier Savings entries that are not counted. Count them if that money is for emergencies. You can also do this later: tap Emergency Fund below.",
+  },
   efModal: {
     title: "Emergency Fund",
     currentBalance: "Current balance: {{amount}}",

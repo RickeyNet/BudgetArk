@@ -182,7 +182,7 @@ The debt "type" the user picks (Credit card, Personal loan, Car, House / Mortgag
 
 ### **emergencyFund.ts** — Emergency Fund Resolution
 Where the emergency-fund value comes from. When the user designates one or more savings accounts as their emergency fund (AssetAccount.isEmergencyFund, set in the Bridge account editor), the fund is "linked": its value is the sum of those accounts' balances - …
-<sub>~150 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `sumEmergencyFundEntries`, `isUndecidedSavingsEntry`, `resolveEmergencyFundAmount`, `withKeelTarget`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 8: components/BudgetEntryModal.tsx, data/achievementDefs.ts, screens/BridgeScreen.tsx, screens/ChartsScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`</sub>
+<sub>~200 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `sumEmergencyFundEntries`, `isUndecidedSavingsEntry`, `sumUndecidedSavings`, `fundSavingsNotice`, `resolveEmergencyFundAmount`, `withKeelTarget`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 8: components/BudgetEntryModal.tsx, data/achievementDefs.ts, screens/BridgeScreen.tsx, screens/ChartsScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`</sub>
 
 ### **entryDate.ts** — Entry Date Helpers
 Single home for building and reading budget-entry dates. These used to be duplicated in AddBudgetEntryModal and EditBudgetEntryModal, and the copies drifted: the UTC-noon fix (see buildEntryDateISO) landed only in Add, so re-saving an entry in Edit could …

@@ -175,6 +175,10 @@ export const bridgeScreen: Localized<typeof en> = {
       message: "Något gick fel när ändringen skulle sparas. Försök igen eller lägg till kontot på nytt.",
     },
   },
+  efNotice: {
+    title: "Din buffert kan se lägre ut",
+    body: "Sparposter räknas nu bara in om du väljer det. Du har {{amount}} i tidigare sparposter som inte räknas in. Räkna in dem om pengarna är till för nödfall. Du kan också göra det senare: tryck på Buffert nedan.",
+  },
   efModal: {
     title: "Buffert",
     currentBalance: "Aktuellt saldo: {{amount}}",

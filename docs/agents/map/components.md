@@ -240,6 +240,10 @@ Simple SVG-based donut chart that works in Expo Go. No native modules beyond rea
 Passive banner (Budget and DebtTracker tabs) listing recurring expenses due soon (utils/billCalendar). The bill counterpart of DebtDueReminderBanner - in-app only, never a notification.
 <sub>~150 lines · exports: `DueDateReminderBanner (default)` · used by 1: screens/BudgetScreen.tsx</sub>
 
+### **EmergencyFundSavingsBanner.tsx** — one-time notice about past Savings entries.
+Savings entries used to count toward the emergency fund on their own; now only marked ones do, so the fund can read lower after the update. This Bridge banner explains that once and offers to count the old entries, so the drop never looks like lost money.
+<sub>~90 lines · exports: `EmergencyFundSavingsBanner (default)` · used by 1: screens/BridgeScreen.tsx</sub>
+
 ### **FadeSlide.tsx** — Fade + slide content transition
 The Insights sheet swaps whole pages inside ONE Modal (Month / Year, report → category → entries) because a second Modal is the iOS silent-present failure.
 <sub>~100 lines · exports: `FadeSlideDirection`, `FadeSlide (default)` · used by 3: AnnualCategoryDetail.tsx, AnnualReportView.tsx, MonthlyReviewModal.tsx</sub>

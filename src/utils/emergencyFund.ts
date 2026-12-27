@@ -64,6 +64,26 @@ export const sumEmergencyFundEntries = (entries: BudgetEntry[]): number =>
 export const isUndecidedSavingsEntry = (entry: BudgetEntry): boolean =>
   entry.forEmergencyFund === undefined && isUnlinkedSavings(entry);
 
+export const sumUndecidedSavings = (entries: BudgetEntry[]): number =>
+  entries.filter(isUndecidedSavingsEntry).reduce((sum, entry) => sum + entry.amount, 0);
+
+/**
+ * What to do about the one-time Bridge notice on this load. "settle" when it
+ * isn't needed (nothing undecided, or the fund comes from accounts), so a
+ * bank-imported Savings entry weeks later can't bring up a notice about an
+ * update; the fund dialog keeps offering to count undecided entries.
+ */
+export const fundSavingsNotice = (
+  settled: boolean,
+  entries: BudgetEntry[],
+  accounts: AssetAccount[]
+): "show" | "settle" | "none" => {
+  if (settled) return "none";
+  return sumUndecidedSavings(entries) > 0 && !getEmergencyFundSource(accounts).linked
+    ? "show"
+    : "settle";
+};
+
 /**
  * The emergency-fund balance, everywhere it is shown: the designated accounts'
  * total in linked mode, else the saved goal plus the marked Savings entries.

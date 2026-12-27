@@ -698,6 +698,8 @@ export const RESET_KEYS = [
   "@budgetark_budget_entries",
   "@budgetark_budget_limits_by_month",
   "@budgetark_savings_goals",
+  // One-time "past savings are not counted" notice, about the entries above.
+  "@budgetark_ef_savings_notice",
   "@budgetark_net_worth_snapshots",
   "@budgetark_asset_accounts",
   // Stock/ETF positions (synced, tombstones included - a fresh account must

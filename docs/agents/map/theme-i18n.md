@@ -62,7 +62,7 @@ The user's design style - solid or glass cards - as a context. Null means "no ch
 
 ### **ThemeProvider.tsx** — Theme Provider
 Provides runtime theme selection + persistence. This keeps theme reads fast and avoids prop drilling.
-<sub>~150 lines · exports: `ThemeProvider`, `useTheme` · used by 127: App.tsx, components/AchievementUnlockModal.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, …</sub>
+<sub>~150 lines · exports: `ThemeProvider`, `useTheme` · used by 128: App.tsx, components/AchievementUnlockModal.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, …</sub>
 
 ### **appearanceBoot.ts** — Appearance Boot Loader
 One parallel read for every appearance preference consumed during startup.
@@ -102,7 +102,7 @@ Accessibility text-size axis. This is intentionally separate from Density: Densi
 
 ### **themes.ts** — Theme Presets
 Defines all user-selectable color scheme presets. These are pure data objects (no React), making them fast and easy to reuse.
-<sub>~650 lines · exports: `ThemeColors`, `ThemePreset`, `THEME_PRESETS`, `DEFAULT_THEME_ID`, `THEME_BY_ID` · used by 109: components/AchievementUnlockModal.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, components/AnnualCategoryDetail.tsx, … · tests: `npm test -- --runTestsByPath src/theme/__tests__/colorMath.test.ts`, `npm test -- --runTestsByPath src/theme/__tests__/themeContrast.test.ts`</sub>
+<sub>~650 lines · exports: `ThemeColors`, `ThemePreset`, `THEME_PRESETS`, `DEFAULT_THEME_ID`, `THEME_BY_ID` · used by 110: components/AchievementUnlockModal.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, components/AnnualCategoryDetail.tsx, … · tests: `npm test -- --runTestsByPath src/theme/__tests__/colorMath.test.ts`, `npm test -- --runTestsByPath src/theme/__tests__/themeContrast.test.ts`</sub>
 
 ### **toolStyles.ts** — Charts Tool Styles
 The shared look of the Charts-tab calculators: the collapsible tool header, the section card + title + hint, text inputs, selectable chips, and the slider group (label, tap-to-type value, +/- steppers).
