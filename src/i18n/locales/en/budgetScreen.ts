@@ -64,15 +64,6 @@ export const budgetScreen = {
     placeholder: "0.00",
     hint: "Leave empty to remove limit.",
   },
-  emergencyFund: {
-    title: "Emergency Fund",
-    currentBalance: "Current balance: {{amount}}",
-    target: " / {{amount}}",
-    tracked_one: " • tracked from {{count}} designated savings account",
-    tracked_other: " • tracked from {{count}} designated savings accounts",
-    placeholder: "Amount to add (or negative to withdraw)",
-    hint: "Enter a positive number to contribute, or negative to withdraw.",
-  },
   undo: {
     edited: "Edited \"{{label}}\"",
     deleted: "Deleted \"{{label}}\"",

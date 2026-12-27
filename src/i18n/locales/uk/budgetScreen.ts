@@ -70,17 +70,6 @@ export const budgetScreen: LocalizedPlural<typeof en> = {
     placeholder: "0,00",
     hint: "Залиш порожнім, щоб прибрати ліміт.",
   },
-  emergencyFund: {
-    title: "Резервний фонд",
-    currentBalance: "Поточний баланс: {{amount}}",
-    target: " / {{amount}}",
-    tracked_one: " • рахується за {{count}} вибраним ощадним рахунком",
-    tracked_few: " • рахується за {{count}} вибраними ощадними рахунками",
-    tracked_many: " • рахується за {{count}} вибраними ощадними рахунками",
-    tracked_other: " • рахується за {{count}} вибраними ощадними рахунками",
-    placeholder: "Сума поповнення (або від'ємна для зняття)",
-    hint: "Додатне число - поповнити, від'ємне - зняти.",
-  },
   undo: {
     edited: "Змінено: «{{label}}»",
     deleted: "Видалено: «{{label}}»",

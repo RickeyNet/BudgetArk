@@ -180,6 +180,10 @@ export const bridgeScreen: Localized<typeof en> = {
     currentBalance: "Nåværende saldo: {{amount}}",
     amountPlaceholder: "Beløp å legge til (negativt for uttak)",
     hint: "Skriv inn et positivt tall for å sette inn, eller negativt for å ta ut.",
+    invalidAmount: "Skriv inn et annet beløp enn null, for eksempel 50 eller -50.",
+    editTarget: "Rediger målet i «Bygg arken din»",
+    entryAdded: "Satt inn i bufferen",
+    entryWithdrawn: "Tatt ut av bufferen",
   },
   disclosure: {
     notNow: "Ikke nå",

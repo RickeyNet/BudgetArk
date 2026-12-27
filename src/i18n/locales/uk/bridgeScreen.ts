@@ -196,6 +196,10 @@ export const bridgeScreen: LocalizedPlural<typeof en> = {
     currentBalance: "Поточний баланс: {{amount}}",
     amountPlaceholder: "Сума поповнення (або від'ємна для зняття)",
     hint: "Введи додатне число, щоб поповнити, або від'ємне, щоб зняти.",
+    invalidAmount: "Введи суму, відмінну від нуля, наприклад 50 або -50.",
+    editTarget: "Змінити ціль у «Побудуй свій Ковчег»",
+    entryAdded: "Внесено до резервного фонду",
+    entryWithdrawn: "Знято з резервного фонду",
   },
   disclosure: {
     notNow: "Не зараз",

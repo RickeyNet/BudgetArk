@@ -62,7 +62,7 @@ import {
 import PurchasePlanList, {
   filterPurchasePlans,
 } from "../components/PurchasePlanList";
-import { getBudgetEntries } from "../storage/budgetStorage";
+import { addBudgetEntry, getBudgetEntries } from "../storage/budgetStorage";
 import { calcMonthlyCashFlow } from "../utils/purchasePlanner";
 import { getDebts } from "../storage/debtStorage";
 import CardKeepAliveBanner from "../components/CardKeepAliveBanner";
@@ -142,7 +142,9 @@ import { useCoachmarkAnchor } from "../onboarding/CoachmarkAnchorContext";
 import type { ThemeColors } from "../theme/themes";
 import { calculateNetWorthTotals } from "../utils/netWorth";
 import { applyAndPersistMissedContributions } from "../utils/linkedAccountRecurringApply";
-import { applyEmergencyFundContribution } from "../utils/savingsGoals";
+import { applyEmergencyFundContribution, savingsEntryContribution } from "../utils/savingsGoals";
+import { buildEntryDateISO, localYearMonth } from "../utils/entryDate";
+import { usePresentAfterDismiss } from "../hooks/usePresentAfterDismiss";
 import {
   getEmergencyFundSource,
   resolveEmergencyFundGoal,
@@ -307,6 +309,8 @@ const BridgeScreen: React.FC = () => {
   );
   const [showEfContribModal, setShowEfContribModal] = useState(false);
   const [efContribAmount, setEfContribAmount] = useState("");
+  const [efContribInvalid, setEfContribInvalid] = useState(false);
+  const presentAfterDismiss = usePresentAfterDismiss();
   const [showAchievements, setShowAchievements] = useState(false);
   const {
     unlocked: achievementUnlocked,
@@ -501,7 +505,7 @@ const BridgeScreen: React.FC = () => {
   // Savings accounts designated as the emergency fund (Bridge account
   // editor). When any exist the EF value is their combined balance and
   // manual contributions are disabled. Goal resolution itself lives in
-  // utils/emergencyFund.resolveEmergencyFundGoal, shared with BudgetScreen.
+  // utils/emergencyFund.resolveEmergencyFundGoal.
   const efSource = useMemo(() => getEmergencyFundSource(assetAccounts), [assetAccounts]);
 
   const emergencyFundGoal = useMemo(
@@ -1352,22 +1356,45 @@ const BridgeScreen: React.FC = () => {
     // if the accounts are ever un-designated). The entry point is disabled
     // in that mode; this guard keeps the invariant even if it regresses.
     if (efSource.linked) return;
-    // Shared pure update (utils/savingsGoals) - BudgetScreen runs the same
-    // logic; only the refresh side effects below differ per screen.
-    const updatedGoals = applyEmergencyFundContribution(
-      savingsGoals,
-      parseMoneyInput(efContribAmount) ?? NaN,
-      keelTarget
-    );
-    if (!updatedGoals) return;
-
-    setSavingsGoals(updatedGoals);
-    await saveSavingsGoals(updatedGoals);
+    const amount = parseMoneyInput(efContribAmount, { allowNegative: true });
+    if (!amount) {
+      setEfContribInvalid(true);
+      return;
+    }
+    const entryAmount = savingsEntryContribution(savingsGoals, amount, savingsReserve);
+    if (entryAmount === null) {
+      const updatedGoals = applyEmergencyFundContribution(savingsGoals, amount, keelTarget);
+      if (!updatedGoals) return;
+      setSavingsGoals(updatedGoals);
+      await saveSavingsGoals(updatedGoals);
+    } else if (entryAmount !== 0) {
+      const now = new Date();
+      const updatedEntries = await addBudgetEntry({
+        id: generateUUID(),
+        type: "expense",
+        category: "Savings",
+        amount: entryAmount,
+        description:
+          entryAmount > 0
+            ? t("bridge.screen.efModal.entryAdded")
+            : t("bridge.screen.efModal.entryWithdrawn"),
+        date: buildEntryDateISO(localYearMonth(now), now.getDate()),
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+      });
+      setEntries(updatedEntries);
+    }
     await refreshNetWorthSnapshots();
     setShowEfContribModal(false);
     setEfContribAmount("");
     void refreshAchievements();
-  }, [efContribAmount, efSource.linked, keelTarget, refreshAchievements, refreshNetWorthSnapshots, savingsGoals]);
+  }, [efContribAmount, efSource.linked, keelTarget, refreshAchievements, refreshNetWorthSnapshots, savingsGoals, savingsReserve, t]);
+
+  /** The target lives on the Keel step, so editing it opens Build Your Ark there. */
+  const handleEditEfTarget = useCallback(() => {
+    setShowEfContribModal(false);
+    presentAfterDismiss(() => navigation.navigate("DebtTracker", { openKeelTarget: true }));
+  }, [navigation, presentAfterDismiss]);
 
   /** "Later" on the keep-alive banner: mute that card for this month. */
   const handleKeepAliveDismiss = useCallback(async (debt: Debt) => {
@@ -1554,6 +1581,7 @@ const BridgeScreen: React.FC = () => {
                 disabled={efSource.linked}
                 onPress={() => {
                   setEfContribAmount("");
+                  setEfContribInvalid(false);
                   setShowEfContribModal(true);
                 }}
                 activeOpacity={0.7}
@@ -2321,12 +2349,30 @@ const BridgeScreen: React.FC = () => {
               style={styles.modalInput}
               placeholder={t("bridge.screen.efModal.amountPlaceholder")}
               placeholderTextColor={colors.textMuted}
-              keyboardType="numeric"
+              // iOS "numeric" has no minus key, and withdrawals need one.
+              keyboardType="numbers-and-punctuation"
               value={efContribAmount}
-              onChangeText={setEfContribAmount}
+              onChangeText={(text) => {
+                setEfContribAmount(text);
+                setEfContribInvalid(false);
+              }}
             />
 
+            {efContribInvalid ? (
+              <Text style={styles.modalErrorText} accessibilityRole="alert">
+                {t("bridge.screen.efModal.invalidAmount")}
+              </Text>
+            ) : null}
+
             <Text style={styles.modalHint}>{t("bridge.screen.efModal.hint")}</Text>
+
+            <TouchableOpacity
+              style={styles.efEditTarget}
+              onPress={handleEditEfTarget}
+              accessibilityRole="button"
+            >
+              <Text style={styles.efEditTargetText}>{t("bridge.screen.efModal.editTarget")}</Text>
+            </TouchableOpacity>
 
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -2777,6 +2823,15 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
     modalHint: {
       fontSize: scale(12),
       color: colors.textMuted,
+    },
+    efEditTarget: {
+      alignSelf: "flex-start",
+      paddingVertical: 10,
+    },
+    efEditTargetText: {
+      fontSize: scale(13),
+      fontWeight: "600",
+      color: colors.accent,
     },
     modalErrorText: {
       fontSize: scale(12),

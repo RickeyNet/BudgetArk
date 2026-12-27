@@ -136,7 +136,12 @@ export const updateDebtMilestoneStep = async (
             ? updates.targetAmount
             : step.targetAmount,
         isCompleted: nextCompleted,
-        completedAt: nextCompleted ? new Date().toISOString() : undefined,
+        // A target edit on a finished step must not move its completion date.
+        completedAt: !nextCompleted
+          ? undefined
+          : step.isCompleted && step.completedAt
+            ? step.completedAt
+            : new Date().toISOString(),
       };
     }),
     updatedAt: new Date().toISOString(),

@@ -178,6 +178,10 @@ export const bridgeScreen = {
     currentBalance: "Current balance: {{amount}}",
     amountPlaceholder: "Amount to add (or negative to withdraw)",
     hint: "Enter a positive number to contribute, or negative to withdraw.",
+    invalidAmount: "Enter an amount other than zero, like 50 or -50.",
+    editTarget: "Edit target in Build Your Ark",
+    entryAdded: "Added to Emergency Fund",
+    entryWithdrawn: "Withdrawn from Emergency Fund",
   },
   disclosure: {
     notNow: "Not now",

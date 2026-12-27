@@ -182,11 +182,11 @@ The debt "type" the user picks (Credit card, Personal loan, Car, House / Mortgag
 
 ### **emergencyFund.ts** — Emergency Fund Resolution
 Where the emergency-fund value comes from. When the user designates one or more savings accounts as their emergency fund (AssetAccount.isEmergencyFund, set in the Bridge account editor), the fund is "linked": its value is the sum of those accounts' balances - …
-<sub>~100 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `resolveEmergencyFundAmount`, `sumSavingsReserve`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 7: data/achievementDefs.ts, screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, screens/ChartsScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`</sub>
+<sub>~150 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `resolveEmergencyFundAmount`, `sumSavingsReserve`, `withKeelTarget`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 6: data/achievementDefs.ts, screens/BridgeScreen.tsx, screens/ChartsScreen.tsx, screens/DebtTrackerScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`</sub>
 
 ### **entryDate.ts** — Entry Date Helpers
 Single home for building and reading budget-entry dates. These used to be duplicated in AddBudgetEntryModal and EditBudgetEntryModal, and the copies drifted: the UTC-noon fix (see buildEntryDateISO) landed only in Add, so re-saving an entry in Edit could …
-<sub>~100 lines · exports: `DEFAULT_RECURRENCE_DAY`, `localYearMonth`, `lastDayOfYearMonth`, `buildEntryDateISO`, `dayOfMonthFromIso`, `WEEKDAY_SHORT_LABELS`, `buildMonthDayGrid`, `buildMonthDayRows`, `buildDueDayPickerRows` · used by 11: components/AddDebtModal.tsx, components/BudgetEntryModal.tsx, components/DatePickerFields.tsx, components/MonthDayCalendar.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/entryDate.test.ts`</sub>
+<sub>~100 lines · exports: `DEFAULT_RECURRENCE_DAY`, `localYearMonth`, `lastDayOfYearMonth`, `buildEntryDateISO`, `dayOfMonthFromIso`, `WEEKDAY_SHORT_LABELS`, `buildMonthDayGrid`, `buildMonthDayRows`, `buildDueDayPickerRows` · used by 12: components/AddDebtModal.tsx, components/BudgetEntryModal.tsx, components/DatePickerFields.tsx, components/MonthDayCalendar.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/entryDate.test.ts`</sub>
 
 ### **entryMemory.ts** — Entry Memory
 What the Add Entry form remembers about past entries so the next one is a tap, not a retype: every distinct description the user has logged, with the category it was last filed under.
@@ -397,8 +397,8 @@ Strip control characters and null bytes, keeping normal whitespace (space, tab, 
 <sub>~10 lines · exports: `sanitizeTextInput` · used by 22: components/AddDebtModal.tsx, components/CardTypeField.tsx, components/FeatureGuideModal.tsx, components/GlobalSearchModal.tsx, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/merchant.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/sanitize.test.ts`</sub>
 
 ### **savingsGoals.ts** — Savings Goal Helpers
-Pure logic for savings-goal mutations shared by the Budget and Bridge screens. The emergency-fund contribution used to be a ~40-line handler copy-pasted into both screens (and already drifting between them); the pure update lives here now, and each screen …
-<sub>~50 lines · exports: `applyEmergencyFundContribution` · used by 2: screens/BridgeScreen.tsx, screens/BudgetScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/savingsGoals.test.ts`</sub>
+Pure logic for the emergency-fund contribution dialog on the Bridge. The screen keeps only its thin shell of state updates and refresh side effects.
+<sub>~70 lines · exports: `applyEmergencyFundContribution`, `savingsEntryContribution` · used by 1: screens/BridgeScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/savingsGoals.test.ts`</sub>
 
 ### **savingsInterest.ts** — Savings Interest
 Why: an APY typed on a cash account is only useful once it's turned into dollars a year and compared with what a typical high-yield account pays - that gap is the nudge to move idle cash.

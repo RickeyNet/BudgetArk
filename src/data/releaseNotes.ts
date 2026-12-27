@@ -18,6 +18,17 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.12.2",
+    title: "Emergency Fund, Fixed Up",
+    releasedAt: "2026-12-27",
+    highlights: [
+      "Withdrawing from your emergency fund works again. Tap Emergency Fund on the Bridge and enter a negative amount, like -100, to take money out. The iPhone keyboard now has a minus key there, and an amount that can't be used shows a message instead of doing nothing.",
+      "One emergency fund target, set in Build Your Ark. Change it on the Keel step and the fund follows, even if you have already added money to it. The fund has a new Edit target link that takes you straight there.",
+      "Your first emergency fund contribution now adds to the balance you see. If the fund was tracked from your Savings entries, adding money used to replace that balance. It is now saved as a Savings entry in your budget, so the total carries on from where it was.",
+      "Thank you to maaz5791 on GitHub for finding and reporting the emergency fund problems.",
+    ],
+  },
+  {
     version: "1.12.1",
     title: "Crypto, Priced Right",
     releasedAt: "2026-12-23",

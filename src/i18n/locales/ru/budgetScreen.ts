@@ -70,17 +70,6 @@ export const budgetScreen: LocalizedPlural<typeof en> = {
     placeholder: "0,00",
     hint: "Оставь пустым, чтобы убрать лимит.",
   },
-  emergencyFund: {
-    title: "Резервный фонд",
-    currentBalance: "Текущий баланс: {{amount}}",
-    target: " / {{amount}}",
-    tracked_one: " • учитывается по {{count}} выбранному сберегательному счёту",
-    tracked_few: " • учитывается по {{count}} выбранным сберегательным счетам",
-    tracked_many: " • учитывается по {{count}} выбранным сберегательным счетам",
-    tracked_other: " • учитывается по {{count}} выбранным сберегательным счетам",
-    placeholder: "Сумма пополнения (или отрицательная для снятия)",
-    hint: "Положительное число - пополнить, отрицательное - снять.",
-  },
   undo: {
     edited: "Изменено: «{{label}}»",
     deleted: "Удалено: «{{label}}»",

@@ -1,10 +1,7 @@
 // BudgetArk - Savings Goal Helpers
 //
-// Pure logic for savings-goal mutations shared by the Budget and Bridge
-// screens. The emergency-fund contribution used to be a ~40-line handler
-// copy-pasted into both screens (and already drifting between them); the
-// pure update lives here now, and each screen keeps only its own thin
-// shell of state updates and refresh side effects.
+// Pure logic for the emergency-fund contribution dialog on the Bridge. The
+// screen keeps only its thin shell of state updates and refresh side effects.
 
 import { SavingsGoal } from "../types";
 import { generateUUID } from "./uuid";
@@ -48,4 +45,26 @@ export const applyEmergencyFundContribution = (
       updatedAt: nowIso,
     },
   ];
+};
+
+/**
+ * While the fund has no saved goal, its balance on screen is the sum of the
+ * Savings budget entries. A contribution or withdrawal must then be logged as
+ * another Savings entry (the same thing Build Your Ark's "Set Savings" does):
+ * creating a goal would replace that balance with the bare amount, and seeding
+ * the goal with it would make net worth count the money twice, because net
+ * worth adds goals and Savings entries together.
+ *
+ * Returns the entry amount to log (a withdrawal stops at an empty fund, so it
+ * can be 0), or null when the change belongs on the goal instead
+ * (applyEmergencyFundContribution).
+ */
+export const savingsEntryContribution = (
+  goals: SavingsGoal[],
+  amount: number,
+  savingsReserve: number
+): number | null => {
+  if (savingsReserve === 0) return null;
+  if (goals.some((goal) => goal.category === "emergency_fund")) return null;
+  return Math.max(amount, Math.min(0, -savingsReserve));
 };

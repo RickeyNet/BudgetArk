@@ -177,6 +177,10 @@ export const bridgeScreen: Localized<typeof en> = {
     currentBalance: "Aktueller Stand: {{amount}}",
     amountPlaceholder: "Betrag hinzufügen (negativ zum Entnehmen)",
     hint: "Positive Zahl zum Einzahlen, negative zum Entnehmen.",
+    invalidAmount: "Gib einen Betrag ungleich null ein, z. B. 50 oder -50.",
+    editTarget: "Ziel in „Baue deine Arche“ ändern",
+    entryAdded: "In den Notgroschen eingezahlt",
+    entryWithdrawn: "Aus dem Notgroschen entnommen",
   },
   disclosure: {
     notNow: "Jetzt nicht",

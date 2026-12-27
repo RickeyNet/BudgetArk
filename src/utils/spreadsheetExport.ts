@@ -48,7 +48,7 @@ import {
   SavingsGoal,
 } from "../types";
 import { getRecurrenceInterval } from "./recurrence";
-import { getEmergencyFundSource } from "./emergencyFund";
+import { getEmergencyFundSource, withKeelTarget } from "./emergencyFund";
 import { t } from "../i18n/translate";
 
 export type SpreadsheetFormat = "csv" | "xlsx";
@@ -1266,7 +1266,10 @@ export const exportSpreadsheet = async (
   // BridgeScreen runs), synthesize a row so the spreadsheet matches what the
   // Accounts UI displays. The synthetic row carries DERIVED_EMERGENCY_FUND_ID
   // so spreadsheetImport.rowToSavingsGoal can skip it on round-trip.
-  const goalsForSheet: SavingsGoal[] = [...savingsGoals];
+  // An explicit fund shows the live Keel target, as the app does.
+  const keelTarget =
+    milestonePlan?.steps.find((step) => step.key === "keel")?.targetAmount ?? 0;
+  const goalsForSheet: SavingsGoal[] = [...withKeelTarget(savingsGoals, keelTarget)];
   const hasExplicitEmergencyFund = savingsGoals.some(
     (goal) => goal.category === "emergency_fund"
   );
@@ -1275,8 +1278,6 @@ export const exportSpreadsheet = async (
   // app displays their combined balance as the fund - mirror that here.
   const efSource = getEmergencyFundSource(assetAccounts);
   if (!hasExplicitEmergencyFund && (milestonePlan || efSource.linked)) {
-    const keelStep = milestonePlan?.steps.find((step) => step.key === "keel");
-    const keelTarget = keelStep?.targetAmount ?? 0;
     // Only the "Savings" category counts toward the derived emergency fund.
     // Retirement and Investing aren't liquid emergency money - they feed
     // the gather_animals milestone separately. Kept in sync with the same

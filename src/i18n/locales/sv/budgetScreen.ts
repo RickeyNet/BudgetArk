@@ -63,15 +63,6 @@ export const budgetScreen: Localized<typeof en> = {
     placeholder: "0,00",
     hint: "Lämna tomt för att ta bort gränsen.",
   },
-  emergencyFund: {
-    title: "Buffert",
-    currentBalance: "Nuvarande saldo: {{amount}}",
-    target: " / {{amount}}",
-    tracked_one: " • hämtas från {{count}} utsett sparkonto",
-    tracked_other: " • hämtas från {{count}} utsedda sparkonton",
-    placeholder: "Belopp att lägga till (eller negativt för uttag)",
-    hint: "Ange ett positivt tal för att sätta in, eller negativt för att ta ut.",
-  },
   undo: {
     edited: "Redigerade ”{{label}}”",
     deleted: "Tog bort ”{{label}}”",

@@ -8,6 +8,7 @@ import {
   resolveEmergencyFundAmount,
   resolveEmergencyFundGoal,
   sumSavingsReserve,
+  withKeelTarget,
 } from "../emergencyFund";
 import type { AssetAccount, BudgetEntry, SavingsGoal } from "../../types";
 
@@ -124,9 +125,14 @@ describe("resolveEmergencyFundGoal", () => {
     expect(resolve()).toBeNull();
   });
 
-  it("prefers the explicit emergency_fund goal", () => {
-    const goal = efGoal({ targetAmount: 5000, currentAmount: 1200 });
-    expect(resolve({ savingsGoals: [goal], keelTarget: 999, savingsReserve: 42 })).toBe(goal);
+  it("prefers the explicit goal's balance but shows the live Keel target", () => {
+    const goal = efGoal({ targetAmount: 1200, currentAmount: 300 });
+    expect(
+      resolve({ savingsGoals: [goal], keelTarget: 2000, savingsReserve: 42 })
+    ).toMatchObject({ id: "g1", targetAmount: 2000, currentAmount: 300 });
+    expect(goal.targetAmount).toBe(1200);
+    // No plan loaded: the stored target is all there is.
+    expect(resolve({ savingsGoals: [goal] })).toBe(goal);
   });
 
   it("synthesises a goal from the Keel target + Savings reserve", () => {
@@ -159,5 +165,14 @@ describe("resolveEmergencyFundGoal", () => {
     expect(
       resolve({ assetAccounts: [account({ isEmergencyFund: true, balance: 250 })] })
     ).toMatchObject({ id: "__linked_ef__", targetAmount: 0, currentAmount: 250 });
+  });
+});
+
+describe("withKeelTarget", () => {
+  it("overlays only the emergency fund's target", () => {
+    const travel = efGoal({ id: "g2", category: "travel", targetAmount: 700 });
+    const result = withKeelTarget([efGoal({ targetAmount: 1200 }), travel], 1500);
+    expect(result[0].targetAmount).toBe(1500);
+    expect(result[1]).toBe(travel);
   });
 });

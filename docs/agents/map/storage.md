@@ -94,7 +94,7 @@ In-process pub/sub for "storage changed behind the screens' backs". The tab scre
 
 ### **debtMilestoneStorage.ts** — Debt Milestone Plan Storage
 The Ark milestone plan on the Debt tab (emergency fund, payoff steps...). A fresh plan is seeded in the user's currency; stored plans are normalized but never have their targets silently rewritten.
-<sub>~150 lines · exports: `getDebtMilestonePlan`, `saveDebtMilestonePlan`, `saveDebtMilestonePlanFromSync`, `updateDebtMilestoneStep` · used by 9: screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, screens/ChartsScreen.tsx, screens/DebtTrackerScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/currencyMigration.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`</sub>
+<sub>~150 lines · exports: `getDebtMilestonePlan`, `saveDebtMilestonePlan`, `saveDebtMilestonePlanFromSync`, `updateDebtMilestoneStep` · used by 8: screens/BridgeScreen.tsx, screens/ChartsScreen.tsx, screens/DebtTrackerScreen.tsx, sync/diffEngine.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/currencyMigration.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`</sub>
 
 ### **debtStorage.ts** — Debt Storage Utility
 Handles all persistent storage operations for debt data. Uses AsyncStorage (key-value store on-device) for offline-first operation.
@@ -194,7 +194,7 @@ Two per-device collections behind the bank-connections Review Inbox:
 
 ### **savingsGoalStorage.ts** — Savings Goal Storage
 CRUD for savings goals. Synced with the partner: deletes are tombstones (see tombstones.ts) so they propagate and can be undone, merges are last-write-wins by updatedAt.
-<sub>~200 lines · exports: `getSavingsGoals`, `getSavingsGoalsIncludingDeleted`, `mergeSavingsGoalsFromSync`, `saveSavingsGoals`, `addSavingsGoal`, `updateSavingsGoal`, `updateSavingsGoalPriorities`, `deleteSavingsGoal`, `restoreSavingsGoal` · used by 14: components/PurchasePlanList.tsx, components/PurchasePlannerCard.tsx, components/ReviewInboxModal.tsx, screens/BridgeScreen.tsx, … · tests: `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.collections.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/currencyMigration.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/spreadsheetExport.test.ts`</sub>
+<sub>~200 lines · exports: `getSavingsGoals`, `getSavingsGoalsIncludingDeleted`, `mergeSavingsGoalsFromSync`, `saveSavingsGoals`, `addSavingsGoal`, `updateSavingsGoal`, `updateSavingsGoalPriorities`, `deleteSavingsGoal`, `restoreSavingsGoal` · used by 13: components/PurchasePlanList.tsx, components/PurchasePlannerCard.tsx, components/ReviewInboxModal.tsx, screens/BridgeScreen.tsx, … · tests: `npm test -- --runTestsByPath src/sync/__tests__/diffEngine.collections.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/currencyMigration.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/spreadsheetExport.test.ts`</sub>
 
 ### **statementImportMappingsStorage.ts** — Statement Import Mappings Storage
 Remembers, per bank CSV layout, which columns the user confirmed as the date / description / amount(s) and the account label they gave the file (see utils/bankCsvImport).

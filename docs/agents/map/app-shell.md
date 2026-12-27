@@ -66,7 +66,7 @@ The verify / lockout state machine shared by the launch gate (components/AppLock
 
 ### **usePresentAfterDismiss.ts** — Present-after-dismiss scheduler
 iOS drops one of two Modals swapped in the same frame ("the iOS silent-present failure this codebase keeps hitting"), so every dismiss-then-present hand-off - search result -> edit sheet, payment prompt -> celebration, celebration -> history - waits for the …
-<sub>~50 lines · exports: `MODAL_DISMISS_MS`, `usePresentAfterDismiss` · used by 5: components/DebtDueReminderHost.tsx, screens/BudgetScreen.tsx, screens/DebtTrackerScreen.tsx, screens/profile/DataSection.tsx, …</sub>
+<sub>~50 lines · exports: `MODAL_DISMISS_MS`, `usePresentAfterDismiss` · used by 6: components/DebtDueReminderHost.tsx, screens/BridgeScreen.tsx, screens/BudgetScreen.tsx, screens/DebtTrackerScreen.tsx, …</sub>
 
 ### **useReduceMotion.ts** — Reduce Motion preference
 Page and chart transitions are decoration; someone who turned on the OS "Reduce Motion" setting asked not to get them. Animated components read this and jump straight to their end state instead.

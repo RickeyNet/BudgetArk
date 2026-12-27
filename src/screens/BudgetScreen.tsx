@@ -70,7 +70,6 @@ import {
   Debt,
   NewBudgetEntryInput,
   Payment,
-  SavingsGoal,
   AssetAccount,
   BudgetBucket,
   RootTabParamList,
@@ -97,11 +96,6 @@ import {
 import { getDebts, getPayments } from "../storage/debtStorage";
 import { paymentMonthKey } from "../utils/debtDueCalendar";
 import { buildDebtPaymentPlanForMonth } from "../utils/debtPaymentPlan";
-import {
-  getSavingsGoals,
-  saveSavingsGoals,
-} from "../storage/savingsGoalStorage";
-import { getDebtMilestonePlan } from "../storage/debtMilestoneStorage";
 import {
   getAssetAccounts,
   adjustAssetAccountBalances,
@@ -147,13 +141,7 @@ import {
 import { buildPaceAlerts, pacingClockFor } from "../utils/budgetPacing";
 import SpendingPaceBanner from "../components/SpendingPaceBanner";
 import { applyAndPersistMissedContributions } from "../utils/linkedAccountRecurringApply";
-import { applyEmergencyFundContribution } from "../utils/savingsGoals";
 import { formatMonthKeyLabel, getBudgetMonthKeys, getMonthDateFromKey, getMonthKey } from "../utils/budgetMonths";
-import {
-  getEmergencyFundSource,
-  resolveEmergencyFundGoal,
-  sumSavingsReserve,
-} from "../utils/emergencyFund";
 import { totalsByBucket } from "../utils/budgetBucketMath";
 import { summarizePaychecks } from "../utils/paycheckMath";
 import CashFlowCard from "../components/CashFlowCard";
@@ -259,7 +247,6 @@ const BudgetScreen: React.FC = () => {
   const [debts, setDebts] = useState<Debt[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [dueDismissals, setDueDismissals] = useState<DebtDueDismissals>({});
-  const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([]);
   const [limits, setLimits] = useState<CategoryBudgetLimit[]>([]);
   const [monthBalances, setMonthBalances] = useState<MonthStartBalanceMap>({});
   const [showBalanceModal, setShowBalanceModal] = useState(false);
@@ -313,9 +300,6 @@ const BudgetScreen: React.FC = () => {
   /** Spending-card "💼 Business only" filter chip. Session-only by design -
    *  a sticky filter would silently misrepresent spending next launch. */
   const [businessOnly, setBusinessOnly] = useState(false);
-  const [keelTarget, setKeelTarget] = useState(0);
-  const [showEfContribModal, setShowEfContribModal] = useState(false);
-  const [efContribAmount, setEfContribAmount] = useState("");
   const [bucketOverrides, setBucketOverrides] = useState<CategoryBucketOverrides>({});
   const [bucketOverrideCategory, setBucketOverrideCategory] = useState<string | null>(null);
 
@@ -357,9 +341,7 @@ const BudgetScreen: React.FC = () => {
           storedEntries,
           storedDebts,
           storedPayments,
-          storedGoals,
           storedAssets,
-          milestonePlan,
           allLimitsByMonth,
           storedBucketOverrides,
           storedDueDismissals,
@@ -368,17 +350,13 @@ const BudgetScreen: React.FC = () => {
           getBudgetEntries(),
           getDebts(),
           getPayments(),
-          getSavingsGoals(),
           getAssetAccounts(),
-          getDebtMilestonePlan(),
           getAllLimitsByMonth(),
           getCategoryBucketOverrides(),
           getDebtDueDismissals(),
           getMonthStartBalances(),
         ]);
         if (cancelled) return;
-        const keelStep = milestonePlan.steps.find((s) => s.key === "keel");
-        setKeelTarget(keelStep?.targetAmount ?? 1000);
         // Apply + persist missed recurring linked-account contributions via
         // the shared shell - it owns the save-order invariant that prevents
         // double-crediting (see linkedAccountRecurringApply.ts). BridgeScreen
@@ -400,7 +378,6 @@ const BudgetScreen: React.FC = () => {
         setDebts(storedDebts);
         setPayments(storedPayments);
         setDueDismissals(storedDueDismissals);
-        setSavingsGoals(storedGoals);
         setAssetAccounts(processed.assetAccounts);
         setMonthBalances(storedMonthBalances);
         setReviewPreviewData(nextReviewData);
@@ -579,20 +556,6 @@ const BudgetScreen: React.FC = () => {
         currentMonthKey: getMonthKey(new Date()),
       }),
     [monthBalances, selectedMonthKey, entries, debts, payments]
-  );
-
-  const savingsReserve = useMemo(() => sumSavingsReserve(entries), [entries]);
-
-  // Savings accounts designated as the emergency fund (Bridge account
-  // editor). When any exist the EF value is their combined balance and
-  // manual contributions are disabled. Goal resolution itself lives in
-  // utils/emergencyFund.resolveEmergencyFundGoal, shared with BridgeScreen.
-  const efSource = useMemo(() => getEmergencyFundSource(assetAccounts), [assetAccounts]);
-
-  const emergencyFundGoal = useMemo(
-    () =>
-      resolveEmergencyFundGoal({ savingsGoals, assetAccounts, keelTarget, savingsReserve }),
-    [assetAccounts, savingsGoals, keelTarget, savingsReserve],
   );
 
   const limitByCategory = useMemo(() => {
@@ -1303,31 +1266,6 @@ const BudgetScreen: React.FC = () => {
     await recordMonthlyReviewOpen();
     void notifyAchievementCheck();
   }, [entries, refreshMonthlyReview, reviewPreviewData, notifyAchievementCheck]);
-
-  const handleEfContribution = useCallback(async () => {
-    // Linked mode (EF-designated savings accounts): the goal's stored amount
-    // is ignored, so a manual contribution would silently vanish - refuse it.
-    if (efSource.linked) {
-      setShowEfContribModal(false);
-      setEfContribAmount("");
-      return;
-    }
-    // Shared pure update (utils/savingsGoals) - BridgeScreen runs the same
-    // logic; only the refresh side effects below differ per screen.
-    const updatedGoals = applyEmergencyFundContribution(
-      savingsGoals,
-      parseMoneyInput(efContribAmount) ?? NaN,
-      keelTarget
-    );
-    if (!updatedGoals) return;
-
-    setSavingsGoals(updatedGoals);
-    await saveSavingsGoals(updatedGoals);
-    await refreshNetWorthSnapshots();
-    setShowEfContribModal(false);
-    setEfContribAmount("");
-    void notifyAchievementCheck();
-  }, [efContribAmount, efSource.linked, keelTarget, notifyAchievementCheck, refreshNetWorthSnapshots, savingsGoals]);
 
   const bucketOverrideDefault = bucketOverrideCategory
     ? getDefaultBucketForCategory(bucketOverrideCategory, customCategories) ??
@@ -2236,56 +2174,6 @@ const BudgetScreen: React.FC = () => {
         }}
       />
 
-      {/* Emergency Fund Contribution Modal */}
-      <Modal
-        visible={showEfContribModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowEfContribModal(false)}
-      >
-        <KeyboardAwareModalOverlay style={styles.limitOverlay}>
-          <View style={styles.limitModalCard}>
-            <Text style={styles.limitModalTitle}>{t("budget.screen.emergencyFund.title")}</Text>
-            <Text style={styles.limitModalSub}>
-              {t("budget.screen.emergencyFund.currentBalance", {
-                amount: formatCurrency(emergencyFundGoal?.currentAmount ?? 0),
-              })}
-              {emergencyFundGoal?.targetAmount
-                ? t("budget.screen.emergencyFund.target", {
-                    amount: formatCurrency(emergencyFundGoal.targetAmount),
-                  })
-                : ""}
-              {efSource.linked
-                ? t("budget.screen.emergencyFund.tracked", { count: efSource.accounts.length })
-                : ""}
-            </Text>
-
-            <TextInput
-              style={styles.limitInput}
-              placeholder={t("budget.screen.emergencyFund.placeholder")}
-              placeholderTextColor={colors.textMuted}
-              keyboardType="numeric"
-              value={efContribAmount}
-              onChangeText={setEfContribAmount}
-            />
-
-            <Text style={styles.limitModalHint}>{t("budget.screen.emergencyFund.hint")}</Text>
-
-            <View style={styles.limitActions}>
-              <TouchableOpacity
-                style={styles.limitCancelBtn}
-                onPress={() => setShowEfContribModal(false)}
-              >
-                <Text style={styles.limitCancelText}>{t("common.cancel")}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.limitSaveBtn} onPress={handleEfContribution}>
-                <Text style={styles.limitSaveText}>{t("common.add")}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </KeyboardAwareModalOverlay>
-        <ConfirmHost />
-      </Modal>
       {coachmark}
     </View>
   );

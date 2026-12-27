@@ -63,15 +63,6 @@ export const budgetScreen: Localized<typeof en> = {
     placeholder: "0,00",
     hint: "Leer lassen, um das Limit zu entfernen.",
   },
-  emergencyFund: {
-    title: "Notgroschen",
-    currentBalance: "Aktueller Stand: {{amount}}",
-    target: " / {{amount}}",
-    tracked_one: " • aus {{count}} zugewiesenem Sparkonto",
-    tracked_other: " • aus {{count}} zugewiesenen Sparkonten",
-    placeholder: "Betrag zum Einzahlen (negativ zum Abheben)",
-    hint: "Positive Zahl zum Einzahlen, negative zum Abheben.",
-  },
   undo: {
     edited: "„{{label}}“ bearbeitet",
     deleted: "„{{label}}“ gelöscht",

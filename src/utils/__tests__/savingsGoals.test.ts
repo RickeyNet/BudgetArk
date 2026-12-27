@@ -1,12 +1,11 @@
 // BudgetArk - Savings Goal Helpers tests
 //
-// Pins the emergency-fund contribution logic that Budget and Bridge share
-// (formerly two drifting copies).
+// Pins the emergency-fund contribution logic behind the Bridge dialog.
 
 jest.mock("../uuid", () => ({ generateUUID: () => "gen-uuid" }));
 
 // eslint-disable-next-line import/first -- import after the mock factory registers
-import { applyEmergencyFundContribution } from "../savingsGoals";
+import { applyEmergencyFundContribution, savingsEntryContribution } from "../savingsGoals";
 // eslint-disable-next-line import/first
 import type { SavingsGoal } from "../../types";
 
@@ -62,5 +61,22 @@ describe("applyEmergencyFundContribution", () => {
     expect(applyEmergencyFundContribution([efGoal()], 0, 1000, NOW)).toBeNull();
     expect(applyEmergencyFundContribution([efGoal()], NaN, 1000, NOW)).toBeNull();
     expect(applyEmergencyFundContribution([efGoal()], Infinity, 1000, NOW)).toBeNull();
+  });
+});
+
+describe("savingsEntryContribution", () => {
+  it("continues an entry-tracked balance with another entry", () => {
+    expect(savingsEntryContribution([], 50, 450)).toBe(50);
+    expect(savingsEntryContribution([], -100, 450)).toBe(-100);
+  });
+
+  it("stops a withdrawal at an empty fund", () => {
+    expect(savingsEntryContribution([], -500, 450)).toBe(-450);
+    expect(savingsEntryContribution([], -20, -30) === 0).toBe(true);
+  });
+
+  it("leaves the change to the goal when one exists or nothing is logged yet", () => {
+    expect(savingsEntryContribution([efGoal()], -100, 450)).toBeNull();
+    expect(savingsEntryContribution([], 50, 0)).toBeNull();
   });
 });

@@ -1,5 +1,11 @@
 # BudgetArk Release Notes
 
+## v1.12.2 - Emergency Fund, Fixed Up (2026-12-27)
+
+- **Emergency fund withdrawals work (bug fix, reported by maaz5791 in #98).** The Bridge dialog parsed its amount without `allowNegative`, so a negative amount was dropped silently. `handleEfContribution` in `BridgeScreen` now accepts it, the field uses the `numbers-and-punctuation` keyboard (iOS `numeric` has no minus key), and zero or unreadable input shows an error.
+- **The Keel step owns the emergency fund target (bug fix, reported by maaz5791 in #98).** The first contribution froze a copy of the target on the saved goal, so later Keel changes never reached the fund. `withKeelTarget` in `utils/emergencyFund.ts` (tested) overlays the live target for the Bridge, the Debts tab and the spreadsheet export; stored goals are not rewritten. New "Edit target" link in the dialog opens Build Your Ark on Keel (`openKeelTarget` route param), and Keel's target stays editable once the step is complete.
+- **The first contribution continues the balance on screen (bug fix).** A fund tracked from Savings entries was replaced by a goal holding only the new amount. `savingsEntryContribution` in `utils/savingsGoals.ts` (tested) logs a Savings entry instead, which keeps net worth from counting the money twice. The unreachable copy of the dialog in `BudgetScreen` is removed.
+
 ## v1.12.1 - Crypto, Priced Right (2026-12-23)
 
 - **Crypto tickers are no longer priced as the stock or ETF with the same symbol (bug fix, reported by maaz5791 in #96).** A bare `XRP`, `ARB` or `LINK` was sent to the quotes proxy as typed and came back with the US listing's price. Ticker rows in the Bridge account editor (`BridgeScreen`) gain a Stock/ETF or Crypto choice; `resolveTickerSymbol` in `utils/holdingsMath.ts` (tested) stores a bare coin as its USD pair (`XRP/USD`), converted to the display currency like any other quote, and keeps a typed pair such as `ETH/EUR`. New or edited pairs must be quoted in a currency from `USD_EXCHANGE_RATES`; an untouched saved pair is left alone (`resolveRowSymbol` in `utils/accountEditorValidation.ts`, tested). Crypto holdings are labelled units, not shares, in all six locales. Existing bare tickers are not converted, because the stock or ETF may be what the user owns. No storage or sync change.

@@ -58,12 +58,29 @@ export const resolveEmergencyFundAmount = (
  * Money the user has set aside via "Savings" expense entries. Only that
  * category counts toward the emergency fund - Retirement and Investing
  * aren't liquid emergency money (they feed the Gather Animals milestone
- * separately). One definition for Budget, Bridge and DebtTracker.
+ * separately). One definition for Bridge and DebtTracker.
  */
 export const sumSavingsReserve = (entries: BudgetEntry[]): number =>
   entries
     .filter((entry) => entry.type === "expense" && entry.category === "Savings")
     .reduce((sum, entry) => sum + entry.amount, 0);
+
+/**
+ * The Keel step in Build Your Ark owns the emergency-fund target. A stored
+ * emergency_fund goal also carries a targetAmount (stamped when the goal was
+ * created), but nothing ever edits that copy, so it goes stale as soon as the
+ * user changes Keel. Readers overlay the live target instead; the stored copy
+ * is deliberately left alone, which also repairs funds already saved with an
+ * old target. A keelTarget of 0 (no plan loaded) keeps the stored one.
+ */
+export const withKeelTarget = (goals: SavingsGoal[], keelTarget: number): SavingsGoal[] =>
+  keelTarget > 0
+    ? goals.map((goal) =>
+        goal.category === "emergency_fund" && goal.targetAmount !== keelTarget
+          ? { ...goal, targetAmount: keelTarget }
+          : goal
+      )
+    : goals;
 
 export interface EmergencyFundGoalInputs {
   savingsGoals: SavingsGoal[];
@@ -77,15 +94,15 @@ export interface EmergencyFundGoalInputs {
 /**
  * The emergency-fund goal a screen should display, or null when there is
  * nothing to show yet. Resolution order:
- *   1. an explicit emergency_fund SavingsGoal;
+ *   1. an explicit emergency_fund SavingsGoal, with the live Keel target
+ *      (see withKeelTarget);
  *   2. else a synthetic goal from the Keel milestone target + the Savings
  *      reserve, so the fund appears automatically once either is non-zero;
  *   3. in linked mode (designated savings accounts - see
  *      getEmergencyFundSource) the accounts' total overlays currentAmount,
- *      keeping any explicit goal's target for the "x / y" display, and a
+ *      keeping the goal's target for the "x / y" display, and a
  *      synthetic goal is created even when 1-2 produced nothing.
  * Synthetic ids are "__keel_ef__" / "__linked_ef__" - never persisted.
- * Was duplicated in BudgetScreen and BridgeScreen "kept in sync by hand".
  */
 export const resolveEmergencyFundGoal = ({
   savingsGoals,
@@ -93,7 +110,7 @@ export const resolveEmergencyFundGoal = ({
   keelTarget,
   savingsReserve,
 }: EmergencyFundGoalInputs): SavingsGoal | null => {
-  const explicit = savingsGoals.find((goal) => goal.category === "emergency_fund");
+  const explicit = withKeelTarget(savingsGoals, keelTarget).find((goal) => goal.category === "emergency_fund");
   const base =
     explicit ??
     (keelTarget > 0 || savingsReserve > 0

@@ -1681,6 +1681,12 @@ export type RootTabParamList = {
      * link (parseQuickAddUri stays the only external entry point).
      */
     openHistory?: boolean;
+    /**
+     * Set by "Edit target" in the Bridge emergency-fund dialog: opens Build
+     * Your Ark with the Keel step (the fund's target) expanded. App-internal
+     * navigation only, no amounts.
+     */
+    openKeelTarget?: boolean;
   } | undefined;
   Budget: {
     /** When true, the Budget screen opens the connections Review Inbox on focus. */
