@@ -129,6 +129,10 @@ export const budgetEntry: Localized<typeof en> = {
     dayOfMonthLabel: "DAG I MÅNADEN",
     dayOfMonthHint: "Dagen då räkningen dras. Dag 29-31 faller tillbaka på sista dagen i kortare månader.",
   },
+  emergencyFund: {
+    label: "🛡️ Räkna in i bufferten",
+    hint: "Slå på om pengarna är till för nödfall. Annat sparande räknas inte in.",
+  },
   privacy: {
     label: "🔒 Privat",
     hint: "Synkas aldrig till din partners enhet. Räknas fortfarande i din budget och följer med i dina egna säkerhetskopior och exporter.",

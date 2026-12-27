@@ -180,7 +180,10 @@ export const bridgeScreen = {
     hint: "Enter a positive number to contribute, or negative to withdraw.",
     invalidAmount: "Enter an amount other than zero, like 50 or -50.",
     editTarget: "Edit target in Build Your Ark",
-    entryAdded: "Added to Emergency Fund",
+    countPast: "Count {{amount}} of past Savings entries",
+    countPastTitle: "Count past savings?",
+    countPastMessage: "{{amount}} from Savings entries you added earlier will count toward your emergency fund. You can change each entry later in Budget.",
+    countPastConfirm: "Count them",
     entryWithdrawn: "Withdrawn from Emergency Fund",
   },
   disclosure: {

@@ -30,6 +30,7 @@
 import { entryPersonIds, personAssignmentFields } from "../utils/entryPeople";
 import { parseMoneyInput } from "../utils/parseMoneyInput";
 import { isRefundEntry } from "../utils/refunds";
+import { getEmergencyFundSource } from "../utils/emergencyFund";
 import {
   borrowerKey,
   LENT_TO_MAX_LENGTH,
@@ -222,6 +223,8 @@ interface EntryFormState {
   entryDay: number;
   paymentUrl: string;
   linkedAccountId: string | undefined;
+  /** Savings that is emergency-fund money (BudgetEntry.forEmergencyFund). */
+  forEmergencyFund: boolean;
   businessId: string | undefined;
   /** Tenant this income is rent from (BudgetEntry.tenantId). */
   tenantId: string | undefined;
@@ -267,6 +270,7 @@ const entryFormState = (entry: BudgetEntry | null): EntryFormState => ({
   entryDay: entry ? dayOfMonthFromIso(entry.date) : todayDay(),
   paymentUrl: entry?.paymentUrl ?? "",
   linkedAccountId: entry?.linkedAccountId,
+  forEmergencyFund: entry?.forEmergencyFund === true,
   businessId: entry?.businessId,
   tenantId: entry?.tenantId,
   personIds: entry ? entryPersonIds(entry) : [],
@@ -332,6 +336,7 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
   const [linkedAccountId, setLinkedAccountId] = useState<string | undefined>(
     initialForm.linkedAccountId
   );
+  const [forEmergencyFund, setForEmergencyFund] = useState(initialForm.forEmergencyFund);
   const [businessId, setBusinessId] = useState<string | undefined>(
     initialForm.businessId
   );
@@ -394,6 +399,7 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
       setEntryDay(next.entryDay);
       setPaymentUrl(next.paymentUrl);
       setLinkedAccountId(next.linkedAccountId);
+      setForEmergencyFund(next.forEmergencyFund);
       setBusinessId(next.businessId);
       setTenantId(next.tenantId);
       setPersonIds(next.personIds);
@@ -512,6 +518,23 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
 
   const showAccountPicker =
     LINKABLE_CATEGORIES.has(category) && assetAccounts.length > 0;
+
+  // Savings can be for anything, so it only counts as the emergency fund when
+  // the user says so here. Hidden when the fund is tracked from accounts (the
+  // mark would do nothing) and when the entry goes into an account of its own;
+  // a mark already on the entry survives an edit made while it is hidden.
+  const isUnlinkedSavings =
+    type === "expense" &&
+    category === "Savings" &&
+    !(showAccountPicker && linkedAccountId);
+  const showEmergencyFundToggle =
+    isUnlinkedSavings && !getEmergencyFundSource(assetAccounts).linked;
+  const storedFundMark = entry?.forEmergencyFund;
+  const effectiveForEmergencyFund = !isUnlinkedSavings
+    ? undefined
+    : !showEmergencyFundToggle
+      ? storedFundMark
+      : forEmergencyFund || (entry && storedFundMark === undefined ? undefined : false);
 
   // Business tagging covers expenses and income (a client's payment is the
   // business's income). The row is always there: with no business yet it
@@ -674,6 +697,7 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
     setEntryDay(next.entryDay);
     setPaymentUrl(next.paymentUrl);
     setLinkedAccountId(next.linkedAccountId);
+    setForEmergencyFund(next.forEmergencyFund);
     setBusinessId(next.businessId);
     setTenantId(next.tenantId);
     setPersonIds(next.personIds);
@@ -745,6 +769,7 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
         recurrenceInterval: recurring ? recurrenceInterval : undefined,
         paymentUrl: normalizedPaymentUrl,
         linkedAccountId: showAccountPicker ? linkedAccountId : undefined,
+        forEmergencyFund: effectiveForEmergencyFund,
         businessId,
         tenantId: effectiveTenantId,
         ...personAssignmentFields(
@@ -793,6 +818,7 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
     attachments,
     businessId,
     category,
+    effectiveForEmergencyFund,
     effectiveFulfillsRecurringId,
     effectiveTenantId,
     incomePersonIds,
@@ -846,6 +872,7 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
         ? normalizePaymentUrl(paymentUrl) ?? undefined
         : undefined,
       linkedAccountId: showAccountPicker ? linkedAccountId : undefined,
+      forEmergencyFund: effectiveForEmergencyFund,
       // Kept across a type flip: income belongs to a business too.
       businessId,
       // Income only, and only a tenant of the picked business.
@@ -889,6 +916,7 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
     attachments,
     businessId,
     category,
+    effectiveForEmergencyFund,
     effectiveFulfillsRecurringId,
     effectiveTenantId,
     entry,
@@ -1394,6 +1422,32 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
           <Text style={styles.recurringHint}>{t("budget.entry.recurring.hint")}</Text>
         </View>
       </TouchableOpacity>
+
+      {showEmergencyFundToggle && (
+        <TouchableOpacity
+          style={styles.recurringRow}
+          onPress={() => setForEmergencyFund((prev) => !prev)}
+          activeOpacity={0.7}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: forEmergencyFund }}
+        >
+          <View
+            style={[
+              styles.recurringToggle,
+              forEmergencyFund && {
+                backgroundColor: colors.accent,
+                borderColor: colors.accent,
+              },
+            ]}
+          >
+            {forEmergencyFund && <Text style={styles.recurringCheck}>✓</Text>}
+          </View>
+          <View style={styles.recurringTextWrap}>
+            <Text style={styles.recurringLabel}>{t("budget.entry.emergencyFund.label")}</Text>
+            <Text style={styles.recurringHint}>{t("budget.entry.emergencyFund.hint")}</Text>
+          </View>
+        </TouchableOpacity>
+      )}
 
       <TouchableOpacity
         style={styles.recurringRow}

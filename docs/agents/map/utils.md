@@ -182,7 +182,7 @@ The debt "type" the user picks (Credit card, Personal loan, Car, House / Mortgag
 
 ### **emergencyFund.ts** — Emergency Fund Resolution
 Where the emergency-fund value comes from. When the user designates one or more savings accounts as their emergency fund (AssetAccount.isEmergencyFund, set in the Bridge account editor), the fund is "linked": its value is the sum of those accounts' balances - …
-<sub>~150 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `resolveEmergencyFundAmount`, `sumSavingsReserve`, `withKeelTarget`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 6: data/achievementDefs.ts, screens/BridgeScreen.tsx, screens/ChartsScreen.tsx, screens/DebtTrackerScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`</sub>
+<sub>~150 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `sumEmergencyFundEntries`, `isUndecidedSavingsEntry`, `resolveEmergencyFundAmount`, `withKeelTarget`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 8: components/BudgetEntryModal.tsx, data/achievementDefs.ts, screens/BridgeScreen.tsx, screens/ChartsScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`</sub>
 
 ### **entryDate.ts** — Entry Date Helpers
 Single home for building and reading budget-entry dates. These used to be duplicated in AddBudgetEntryModal and EditBudgetEntryModal, and the copies drifted: the UTC-noon fix (see buildEntryDateISO) landed only in Add, so re-saving an entry in Edit could …
@@ -398,7 +398,7 @@ Strip control characters and null bytes, keeping normal whitespace (space, tab, 
 
 ### **savingsGoals.ts** — Savings Goal Helpers
 Pure logic for the emergency-fund contribution dialog on the Bridge. The screen keeps only its thin shell of state updates and refresh side effects.
-<sub>~70 lines · exports: `applyEmergencyFundContribution`, `savingsEntryContribution` · used by 1: screens/BridgeScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/savingsGoals.test.ts`</sub>
+<sub>~90 lines · exports: `applyEmergencyFundContribution`, `EmergencyFundChange`, `planEmergencyFundChange` · used by 1: screens/BridgeScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/savingsGoals.test.ts`</sub>
 
 ### **savingsInterest.ts** — Savings Interest
 Why: an APY typed on a cash account is only useful once it's turned into dollars a year and compared with what a typical high-yield account pays - that gap is the nudge to move idle cash.

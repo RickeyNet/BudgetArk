@@ -204,6 +204,7 @@ export const modalsData: Localized<typeof en> = {
           description: "Valgfritt notat. Opptil 220 tegn.",
           recurring: "yes / no / true / false / 1 / 0.",
           linkedAccountId: "Eiendelskontoens UUID for spareposter.",
+          forEmergencyFund: "yes teller en sparepost med i bufferen. Følger med ved reimport.",
           businessId:
             "UUID fra arket Businesses for bedriftsmerkede utgifter. Følger med ved reimport.",
           business: "Lesbart bedriftsnavn. Bare ved eksport - ignoreres ved import.",

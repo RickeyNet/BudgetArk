@@ -63,7 +63,7 @@ const lesson: Lesson = {
       type: "callout",
       tone: "success",
       title: "FUND IT LIKE A BILL",
-      text: "Add a recurring Savings entry on the Budget tab and treat it like rent. A fixed amount on payday, every payday, until the target is hit. Progress you can see on Bridge beats intentions every time.",
+      text: "Add a Savings entry on the Budget tab every payday, turn on Count toward emergency fund, and treat it like rent. A fixed amount on payday, every payday, until the target is hit. Progress you can see on Bridge beats intentions every time.",
     },
   ],
   keyTakeaway:

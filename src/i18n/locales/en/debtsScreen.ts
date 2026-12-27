@@ -72,7 +72,7 @@ export const debtsScreen = {
     },
   },
   milestones: {
-    title: "Build Your Ark Milestones",
+    title: "Build Your Ark",
     message: "Keel to Hull to Deck to Supplies to Sail. Follow each stage at your pace.",
     complete: "Complete",
     completed: "Completed",

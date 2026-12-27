@@ -26,7 +26,7 @@ Also checked by (all files below in this directory): `npm test -- --runTestsByPa
 
 ### **achievementDefs.ts** — Achievement Definitions
 Source of truth for every Ark badge. Each definition is pure data plus a `check(ctx)` predicate that runs against the user's existing storage - no separate "earn" event is fired anywhere in the app.
-<sub>~750 lines · exports: `AchievementContext`, `AchievementProgress`, `AchievementDef`, `TIER_ORDER`, `ACHIEVEMENT_DEFS`, `ACHIEVEMENT_DEFS_BY_ID`, `TOTAL_ACHIEVEMENTS` · used by 5: achievements/AchievementsProvider.tsx, components/AchievementUnlockModal.tsx, screens/AchievementsScreen.tsx, screens/BridgeScreen.tsx, … · tests: `npm test -- --runTestsByPath src/data/__tests__/achievementDefs.test.ts`</sub>
+<sub>~700 lines · exports: `AchievementContext`, `AchievementProgress`, `AchievementDef`, `TIER_ORDER`, `ACHIEVEMENT_DEFS`, `ACHIEVEMENT_DEFS_BY_ID`, `TOTAL_ACHIEVEMENTS` · used by 5: achievements/AchievementsProvider.tsx, components/AchievementUnlockModal.tsx, screens/AchievementsScreen.tsx, screens/BridgeScreen.tsx, … · tests: `npm test -- --runTestsByPath src/data/__tests__/achievementDefs.test.ts`</sub>
 
 ### **cardBenefitDetails.ts** — Card Benefit Details
 The fine print behind a benefit: what counts, what does not, and the dates an issuer has put on it.

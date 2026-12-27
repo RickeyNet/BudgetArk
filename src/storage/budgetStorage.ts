@@ -10,6 +10,7 @@
  * partner or bank sync landing mid-edit is never reverted by a stale save.
  */
 
+import { isUndecidedSavingsEntry } from "../utils/emergencyFund";
 import * as EncryptedStorage from "./encryptedStorage";
 import { getMonthKey } from "../utils/budgetMonths";
 import { BudgetEntry, CategoryBudgetLimit } from "../types";
@@ -365,6 +366,20 @@ export const setBudgetEntryCategories = async (
         ? { ...entry, category: nextCategory, updatedAt: now }
         : entry;
     });
+  });
+
+/**
+ * Marks every past Savings entry that was never asked about as emergency-fund
+ * money. Runs only on the user's confirmed tap in the Bridge fund dialog.
+ */
+export const countUndecidedSavingsTowardEmergencyFund = async (): Promise<BudgetEntry[]> =>
+  mutateBudgetEntries((stored) => {
+    const now = new Date().toISOString();
+    return stored.map((entry) =>
+      isUndecidedSavingsEntry(entry)
+        ? { ...entry, forEmergencyFund: true, updatedAt: now }
+        : entry
+    );
   });
 
 const isLiveLimit = (limit: CategoryBudgetLimit): boolean => !limit.deletedAt;

@@ -129,6 +129,10 @@ export const budgetEntry: Localized<typeof en> = {
     dayOfMonthLabel: "TAG IM MONAT",
     dayOfMonthHint: "Der Tag, an dem die Rechnung abgebucht wird. Tag 29-31 fällt in kürzeren Monaten auf den letzten Tag.",
   },
+  emergencyFund: {
+    label: "🛡️ Zum Notgroschen zählen",
+    hint: "Einschalten, wenn dieses Geld für Notfälle ist. Andere Ersparnisse zählen nicht mit.",
+  },
   privacy: {
     label: "🔒 Privat",
     hint: "Wird nie mit dem Gerät deines Partners synchronisiert. Zählt weiterhin in deinem Budget und ist in deinen Sicherungen und Exporten enthalten.",

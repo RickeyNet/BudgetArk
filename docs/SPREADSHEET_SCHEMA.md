@@ -29,6 +29,7 @@ CSV files contain a single sheet (Budget Entries). Excel files contain a multi-s
 | `RecurrenceInterval` | No    | Months between repeats when `Recurring` is `yes`: `1`, `3`, `6`, or `12`.              |
 | `PaymentUrl`      | No       | Optional `https` payment link for recurring expenses.                                  |
 | `LinkedAccountId` | No       | UUID of an asset account (used for savings entries).                                   |
+| `ForEmergencyFund`| No       | Savings expenses only: `yes` counts the entry toward the emergency fund, `no` does not, blank means never chosen (does not count). Round-tripped - without it a restore would empty the fund. |
 | `LastAppliedMonth`| No       | `YYYY-MM` of the last month a recurring entry was credited to its linked account. Round-tripped to avoid double-applying contributions. |
 | `Source`          | No       | `bank` for entries created from a bank-imported transaction; blank for manual entries. Round-tripped. |
 | `ExternalTxId`    | No       | Dedup identity of the source bank transaction. Round-tripped - losing it makes the next bank sync re-offer already-approved transactions. |

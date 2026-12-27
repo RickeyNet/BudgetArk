@@ -230,6 +230,7 @@ export const modalsData: LocalizedPlural<typeof en> = {
           description: "Необязательная заметка. До 220 символов.",
           recurring: "yes / no / true / false / 1 / 0.",
           linkedAccountId: "UUID счёта активов для записей о сбережениях.",
+          forEmergencyFund: "yes учитывает запись о сбережениях в резервном фонде. Сохраняется при обмене.",
           businessId:
             "UUID из листа Businesses для расходов с меткой бизнеса. Сохраняется при обмене.",
           business: "Читаемое название бизнеса. Только для экспорта - при импорте игнорируется.",

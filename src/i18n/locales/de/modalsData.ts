@@ -204,6 +204,7 @@ export const modalsData: Localized<typeof en> = {
           description: "Optionale Notiz. Bis zu 220 Zeichen.",
           recurring: "yes / no / true / false / 1 / 0.",
           linkedAccountId: "UUID des Vermögenskontos bei Sparbuchungen.",
+          forEmergencyFund: "yes zählt eine Sparbuchung zum Notgroschen. Bleibt erhalten.",
           businessId:
             "UUID aus dem Blatt Businesses für geschäftlich markierte Ausgaben. Bleibt beim Hin und Zurück erhalten.",
           business: "Lesbarer Unternehmensname. Nur im Export - beim Import ignoriert.",

@@ -74,7 +74,7 @@ export const debtsScreen: LocalizedPlural<typeof en> = {
     },
   },
   milestones: {
-    title: "Етапи «Побудуй свій Ковчег»",
+    title: "Побудуй свій Ковчег",
     message: "Кіль, Корпус, Палуба, Припаси, Вітрило. Проходь кожен етап у своєму темпі.",
     complete: "Завершити",
     completed: "Завершено",

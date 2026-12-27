@@ -62,7 +62,11 @@ import {
 import PurchasePlanList, {
   filterPurchasePlans,
 } from "../components/PurchasePlanList";
-import { addBudgetEntry, getBudgetEntries } from "../storage/budgetStorage";
+import {
+  addBudgetEntry,
+  countUndecidedSavingsTowardEmergencyFund,
+  getBudgetEntries,
+} from "../storage/budgetStorage";
 import { calcMonthlyCashFlow } from "../utils/purchasePlanner";
 import { getDebts } from "../storage/debtStorage";
 import CardKeepAliveBanner from "../components/CardKeepAliveBanner";
@@ -142,13 +146,14 @@ import { useCoachmarkAnchor } from "../onboarding/CoachmarkAnchorContext";
 import type { ThemeColors } from "../theme/themes";
 import { calculateNetWorthTotals } from "../utils/netWorth";
 import { applyAndPersistMissedContributions } from "../utils/linkedAccountRecurringApply";
-import { applyEmergencyFundContribution, savingsEntryContribution } from "../utils/savingsGoals";
+import { planEmergencyFundChange } from "../utils/savingsGoals";
 import { buildEntryDateISO, localYearMonth } from "../utils/entryDate";
 import { usePresentAfterDismiss } from "../hooks/usePresentAfterDismiss";
 import {
   getEmergencyFundSource,
   resolveEmergencyFundGoal,
-  sumSavingsReserve,
+  isUndecidedSavingsEntry,
+  sumEmergencyFundEntries,
 } from "../utils/emergencyFund";
 import DonutChart, { type DonutSlice } from "../components/DonutChart";
 import { KeyboardAwareModalOverlay } from "../components/KeyboardAwareModalOverlay";
@@ -500,7 +505,12 @@ const BridgeScreen: React.FC = () => {
     }, [loadHoldingsState, migrateOrphanHoldings, refreshNetWorthSnapshots, reloadTick])
   );
 
-  const savingsReserve = useMemo(() => sumSavingsReserve(entries), [entries]);
+  const markedSavings = useMemo(() => sumEmergencyFundEntries(entries), [entries]);
+  // Savings entries from before they could be marked: offered in the dialog.
+  const undecidedSavings = useMemo(
+    () => entries.filter(isUndecidedSavingsEntry).reduce((sum, entry) => sum + entry.amount, 0),
+    [entries]
+  );
 
   // Savings accounts designated as the emergency fund (Bridge account
   // editor). When any exist the EF value is their combined balance and
@@ -510,8 +520,8 @@ const BridgeScreen: React.FC = () => {
 
   const emergencyFundGoal = useMemo(
     () =>
-      resolveEmergencyFundGoal({ savingsGoals, assetAccounts, keelTarget, savingsReserve }),
-    [assetAccounts, savingsGoals, keelTarget, savingsReserve],
+      resolveEmergencyFundGoal({ savingsGoals, assetAccounts, keelTarget, markedSavings }),
+    [assetAccounts, savingsGoals, keelTarget, markedSavings],
   );
 
   // Convert holdings (quoted in their own currency - USD for US listings, the
@@ -1353,31 +1363,29 @@ const BridgeScreen: React.FC = () => {
   const handleEfContribution = useCallback(async () => {
     // Linked mode: the fund's value comes from the designated accounts, so a
     // manual goal contribution would be invisible (and double-counted later
-    // if the accounts are ever un-designated). The entry point is disabled
-    // in that mode; this guard keeps the invariant even if it regresses.
+    // if the accounts are ever un-designated). The dialog hides the amount
+    // field in that mode; this guard keeps the invariant even if it regresses.
     if (efSource.linked) return;
     const amount = parseMoneyInput(efContribAmount, { allowNegative: true });
     if (!amount) {
       setEfContribInvalid(true);
       return;
     }
-    const entryAmount = savingsEntryContribution(savingsGoals, amount, savingsReserve);
-    if (entryAmount === null) {
-      const updatedGoals = applyEmergencyFundContribution(savingsGoals, amount, keelTarget);
-      if (!updatedGoals) return;
-      setSavingsGoals(updatedGoals);
-      await saveSavingsGoals(updatedGoals);
-    } else if (entryAmount !== 0) {
+    const change = planEmergencyFundChange(savingsGoals, markedSavings, amount, keelTarget);
+    if (!change) return;
+    if (change.goals) {
+      setSavingsGoals(change.goals);
+      await saveSavingsGoals(change.goals);
+    }
+    if (change.entryAmount !== 0) {
       const now = new Date();
       const updatedEntries = await addBudgetEntry({
         id: generateUUID(),
         type: "expense",
         category: "Savings",
-        amount: entryAmount,
-        description:
-          entryAmount > 0
-            ? t("bridge.screen.efModal.entryAdded")
-            : t("bridge.screen.efModal.entryWithdrawn"),
+        amount: change.entryAmount,
+        forEmergencyFund: true,
+        description: t("bridge.screen.efModal.entryWithdrawn"),
         date: buildEntryDateISO(localYearMonth(now), now.getDate()),
         createdAt: now.toISOString(),
         updatedAt: now.toISOString(),
@@ -1388,7 +1396,27 @@ const BridgeScreen: React.FC = () => {
     setShowEfContribModal(false);
     setEfContribAmount("");
     void refreshAchievements();
-  }, [efContribAmount, efSource.linked, keelTarget, refreshAchievements, refreshNetWorthSnapshots, savingsGoals, savingsReserve, t]);
+  }, [efContribAmount, efSource.linked, keelTarget, refreshAchievements, refreshNetWorthSnapshots, savingsGoals, markedSavings, t]);
+
+  /** Count Savings entries from before the switch existed, once confirmed. */
+  const handleCountPastSavings = useCallback(() => {
+    showConfirm(
+      t("bridge.screen.efModal.countPastTitle"),
+      t("bridge.screen.efModal.countPastMessage", { amount: formatCurrency(undecidedSavings) }),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("bridge.screen.efModal.countPastConfirm"),
+          onPress: () => {
+            void (async () => {
+              setEntries(await countUndecidedSavingsTowardEmergencyFund());
+              void refreshAchievements();
+            })();
+          },
+        },
+      ]
+    );
+  }, [formatCurrency, refreshAchievements, t, undecidedSavings]);
 
   /** The target lives on the Keel step, so editing it opens Build Your Ark there. */
   const handleEditEfTarget = useCallback(() => {
@@ -1575,10 +1603,6 @@ const BridgeScreen: React.FC = () => {
             {emergencyFundGoal ? (
               <TouchableOpacity
                 style={styles.accountRow}
-                // Linked mode: the value comes from the designated savings
-                // accounts (edit those instead), so manual contributions are
-                // disabled rather than silently ignored.
-                disabled={efSource.linked}
                 onPress={() => {
                   setEfContribAmount("");
                   setEfContribInvalid(false);
@@ -2345,26 +2369,54 @@ const BridgeScreen: React.FC = () => {
                 : ""}
             </Text>
 
-            <TextInput
-              style={styles.modalInput}
-              placeholder={t("bridge.screen.efModal.amountPlaceholder")}
-              placeholderTextColor={colors.textMuted}
-              // iOS "numeric" has no minus key, and withdrawals need one.
-              keyboardType="numbers-and-punctuation"
-              value={efContribAmount}
-              onChangeText={(text) => {
-                setEfContribAmount(text);
-                setEfContribInvalid(false);
-              }}
-            />
-
-            {efContribInvalid ? (
-              <Text style={styles.modalErrorText} accessibilityRole="alert">
-                {t("bridge.screen.efModal.invalidAmount")}
+            {/* Linked mode: the value comes from the designated savings
+                accounts (edit those instead), so there is nothing to enter -
+                only where it comes from and the link to the target. */}
+            {efSource.linked ? (
+              <Text style={styles.modalHint}>
+                {t("debts.screen.milestones.trackedLinked", {
+                  count: efSource.accounts.length,
+                  amount: formatCurrency(efSource.linkedAmount),
+                })}
               </Text>
-            ) : null}
+            ) : (
+              <>
+                <TextInput
+                  style={styles.modalInput}
+                  placeholder={t("bridge.screen.efModal.amountPlaceholder")}
+                  placeholderTextColor={colors.textMuted}
+                  // iOS "numeric" has no minus key, and withdrawals need one.
+                  keyboardType="numbers-and-punctuation"
+                  value={efContribAmount}
+                  onChangeText={(text) => {
+                    setEfContribAmount(text);
+                    setEfContribInvalid(false);
+                  }}
+                />
 
-            <Text style={styles.modalHint}>{t("bridge.screen.efModal.hint")}</Text>
+                {efContribInvalid ? (
+                  <Text style={styles.modalErrorText} accessibilityRole="alert">
+                    {t("bridge.screen.efModal.invalidAmount")}
+                  </Text>
+                ) : null}
+
+                <Text style={styles.modalHint}>{t("bridge.screen.efModal.hint")}</Text>
+
+                {undecidedSavings > 0 ? (
+                  <TouchableOpacity
+                    style={styles.efEditTarget}
+                    onPress={handleCountPastSavings}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.efEditTargetText}>
+                      {t("bridge.screen.efModal.countPast", {
+                        amount: formatCurrency(undecidedSavings),
+                      })}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+              </>
+            )}
 
             <TouchableOpacity
               style={styles.efEditTarget}
@@ -2379,11 +2431,15 @@ const BridgeScreen: React.FC = () => {
                 style={styles.modalCancelBtn}
                 onPress={() => setShowEfContribModal(false)}
               >
-                <Text style={styles.modalCancelText}>{t("common.cancel")}</Text>
+                <Text style={styles.modalCancelText}>
+                  {efSource.linked ? t("common.close") : t("common.cancel")}
+                </Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.modalSaveBtn} onPress={handleEfContribution}>
-                <Text style={styles.modalSaveText}>{t("common.save")}</Text>
-              </TouchableOpacity>
+              {efSource.linked ? null : (
+                <TouchableOpacity style={styles.modalSaveBtn} onPress={handleEfContribution}>
+                  <Text style={styles.modalSaveText}>{t("common.save")}</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         </KeyboardAwareModalOverlay>

@@ -179,7 +179,10 @@ export const bridgeScreen: Localized<typeof en> = {
     hint: "Positive Zahl zum Einzahlen, negative zum Entnehmen.",
     invalidAmount: "Gib einen Betrag ungleich null ein, z. B. 50 oder -50.",
     editTarget: "Ziel in „Baue deine Arche“ ändern",
-    entryAdded: "In den Notgroschen eingezahlt",
+    countPast: "{{amount}} aus früheren Sparbuchungen mitzählen",
+    countPastTitle: "Frühere Ersparnisse mitzählen?",
+    countPastMessage: "{{amount}} aus deinen früheren Sparbuchungen zählen dann zum Notgroschen. Du kannst jede Buchung später im Budget ändern.",
+    countPastConfirm: "Mitzählen",
     entryWithdrawn: "Aus dem Notgroschen entnommen",
   },
   disclosure: {

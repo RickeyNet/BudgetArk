@@ -114,6 +114,10 @@ const entryFixtures = [
   { id: "e6", type: "income", category: "Salary", amount: 2500, date: "2026-06-05", createdAt: "2026-06-05T00:00:00.000Z", incomeType: "w2", retirementContribution: 150 },
   // 1099 payment: incomeType + taxSetAsideRate must round-trip.
   { id: "e7", type: "income", category: "Freelance", amount: 1000, date: "2026-06-06", createdAt: "2026-06-06T00:00:00.000Z", incomeType: "1099", taxSetAsideRate: 25 },
+  // Emergency-fund mark: yes / no / never asked must all survive.
+  { id: "ef1", type: "expense", category: "Savings", amount: 40, date: "2026-06-10", createdAt: "2026-06-10T00:00:00.000Z", forEmergencyFund: true },
+  { id: "ef2", type: "expense", category: "Savings", amount: 41, date: "2026-06-10", createdAt: "2026-06-10T00:00:00.000Z", forEmergencyFund: false },
+  { id: "ef3", type: "expense", category: "Savings", amount: 42, date: "2026-06-10", createdAt: "2026-06-10T00:00:00.000Z" },
   // Private entry: the Private flag must round-trip - stripping it on a
   // backup/restore cycle would silently start syncing the entry to a partner.
   { id: "e8", type: "expense", category: "Shopping", amount: 75, date: "2026-06-07", createdAt: "2026-06-07T00:00:00.000Z", isPrivate: true },
@@ -230,7 +234,7 @@ describe("xlsx round-trip", () => {
 
     // Entries: e1-e8 survive; the recurring projections of e3 are dropped.
     const byId = Object.fromEntries(payload.budgetEntries.map((e: any) => [e.id, e]));
-    expect(Object.keys(byId).sort()).toEqual(["e1", "e10", "e11", "e12", "e13", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e8r", "e9"]);
+    expect(Object.keys(byId).sort()).toEqual(["e1", "e10", "e11", "e12", "e13", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e8r", "e9", "ef1", "ef2", "ef3"]);
     // Earner's recurring income + a paycheck filed against it (v9).
     expect(byId.e12).toMatchObject({ type: "income", recurring: true, personId: "per1", payFrequency: "biweekly" });
     expect(byId.e13).toMatchObject({ type: "income", fulfillsRecurringId: "e12", personId: "per1" });
@@ -288,6 +292,9 @@ describe("xlsx round-trip", () => {
     // The partner-sync privacy flag round-trips; public entries never grow it.
     expect(byId.e8.isPrivate).toBe(true);
     expect(byId.e1.isPrivate).toBeUndefined();
+    expect(byId.ef1.forEmergencyFund).toBe(true);
+    expect(byId.ef2.forEmergencyFund).toBe(false);
+    expect(byId.ef3.forEmergencyFund).toBeUndefined();
     expect(byId.e8r.refund).toBe(true);
     expect(byId.e1.refund).toBeUndefined();
 
@@ -412,7 +419,7 @@ describe("csv round-trip", () => {
 
     const payload = lastPayload();
     const byId = Object.fromEntries(payload.budgetEntries.map((e: any) => [e.id, e]));
-    expect(Object.keys(byId).sort()).toEqual(["e1", "e10", "e11", "e12", "e13", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e8r", "e9"]);
+    expect(Object.keys(byId).sort()).toEqual(["e1", "e10", "e11", "e12", "e13", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e8r", "e9", "ef1", "ef2", "ef3"]);
     // Earner's recurring income + a paycheck filed against it (v9).
     expect(byId.e12).toMatchObject({ type: "income", recurring: true, personId: "per1", payFrequency: "biweekly" });
     expect(byId.e13).toMatchObject({ type: "income", fulfillsRecurringId: "e12", personId: "per1" });

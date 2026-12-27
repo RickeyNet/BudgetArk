@@ -73,7 +73,7 @@ export const debtsScreen: Localized<typeof en> = {
     },
   },
   milestones: {
-    title: "Meilensteine: Baue deine Arche",
+    title: "Baue deine Arche",
     message: "Kiel, Rumpf, Deck, Vorräte, Segel. Geh jede Etappe in deinem Tempo.",
     complete: "Fertig",
     completed: "Abgeschlossen",

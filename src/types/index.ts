@@ -499,6 +499,14 @@ export interface BudgetEntry {
   payFrequency?: PayFrequency;
   /** Asset account ID this savings entry contributes to */
   linkedAccountId?: string;
+  /**
+   * Savings expenses only: whether this money is part of the emergency fund.
+   * People save for other things too, so a Savings entry never counts unless
+   * the user says so. `false` = asked and declined; absent = saved before the
+   * switch existed (the Bridge offers to count those). Read it through
+   * utils/emergencyFund. Optional; older peers ignore it.
+   */
+  forEmergencyFund?: boolean;
   /** Year-month key (YYYY-MM) of the last month this recurring entry was applied to its linked account */
   lastAppliedMonth?: string;
   /**

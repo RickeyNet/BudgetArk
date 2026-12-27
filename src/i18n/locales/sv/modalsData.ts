@@ -204,6 +204,7 @@ export const modalsData: Localized<typeof en> = {
           description: "Valfri anteckning. Upp till 220 tecken.",
           recurring: "yes / no / true / false / 1 / 0.",
           linkedAccountId: "Tillgångskontots UUID för sparposter.",
+          forEmergencyFund: "yes räknar in en sparpost i bufferten. Följer med vid återimport.",
           businessId:
             "UUID från bladet Businesses för företagsmärkta utgifter. Följer med vid återimport.",
           business: "Läsbart företagsnamn. Endast vid export - ignoreras vid import.",

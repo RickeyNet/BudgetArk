@@ -133,17 +133,21 @@ describe("debt payoff badges (exclude mortgage)", () => {
 });
 
 describe("savings & net-worth badges", () => {
-  it("galley_stocked unlocks from an emergency-fund goal OR Savings entries", () => {
+  it("galley_stocked counts the goal and marked Savings entries, never unmarked ones", () => {
     const viaGoal = ctx({ savingsGoals: [{ category: "emergency_fund", currentAmount: 1000 } as any] });
     const viaEntries = ctx({
       budgetEntries: [
-        { type: "expense", category: "Savings", amount: 600 } as any,
-        { type: "expense", category: "Savings", amount: 500 } as any,
+        { type: "expense", category: "Savings", amount: 600, forEmergencyFund: true } as any,
+        { type: "expense", category: "Savings", amount: 500, forEmergencyFund: true } as any,
       ],
     });
     expect(def("galley_stocked").check(viaGoal)).toBe(true);
     expect(def("galley_stocked").check(viaEntries)).toBe(true); // 1100 total
     expect(def("galley_stocked").check(ctx())).toBe(false);
+    const unmarked = ctx({
+      budgetEntries: [{ type: "expense", category: "Savings", amount: 5000 } as any],
+    });
+    expect(def("galley_stocked").check(unmarked)).toBe(false);
   });
 
   it("galley_stocked reads EF-designated accounts over the goal amount", () => {

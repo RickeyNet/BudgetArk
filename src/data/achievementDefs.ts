@@ -289,23 +289,19 @@ export const ACHIEVEMENT_DEFS: readonly AchievementDef[] = [
     },
     revocable: true,
     check: (ctx) => {
-      // Designated EF savings accounts win over the goal's stored amount
-      // (matches Bridge/Budget/Charts resolution).
-      const efAmount = resolveEmergencyFundAmount(ctx.savingsGoals, ctx.assetAccounts);
-      if (efAmount >= 1000) return true;
-      // Fall back to "Savings" expense entries (matches Bridge screen logic).
-      const savings = ctx.budgetEntries
-        .filter((e) => e.type === "expense" && e.category === "Savings")
-        .reduce((s, e) => s + e.amount, 0);
-      return savings >= 1000;
+      // Same balance the Bridge shows: designated accounts, else the goal
+      // plus the Savings entries marked for the fund.
+      return (
+        resolveEmergencyFundAmount(ctx.savingsGoals, ctx.assetAccounts, ctx.budgetEntries) >= 1000
+      );
     },
     progress: (ctx) => {
-      const efAmount = resolveEmergencyFundAmount(ctx.savingsGoals, ctx.assetAccounts);
-      const savings = ctx.budgetEntries
-        .filter((e) => e.type === "expense" && e.category === "Savings")
-        .reduce((s, e) => s + e.amount, 0);
-      const best = Math.max(efAmount, savings);
-      return { current: best, target: 1000, isCurrency: true };
+      const current = resolveEmergencyFundAmount(
+        ctx.savingsGoals,
+        ctx.assetAccounts,
+        ctx.budgetEntries
+      );
+      return { current, target: 1000, isCurrency: true };
     },
   },
   {

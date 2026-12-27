@@ -230,6 +230,7 @@ export const modalsData: LocalizedPlural<typeof en> = {
           description: "Необов'язкова нотатка. До 220 символів.",
           recurring: "yes / no / true / false / 1 / 0.",
           linkedAccountId: "UUID рахунку активів для записів про заощадження.",
+          forEmergencyFund: "yes враховує запис про заощадження в резервному фонді. Зберігається під час обміну.",
           businessId:
             "UUID з аркуша Businesses для витрат із міткою бізнесу. Зберігається під час обміну.",
           business: "Читабельна назва бізнесу. Лише для експорту - під час імпорту ігнорується.",

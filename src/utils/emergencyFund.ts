@@ -5,8 +5,8 @@
 // set in the Bridge account editor), the fund is "linked": its value is the
 // sum of those accounts' balances - kept current automatically by
 // bank-connection balance pushes - and manual goal contributions are disabled.
-// Otherwise the emergency_fund SavingsGoal's currentAmount remains the source
-// of truth.
+// Otherwise the balance is the emergency_fund SavingsGoal plus the Savings
+// budget entries the user marked for it (BudgetEntry.forEmergencyFund).
 //
 // Lives apart from utils/savingsGoals deliberately: these helpers are needed
 // by netWorth/achievementDefs/spreadsheetExport, and savingsGoals drags in the
@@ -41,29 +41,44 @@ export const getEmergencyFundSource = (
 };
 
 /**
- * The effective emergency-fund balance: the designated accounts' total in
- * linked mode, else the goal's stored amount (0 when neither exists).
+ * A Savings expense whose money isn't already in a tracked account. Entries
+ * linked to an account live in that account's balance: to use that money as
+ * the emergency fund, the account itself is designated.
+ */
+const isUnlinkedSavings = (entry: BudgetEntry): boolean =>
+  entry.type === "expense" &&
+  entry.category === "Savings" &&
+  !entry.linkedAccountId &&
+  !entry.deletedAt;
+
+/**
+ * Total of the Savings entries the user marked as emergency fund. Unmarked
+ * Savings never count: they may be for something else entirely.
+ */
+export const sumEmergencyFundEntries = (entries: BudgetEntry[]): number =>
+  entries
+    .filter((entry) => entry.forEmergencyFund === true && isUnlinkedSavings(entry))
+    .reduce((sum, entry) => sum + entry.amount, 0);
+
+/** Savings entries from before the switch existed: neither marked nor declined. */
+export const isUndecidedSavingsEntry = (entry: BudgetEntry): boolean =>
+  entry.forEmergencyFund === undefined && isUnlinkedSavings(entry);
+
+/**
+ * The emergency-fund balance, everywhere it is shown: the designated accounts'
+ * total in linked mode, else the saved goal plus the marked Savings entries.
+ * Never below 0 (deleting a marked entry can leave a withdrawal behind).
  */
 export const resolveEmergencyFundAmount = (
   goals: SavingsGoal[],
-  accounts: AssetAccount[]
+  accounts: AssetAccount[],
+  entries: BudgetEntry[]
 ): number => {
   const source = getEmergencyFundSource(accounts);
   if (source.linked) return source.linkedAmount;
   const goal = goals.find((g) => g.category === "emergency_fund" && !g.deletedAt);
-  return goal?.currentAmount ?? 0;
+  return Math.max(0, (goal?.currentAmount ?? 0) + sumEmergencyFundEntries(entries));
 };
-
-/**
- * Money the user has set aside via "Savings" expense entries. Only that
- * category counts toward the emergency fund - Retirement and Investing
- * aren't liquid emergency money (they feed the Gather Animals milestone
- * separately). One definition for Bridge and DebtTracker.
- */
-export const sumSavingsReserve = (entries: BudgetEntry[]): number =>
-  entries
-    .filter((entry) => entry.type === "expense" && entry.category === "Savings")
-    .reduce((sum, entry) => sum + entry.amount, 0);
 
 /**
  * The Keel step in Build Your Ark owns the emergency-fund target. A stored
@@ -87,17 +102,17 @@ export interface EmergencyFundGoalInputs {
   assetAccounts: AssetAccount[];
   /** Keel milestone target (0 when no debt plan yet). */
   keelTarget: number;
-  /** sumSavingsReserve(entries). */
-  savingsReserve: number;
+  /** sumEmergencyFundEntries(entries). */
+  markedSavings: number;
 }
 
 /**
  * The emergency-fund goal a screen should display, or null when there is
  * nothing to show yet. Resolution order:
  *   1. an explicit emergency_fund SavingsGoal, with the live Keel target
- *      (see withKeelTarget);
- *   2. else a synthetic goal from the Keel milestone target + the Savings
- *      reserve, so the fund appears automatically once either is non-zero;
+ *      (see withKeelTarget) and the marked Savings entries added in;
+ *   2. else a synthetic goal from the Keel milestone target + the marked
+ *      Savings entries, so the fund appears automatically once either is non-zero;
  *   3. in linked mode (designated savings accounts - see
  *      getEmergencyFundSource) the accounts' total overlays currentAmount,
  *      keeping the goal's target for the "x / y" display, and a
@@ -108,18 +123,18 @@ export const resolveEmergencyFundGoal = ({
   savingsGoals,
   assetAccounts,
   keelTarget,
-  savingsReserve,
+  markedSavings,
 }: EmergencyFundGoalInputs): SavingsGoal | null => {
   const explicit = withKeelTarget(savingsGoals, keelTarget).find((goal) => goal.category === "emergency_fund");
-  const base =
-    explicit ??
-    (keelTarget > 0 || savingsReserve > 0
+  const base = explicit
+    ? { ...explicit, currentAmount: Math.max(0, explicit.currentAmount + markedSavings) }
+    : (keelTarget > 0 || markedSavings > 0
       ? ({
           id: "__keel_ef__",
           name: "Emergency Fund",
           category: "emergency_fund" as const,
           targetAmount: keelTarget,
-          currentAmount: savingsReserve,
+          currentAmount: Math.max(0, markedSavings),
           createdAt: "",
           updatedAt: "",
         } satisfies SavingsGoal)

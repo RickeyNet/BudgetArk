@@ -320,6 +320,10 @@ export const isBudgetEntryItem = (
   // Refund mark (BudgetEntry.refund). Boolean-or-absent only, same
   // reasoning as isPrivate below: a truthy non-boolean must not pass.
   const refundValid = item.refund === undefined || typeof item.refund === "boolean";
+  // Emergency-fund mark (BudgetEntry.forEmergencyFund): decides whether the
+  // amount counts as the fund, so a truthy non-boolean must not pass.
+  const forEmergencyFundValid =
+    item.forEmergencyFund === undefined || typeof item.forEmergencyFund === "boolean";
   const attachmentsValid = isEntryAttachmentsValue(item.attachments);
   // Partner-sync privacy flag. Boolean-or-absent only: a peer or import
   // smuggling a truthy non-boolean here would still behave like `true`
@@ -366,6 +370,7 @@ export const isBudgetEntryItem = (
     taxSetAsideRateValid &&
     attachmentsValid &&
     isPrivateValid &&
+    forEmergencyFundValid &&
     refundValid &&
     fulfillsRecurringIdValid &&
     payFrequencyValid &&
@@ -472,6 +477,9 @@ export const explainBudgetEntryProblem = (item: unknown): string => {
   }
   if (!isEntryAttachmentsValue(item.attachments)) {
     return `"attachments" must be an array of at most ${MAX_IMPORTED_ATTACHMENTS} items, each with a string "id", a parseable "createdAt", and optional numeric "width"/"height"`;
+  }
+  if (item.forEmergencyFund !== undefined && typeof item.forEmergencyFund !== "boolean") {
+    return '"forEmergencyFund" must be true or false when present';
   }
   if (item.isPrivate !== undefined && typeof item.isPrivate !== "boolean") {
     return '"isPrivate" must be true or false when present';

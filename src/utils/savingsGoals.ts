@@ -47,24 +47,41 @@ export const applyEmergencyFundContribution = (
   ];
 };
 
+/** Money sums drift in floating point (0.1 + 0.2); keep whole cents. */
+const toCents = (value: number): number => Math.round(value * 100) / 100 || 0;
+
+export interface EmergencyFundChange {
+  /** New goals array, or null when the goal doesn't change. */
+  goals: SavingsGoal[] | null;
+  /** Marked Savings entry to log (always <= 0), or 0 for none. */
+  entryAmount: number;
+}
+
 /**
- * While the fund has no saved goal, its balance on screen is the sum of the
- * Savings budget entries. A contribution or withdrawal must then be logged as
- * another Savings entry (the same thing Build Your Ark's "Set Savings" does):
- * creating a goal would replace that balance with the bare amount, and seeding
- * the goal with it would make net worth count the money twice, because net
- * worth adds goals and Savings entries together.
+ * Splits a contribution or withdrawal over the two places the fund's balance
+ * lives: the saved goal and the marked Savings entries. Money goes into and
+ * comes out of the goal first, so it doesn't touch the budget; a withdrawal
+ * larger than the goal takes the rest out of the entries through a negative
+ * one. The fund stops at 0. Each dollar stays in exactly one place, because
+ * net worth adds goals and Savings entries together.
  *
- * Returns the entry amount to log (a withdrawal stops at an empty fund, so it
- * can be 0), or null when the change belongs on the goal instead
- * (applyEmergencyFundContribution).
+ * Returns null for a zero or non-finite amount.
  */
-export const savingsEntryContribution = (
+export const planEmergencyFundChange = (
   goals: SavingsGoal[],
+  markedSavings: number,
   amount: number,
-  savingsReserve: number
-): number | null => {
-  if (savingsReserve === 0) return null;
-  if (goals.some((goal) => goal.category === "emergency_fund")) return null;
-  return Math.max(amount, Math.min(0, -savingsReserve));
+  keelTarget: number,
+  nowIso: string = new Date().toISOString()
+): EmergencyFundChange | null => {
+  if (!Number.isFinite(amount) || amount === 0) return null;
+  const goalAmount =
+    goals.find((goal) => goal.category === "emergency_fund")?.currentAmount ?? 0;
+  const stored = goalAmount + markedSavings;
+  const delta = Math.max(0, Math.max(0, stored) + amount) - stored;
+  const goalDelta = toCents(Math.max(-goalAmount, delta));
+  return {
+    goals: applyEmergencyFundContribution(goals, goalDelta, keelTarget, nowIso),
+    entryAmount: toCents(delta - goalDelta),
+  };
 };

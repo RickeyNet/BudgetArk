@@ -75,7 +75,7 @@ export const debtsScreen: Localized<typeof en> = {
     },
   },
   milestones: {
-    title: "Milepæler: Bygg arken din",
+    title: "Bygg arken din",
     message: "Kjøl, skrog, dekk, forsyninger, seil. Ta hvert trinn i ditt eget tempo.",
     complete: "Fullfør",
     completed: "Fullført",

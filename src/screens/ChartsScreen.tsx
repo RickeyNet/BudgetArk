@@ -377,7 +377,6 @@ const ChartsScreen: React.FC = () => {
   const [avgExpenses, setAvgExpenses] = useState(0);
   const [efExpenseOverride, setEfExpenseOverride] = useState("");
   const [efMonthlySavings, setEfMonthlySavings] = useState(500);
-  const [currentEfAmount, setCurrentEfAmount] = useState(0);
   // Kept only to re-resolve the EF amount when purchase-plan mutations hand
   // back a fresh goals array (EF-designated accounts win over the goal).
   const [efAccounts, setEfAccounts] = useState<AssetAccount[]>([]);
@@ -762,7 +761,6 @@ const ChartsScreen: React.FC = () => {
           // precedence over the goal's stored amount - same resolution as the
           // Bridge/Budget cards.
           setEfAccounts(accounts);
-          setCurrentEfAmount(resolveEmergencyFundAmount(goals, accounts));
           setEfDataLoaded(true);
 
           setRefiDebts(debts);
@@ -786,6 +784,11 @@ const ChartsScreen: React.FC = () => {
     }, [t])
   );
 
+  // Derived, not stored, so it follows every goal, account or entry change.
+  const currentEfAmount = useMemo(
+    () => resolveEmergencyFundAmount(savingsGoalsAll, efAccounts, toolEntries),
+    [efAccounts, savingsGoalsAll, toolEntries]
+  );
   const efMonthlyExpenses = resolveEmergencyFundExpenses(
     efExpenseOverride,
     avgExpenses
@@ -818,9 +821,8 @@ const ChartsScreen: React.FC = () => {
   const handlePurchaseGoalsChanged = useCallback(
     (goals: SavingsGoal[]) => {
       setSavingsGoalsAll(goals);
-      setCurrentEfAmount(resolveEmergencyFundAmount(goals, efAccounts));
     },
-    [efAccounts]
+    []
   );
 
   const renderRefiSlider = (key: RefiKey, value: number) => {

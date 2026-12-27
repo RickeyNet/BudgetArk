@@ -7,7 +7,8 @@ import {
   getEmergencyFundSource,
   resolveEmergencyFundAmount,
   resolveEmergencyFundGoal,
-  sumSavingsReserve,
+  isUndecidedSavingsEntry,
+  sumEmergencyFundEntries,
   withKeelTarget,
 } from "../emergencyFund";
 import type { AssetAccount, BudgetEntry, SavingsGoal } from "../../types";
@@ -68,20 +69,20 @@ describe("getEmergencyFundSource", () => {
 describe("resolveEmergencyFundAmount", () => {
   it("prefers the linked-account total over the goal amount", () => {
     const linked = account({ balance: 1200, isEmergencyFund: true });
-    expect(resolveEmergencyFundAmount([efGoal()], [linked])).toBe(1200);
+    expect(resolveEmergencyFundAmount([efGoal()], [linked], [])).toBe(1200);
   });
 
   it("falls back to the emergency-fund goal when nothing is linked", () => {
-    expect(resolveEmergencyFundAmount([efGoal()], [account()])).toBe(250);
+    expect(resolveEmergencyFundAmount([efGoal()], [account()], [])).toBe(250);
   });
 
   it("returns 0 with no goal and no linked accounts", () => {
-    expect(resolveEmergencyFundAmount([], [])).toBe(0);
+    expect(resolveEmergencyFundAmount([], [], [])).toBe(0);
   });
 
   it("skips a tombstoned emergency-fund goal", () => {
     const dead = efGoal({ deletedAt: "2026-02-01T00:00:00.000Z" });
-    expect(resolveEmergencyFundAmount([dead], [])).toBe(0);
+    expect(resolveEmergencyFundAmount([dead], [], [])).toBe(0);
   });
 });
 
@@ -96,18 +97,44 @@ const entry = (over: Partial<BudgetEntry> = {}): BudgetEntry => ({
   ...over,
 });
 
-describe("sumSavingsReserve", () => {
-  it("counts only Savings expenses - not Retirement/Investing or income", () => {
+describe("sumEmergencyFundEntries", () => {
+  it("counts only Savings expenses the user marked", () => {
     expect(
-      sumSavingsReserve([
-        entry({ amount: 100 }),
+      sumEmergencyFundEntries([
+        entry({ amount: 100, forEmergencyFund: true }),
         entry({ id: "e2", amount: 50 }),
-        entry({ id: "e3", category: "Retirement", amount: 999 }),
-        entry({ id: "e4", category: "Investing", amount: 999 }),
-        entry({ id: "e5", type: "income", category: "Salary", amount: 999 }),
+        entry({ id: "e3", amount: 70, forEmergencyFund: false }),
+        entry({ id: "e4", category: "Retirement", amount: 999, forEmergencyFund: true }),
+        entry({ id: "e5", type: "income", amount: 999, forEmergencyFund: true }),
+        // Already inside an account's balance.
+        entry({ id: "e6", amount: 999, forEmergencyFund: true, linkedAccountId: "a1" }),
       ])
-    ).toBe(150);
-    expect(sumSavingsReserve([])).toBe(0);
+    ).toBe(100);
+    expect(sumEmergencyFundEntries([])).toBe(0);
+  });
+});
+
+describe("isUndecidedSavingsEntry", () => {
+  it("is true only for unlinked Savings nobody was asked about", () => {
+    expect(isUndecidedSavingsEntry(entry())).toBe(true);
+    expect(isUndecidedSavingsEntry(entry({ forEmergencyFund: false }))).toBe(false);
+    expect(isUndecidedSavingsEntry(entry({ forEmergencyFund: true }))).toBe(false);
+    expect(isUndecidedSavingsEntry(entry({ linkedAccountId: "a1" }))).toBe(false);
+    expect(isUndecidedSavingsEntry(entry({ category: "Grocery" }))).toBe(false);
+  });
+});
+
+describe("resolveEmergencyFundAmount with entries", () => {
+  const marked = entry({ amount: 450, forEmergencyFund: true });
+  it("adds marked entries to the goal, and never goes below zero", () => {
+    expect(resolveEmergencyFundAmount([efGoal({ currentAmount: 50 })], [], [marked])).toBe(500);
+    expect(resolveEmergencyFundAmount([], [], [entry({ amount: 450 })])).toBe(0);
+    expect(resolveEmergencyFundAmount([], [], [{ ...marked, amount: -20 }])).toBe(0);
+  });
+  it("ignores entries when accounts are designated", () => {
+    expect(
+      resolveEmergencyFundAmount([], [account({ isEmergencyFund: true, balance: 800 })], [marked])
+    ).toBe(800);
   });
 });
 
@@ -117,7 +144,7 @@ describe("resolveEmergencyFundGoal", () => {
       savingsGoals: [],
       assetAccounts: [],
       keelTarget: 0,
-      savingsReserve: 0,
+      markedSavings: 0,
       ...over,
     });
 
@@ -125,25 +152,25 @@ describe("resolveEmergencyFundGoal", () => {
     expect(resolve()).toBeNull();
   });
 
-  it("prefers the explicit goal's balance but shows the live Keel target", () => {
+  it("adds marked entries to the explicit goal and shows the live Keel target", () => {
     const goal = efGoal({ targetAmount: 1200, currentAmount: 300 });
     expect(
-      resolve({ savingsGoals: [goal], keelTarget: 2000, savingsReserve: 42 })
-    ).toMatchObject({ id: "g1", targetAmount: 2000, currentAmount: 300 });
+      resolve({ savingsGoals: [goal], keelTarget: 2000, markedSavings: 42 })
+    ).toMatchObject({ id: "g1", targetAmount: 2000, currentAmount: 342 });
     expect(goal.targetAmount).toBe(1200);
     // No plan loaded: the stored target is all there is.
-    expect(resolve({ savingsGoals: [goal] })).toBe(goal);
+    expect(resolve({ savingsGoals: [goal] })).toEqual(goal);
   });
 
   it("synthesises a goal from the Keel target + Savings reserve", () => {
-    expect(resolve({ keelTarget: 3000, savingsReserve: 450 })).toMatchObject({
+    expect(resolve({ keelTarget: 3000, markedSavings: 450 })).toMatchObject({
       id: "__keel_ef__",
       category: "emergency_fund",
       targetAmount: 3000,
       currentAmount: 450,
     });
     // Either side alone is enough for the fund to appear.
-    expect(resolve({ savingsReserve: 10 })?.currentAmount).toBe(10);
+    expect(resolve({ markedSavings: 10 })?.currentAmount).toBe(10);
     expect(resolve({ keelTarget: 10 })?.targetAmount).toBe(10);
   });
 

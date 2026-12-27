@@ -524,6 +524,13 @@ const rowToBudgetEntry = (row: Record<string, unknown>): RowResult<Record<string
   // private. Same truthy-cell parsing as Recurring.
   const isPrivate = parseBoolean(get(row, "Private")) || undefined;
 
+  // Emergency-fund mark, Savings expenses only. Blank stays "never asked".
+  const fundCell = get(row, "ForEmergencyFund");
+  const forEmergencyFund =
+    type === "expense" && category === "Savings" && parseString(fundCell, 10)
+      ? parseBoolean(fundCell) === true
+      : undefined;
+
   // Refund mark. Only meaningful on one-off income (see utils/refunds);
   // anything else is dropped so the stored shape matches what the app writes.
   const refund =
@@ -606,6 +613,7 @@ const rowToBudgetEntry = (row: Record<string, unknown>): RowResult<Record<string
     retirementContribution,
     taxSetAsideRate,
     isPrivate,
+    forEmergencyFund,
     refund,
     fulfillsRecurringId,
     payFrequency,

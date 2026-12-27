@@ -48,7 +48,7 @@ import {
   SavingsGoal,
 } from "../types";
 import { getRecurrenceInterval } from "./recurrence";
-import { getEmergencyFundSource, withKeelTarget } from "./emergencyFund";
+import { resolveEmergencyFundAmount, getEmergencyFundSource, withKeelTarget } from "./emergencyFund";
 import { t } from "../i18n/translate";
 
 export type SpreadsheetFormat = "csv" | "xlsx";
@@ -84,8 +84,11 @@ export type SpreadsheetFormat = "csv" | "xlsx";
  * the first deposit of a month replace the whole estimate, so it must
  * round-trip. FulfillsBillId may now also link an income deposit to the
  * earner's recurring income.
+ * v10: Budget Entries gained ForEmergencyFund ("yes"/"no"/blank, round-trip) -
+ * whether a Savings entry is emergency-fund money. Stripping it on a
+ * backup/restore cycle would empty the fund, so it must round-trip.
  */
-export const SPREADSHEET_SCHEMA_VERSION = 9;
+export const SPREADSHEET_SCHEMA_VERSION = 10;
 
 /**
  * Sentinel ID for the synthetic Emergency Fund row written to the Savings
@@ -131,6 +134,9 @@ const BUDGET_ENTRY_COLUMNS = [
   // non-recurring rows or entries without a saved link.
   "PaymentUrl",
   "LinkedAccountId",
+  // Savings marked as emergency-fund money: "yes", "no" (declined) or blank
+  // (never asked). See BudgetEntry.forEmergencyFund.
+  "ForEmergencyFund",
   // Year-month key (YYYY-MM) of the last month a recurring entry was applied
   // to its linked AssetAccount. The app uses it to avoid double-applying the
   // monthly delta on subsequent BudgetScreen opens; if it's lost on import
@@ -382,6 +388,8 @@ const budgetEntryToRow = (
   RecurrenceInterval: entry.recurring ? getRecurrenceInterval(entry) : "",
   PaymentUrl: entry.paymentUrl ?? "",
   LinkedAccountId: entry.linkedAccountId ?? "",
+  ForEmergencyFund:
+    entry.forEmergencyFund === undefined ? "" : entry.forEmergencyFund ? "yes" : "no",
   LastAppliedMonth: entry.lastAppliedMonth ?? "",
   Source: entry.source ?? "",
   ExternalTxId: entry.externalTxId ?? "",
@@ -1262,7 +1270,7 @@ export const exportSpreadsheet = async (
 
   // Build the savings-goal list shown in the spreadsheet. If the user has no
   // explicit emergency_fund goal but is tracking one via the Keel milestone
-  // and Savings/Retirement/Investing budget entries (the same derivation
+  // and marked Savings budget entries (the same derivation
   // BridgeScreen runs), synthesize a row so the spreadsheet matches what the
   // Accounts UI displays. The synthetic row carries DERIVED_EMERGENCY_FUND_ID
   // so spreadsheetImport.rowToSavingsGoal can skip it on round-trip.
@@ -1278,31 +1286,16 @@ export const exportSpreadsheet = async (
   // app displays their combined balance as the fund - mirror that here.
   const efSource = getEmergencyFundSource(assetAccounts);
   if (!hasExplicitEmergencyFund && (milestonePlan || efSource.linked)) {
-    // Only the "Savings" category counts toward the derived emergency fund.
-    // Retirement and Investing aren't liquid emergency money - they feed
-    // the gather_animals milestone separately. Kept in sync with the same
-    // narrowing on BridgeScreen / BudgetScreen / DebtTrackerScreen.
-    const savingsReserve = budgetEntries
-      .filter(
-        (entry) =>
-          entry.type === "expense" && entry.category === "Savings"
-      )
-      .reduce((sum, entry) => sum + entry.amount, 0);
-    // Linked mode wins over the entry-derived reserve, matching the app UI.
-    const currentAmount = efSource.linked
-      ? efSource.linkedAmount
-      : savingsReserve;
+    // Same balance the app shows: designated accounts, else the Savings
+    // entries marked for the fund (never below zero).
+    const currentAmount = resolveEmergencyFundAmount(savingsGoals, assetAccounts, budgetEntries);
     if (keelTarget > 0 || currentAmount > 0) {
       goalsForSheet.push({
         id: DERIVED_EMERGENCY_FUND_ID,
         name: "Emergency Fund",
         category: "emergency_fund",
         targetAmount: keelTarget,
-        // Clamp to zero. A net-negative reserve can happen if the user has
-        // logged correction entries that exceed their tracked deposits;
-        // showing a negative current amount would look like a bug, and
-        // import-side validators would reject the row anyway.
-        currentAmount: Math.max(0, currentAmount),
+        currentAmount,
         createdAt: "",
         updatedAt: "",
       });

@@ -23,8 +23,9 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     releasedAt: "2026-12-27",
     highlights: [
       "Withdrawing from your emergency fund works again. Tap Emergency Fund on the Bridge and enter a negative amount, like -100, to take money out. The iPhone keyboard now has a minus key there, and an amount that can't be used shows a message instead of doing nothing.",
-      "One emergency fund target, set in Build Your Ark. Change it on the Keel step and the fund follows, even if you have already added money to it. The fund has a new Edit target link that takes you straight there.",
-      "Your first emergency fund contribution now adds to the balance you see. If the fund was tracked from your Savings entries, adding money used to replace that balance. It is now saved as a Savings entry in your budget, so the total carries on from where it was.",
+      "One emergency fund target, set in Build Your Ark. Change it on the Keel step and the fund follows, even if you have already added money to it. The fund has a new Edit target link that takes you straight there, also when the fund is tracked from your bank or savings accounts.",
+      "Your emergency fund shows one balance everywhere. The Bridge, Build Your Ark and Charts used to work it out differently; now they always agree, and adding money adds to the balance you see.",
+      "Savings only count toward your emergency fund when you say so. A Savings entry in your budget has a new Count toward emergency fund switch, off by default, so money for a trip is no longer mixed in. Entries you added before this update are not counted until you choose: tap Emergency Fund on the Bridge to count them all at once, or turn the switch on for single entries.",
       "Thank you to maaz5791 on GitHub for finding and reporting the emergency fund problems.",
     ],
   },

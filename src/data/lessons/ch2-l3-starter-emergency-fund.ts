@@ -58,7 +58,7 @@ const lesson: Lesson = {
     },
     {
       type: "paragraph",
-      text: "On the Debts tab, Build Your Ark tracks the Keel step: your starter cushion target. Savings-category budget entries count toward that reserve. Once Keel is funded, you pour more into the Hull step: clearing non-mortgage debt.",
+      text: "On the Debts tab, Build Your Ark tracks the Keel step: your starter cushion target. A Savings budget entry counts toward it when you turn on Count toward emergency fund. Once Keel is funded, you pour more into the Hull step: clearing non-mortgage debt.",
     },
     {
       type: "callout",

@@ -5,7 +5,7 @@
 jest.mock("../uuid", () => ({ generateUUID: () => "gen-uuid" }));
 
 // eslint-disable-next-line import/first -- import after the mock factory registers
-import { applyEmergencyFundContribution, savingsEntryContribution } from "../savingsGoals";
+import { applyEmergencyFundContribution, planEmergencyFundChange } from "../savingsGoals";
 // eslint-disable-next-line import/first
 import type { SavingsGoal } from "../../types";
 
@@ -64,19 +64,33 @@ describe("applyEmergencyFundContribution", () => {
   });
 });
 
-describe("savingsEntryContribution", () => {
-  it("continues an entry-tracked balance with another entry", () => {
-    expect(savingsEntryContribution([], 50, 450)).toBe(50);
-    expect(savingsEntryContribution([], -100, 450)).toBe(-100);
+describe("planEmergencyFundChange", () => {
+  const plan = (goals: SavingsGoal[], marked: number, amount: number) =>
+    planEmergencyFundChange(goals, marked, amount, 1200, NOW)!;
+
+  it("puts a contribution on the goal, creating it next to marked entries", () => {
+    const first = plan([], 450, 50);
+    expect(first.goals![0]).toMatchObject({ currentAmount: 50, targetAmount: 1200 });
+    expect(first.entryAmount).toBe(0);
+    expect(plan([efGoal()], 450, 50).goals![0].currentAmount).toBe(300);
   });
 
-  it("stops a withdrawal at an empty fund", () => {
-    expect(savingsEntryContribution([], -500, 450)).toBe(-450);
-    expect(savingsEntryContribution([], -20, -30) === 0).toBe(true);
+  it("withdraws from the goal first, then from the entries", () => {
+    expect(plan([efGoal()], 450, -100)).toMatchObject({ goals: [{ currentAmount: 150 }], entryAmount: 0 });
+    expect(plan([efGoal()], 450, -300)).toMatchObject({ goals: [{ currentAmount: 0 }], entryAmount: -50 });
+    expect(plan([], 450, -100)).toEqual({ goals: null, entryAmount: -100 });
   });
 
-  it("leaves the change to the goal when one exists or nothing is logged yet", () => {
-    expect(savingsEntryContribution([efGoal()], -100, 450)).toBeNull();
-    expect(savingsEntryContribution([], 50, 0)).toBeNull();
+  it("stops at an empty fund and starts from the shown 0 when entries went negative", () => {
+    expect(plan([efGoal()], 450, -5000)).toMatchObject({ goals: [{ currentAmount: 0 }], entryAmount: -450 });
+    expect(plan([], 0, -10)).toEqual({ goals: null, entryAmount: 0 });
+    // Shown as 0; +100 must read 100 afterwards.
+    expect(plan([], -20, 100).goals![0].currentAmount).toBe(120);
+  });
+
+  it("keeps whole cents and rejects nothing-amounts", () => {
+    expect(plan([efGoal({ currentAmount: 0.1 })], 0.2, -0.3).entryAmount).toBe(-0.2);
+    expect(planEmergencyFundChange([], 10, 0, 1200, NOW)).toBeNull();
+    expect(planEmergencyFundChange([], 10, NaN, 1200, NOW)).toBeNull();
   });
 });

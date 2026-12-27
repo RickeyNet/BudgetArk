@@ -58,6 +58,7 @@ const buildSheets = (t: TFunction): SheetSpec[] => [
       { name: "Description", required: false, notes: t("modals.data.schema.sheets.entries.columns.description") },
       { name: "Recurring", required: false, notes: t("modals.data.schema.sheets.entries.columns.recurring") },
       { name: "LinkedAccountId", required: false, notes: t("modals.data.schema.sheets.entries.columns.linkedAccountId") },
+      { name: "ForEmergencyFund", required: false, notes: t("modals.data.schema.sheets.entries.columns.forEmergencyFund") },
       { name: "BusinessId", required: false, notes: t("modals.data.schema.sheets.entries.columns.businessId") },
       { name: "Business", required: false, notes: t("modals.data.schema.sheets.entries.columns.business") },
       { name: "PersonId", required: false, notes: t("modals.data.schema.sheets.entries.columns.personId") },

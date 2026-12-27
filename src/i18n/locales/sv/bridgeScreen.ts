@@ -182,7 +182,10 @@ export const bridgeScreen: Localized<typeof en> = {
     hint: "Ange ett positivt tal för att sätta in, eller negativt för att ta ut.",
     invalidAmount: "Ange ett annat belopp än noll, till exempel 50 eller -50.",
     editTarget: "Ändra målet i ”Bygg din ark”",
-    entryAdded: "Insatt i bufferten",
+    countPast: "Räkna in {{amount}} från tidigare sparposter",
+    countPastTitle: "Räkna in tidigare sparande?",
+    countPastMessage: "{{amount}} från sparposter du lagt till tidigare räknas då in i bufferten. Du kan ändra varje post senare i budgeten.",
+    countPastConfirm: "Räkna in",
     entryWithdrawn: "Uttaget från bufferten",
   },
   disclosure: {

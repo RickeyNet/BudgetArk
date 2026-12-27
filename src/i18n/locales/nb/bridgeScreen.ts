@@ -182,7 +182,10 @@ export const bridgeScreen: Localized<typeof en> = {
     hint: "Skriv inn et positivt tall for å sette inn, eller negativt for å ta ut.",
     invalidAmount: "Skriv inn et annet beløp enn null, for eksempel 50 eller -50.",
     editTarget: "Rediger målet i «Bygg arken din»",
-    entryAdded: "Satt inn i bufferen",
+    countPast: "Tell med {{amount}} fra tidligere spareposter",
+    countPastTitle: "Telle med tidligere sparing?",
+    countPastMessage: "{{amount}} fra spareposter du har lagt til tidligere, vil telle med i bufferen. Du kan endre hver post senere i budsjettet.",
+    countPastConfirm: "Tell med",
     entryWithdrawn: "Tatt ut av bufferen",
   },
   disclosure: {

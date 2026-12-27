@@ -118,7 +118,7 @@ import {
 import { rescheduleCardKeepAliveReminders } from "../notifications/cardKeepAliveReminders";
 import { getSavingsGoals } from "../storage/savingsGoalStorage";
 import { getAssetAccounts } from "../storage/assetAccountStorage";
-import { getEmergencyFundSource, sumSavingsReserve, withKeelTarget } from "../utils/emergencyFund";
+import { getEmergencyFundSource, sumEmergencyFundEntries, withKeelTarget } from "../utils/emergencyFund";
 import { getBudgetEntries, addBudgetEntry, deleteBudgetEntries } from "../storage/budgetStorage";
 import LoadErrorBanner from "../components/LoadErrorBanner";
 import { syncNetWorthSnapshot } from "../storage/netWorthSnapshotStorage";
@@ -268,7 +268,7 @@ const DebtTrackerScreen: React.FC = () => {
   const [milestonePlan, setMilestonePlan] = useState<DebtMilestonePlan | null>(null);
   const [showMilestonesModal, setShowMilestonesModal] = useState(false);
   const [showBenefitsModal, setShowBenefitsModal] = useState(false);
-  const [savingsReserve, setSavingsReserve] = useState(0);
+  const [markedSavings, setMarkedSavings] = useState(0);
   // Live asset accounts, for the EF-designated-accounts resolution: when any
   // savings account is flagged as the emergency fund, Keel/Deck progress
   // tracks the flagged accounts' combined balance instead of Savings entries.
@@ -310,6 +310,8 @@ const DebtTrackerScreen: React.FC = () => {
     entryIds: string[];
     from: number;
     to: number;
+    /** markedSavings before the first change, restored by Undo. */
+    markedBefore: number;
   } | null>(null);
   const [celebrationDebt, setCelebrationDebt] = useState<Debt | null>(null);
   // The occasional Tip Jar note riding the payoff celebration (null = none).
@@ -485,11 +487,11 @@ const DebtTrackerScreen: React.FC = () => {
           setSavingsGoals(storedGoals);
           setAssetAccounts(storedAssetAccounts);
 
-          // Emergency-fund / keel reserve. Only the "Savings" category
-          // counts here - Retirement and Investing flow into the
+          // Emergency-fund / keel reserve. Only Savings entries the user
+          // marked for the fund count here - Retirement and Investing flow into the
           // gather_animals milestone via retirementInvestingMonthly below
           // because those funds aren't liquid emergency money.
-          setSavingsReserve(sumSavingsReserve(budgetEntries));
+          setMarkedSavings(sumEmergencyFundEntries(budgetEntries));
 
           const monthTotals = budgetEntries.reduce<Record<string, number>>((acc, entry) => {
             if (
@@ -631,13 +633,20 @@ const DebtTrackerScreen: React.FC = () => {
 
   // EF-designated savings accounts (Bridge account editor). When any exist,
   // Keel and Deck track the flagged accounts' combined balance - the same
-  // value the Bridge/Budget emergency-fund cards show - instead of the
-  // Savings-entry reserve, and the manual "Set Savings" editor is hidden.
+  // value the Bridge emergency-fund card shows - instead of the goal and
+  // marked Savings entries, and the manual "Set Savings" editor is hidden.
   const efSource = React.useMemo(
     () => getEmergencyFundSource(assetAccounts),
     [assetAccounts]
   );
-  const effectiveReserve = efSource.linked ? efSource.linkedAmount : savingsReserve;
+  // Same rule as resolveEmergencyFundAmount; the raw sum is kept because the
+  // editor below logs the difference to it.
+  const storedReserve =
+    (savingsGoals.find((goal) => goal.category === "emergency_fund")?.currentAmount ?? 0) +
+    markedSavings;
+  const effectiveReserve = efSource.linked
+    ? efSource.linkedAmount
+    : Math.max(0, storedReserve);
 
   const computedMilestones = React.useMemo<ComputedMilestone[]>(
     () =>
@@ -681,11 +690,15 @@ const DebtTrackerScreen: React.FC = () => {
   const runwayMonths = monthlyEssentialsEstimate > 0 ? effectiveReserve / monthlyEssentialsEstimate : 0;
   const activeSavingsGoal = React.useMemo(() => {
     const keelTarget = milestonePlan?.steps.find((step) => step.key === "keel")?.targetAmount ?? 0;
-    const openGoals = withKeelTarget(savingsGoals, keelTarget).filter((goal) => goal.currentAmount < goal.targetAmount);
+    const openGoals = withKeelTarget(savingsGoals, keelTarget)
+      .map((goal) =>
+        goal.category === "emergency_fund" ? { ...goal, currentAmount: effectiveReserve } : goal
+      )
+      .filter((goal) => goal.currentAmount < goal.targetAmount);
     if (openGoals.length === 0) return null;
     const emergencyGoal = openGoals.find((goal) => goal.category === "emergency_fund");
     return emergencyGoal || openGoals[0];
-  }, [milestonePlan, savingsGoals]);
+  }, [effectiveReserve, milestonePlan, savingsGoals]);
 
   // Payoff comparison calculations for Hull step.
   // Hull covers non-mortgage debt (credit + car), so the simulator should
@@ -1339,7 +1352,7 @@ const DebtTrackerScreen: React.FC = () => {
       // the editor is hidden in that mode; this guard keeps the invariant.
       if (efSource.linked) return;
       if (!Number.isFinite(targetAmount) || targetAmount < 0) return;
-      const delta = targetAmount - savingsReserve;
+      const delta = Math.round((targetAmount - storedReserve) * 100) / 100;
       if (delta === 0) { setSavingsDraft(""); return; }
       const now = new Date();
       const entry: BudgetEntry = {
@@ -1347,6 +1360,7 @@ const DebtTrackerScreen: React.FC = () => {
         type: "expense",
         category: "Savings",
         amount: delta,
+        forEmergencyFund: true,
         description: delta > 0 ? t("debts.screen.savingsEntry.logged") : t("debts.screen.savingsEntry.correction"),
         // Local calendar day in the canonical noon-UTC form (the UTC day
         // from toISOString() filed evening entries into the wrong month).
@@ -1356,26 +1370,27 @@ const DebtTrackerScreen: React.FC = () => {
       };
       await addBudgetEntry(entry);
       await syncNetWorthSnapshot();
-      setSavingsReserve(targetAmount);
+      setMarkedSavings(markedSavings + delta);
       setSavingsDraft("");
       setSavingsUndo((prev) => ({
         entryIds: [...(prev?.entryIds ?? []), entry.id],
-        from: prev?.from ?? savingsReserve,
+        from: prev?.from ?? effectiveReserve,
+        markedBefore: prev?.markedBefore ?? markedSavings,
         to: targetAmount,
       }));
       void notifyAchievementCheck();
     },
-    [efSource.linked, notifyAchievementCheck, savingsReserve, t]
+    [effectiveReserve, efSource.linked, markedSavings, notifyAchievementCheck, storedReserve, t]
   );
 
   /** Take back every savings change made since the undo line appeared. */
   const handleUndoSavingsChange = useCallback(async () => {
     if (!savingsUndo) return;
-    const { entryIds, from } = savingsUndo;
+    const { entryIds, markedBefore } = savingsUndo;
     setSavingsUndo(null);
     try {
       await deleteBudgetEntries(entryIds);
-      setSavingsReserve(from);
+      setMarkedSavings(markedBefore);
       await syncNetWorthSnapshot();
       triggerHaptic("success");
       void notifyAchievementCheck();
@@ -2369,12 +2384,12 @@ const DebtTrackerScreen: React.FC = () => {
                       <View style={styles.msSavingsLogSection}>
                         <Text style={styles.msSavingsLogLabel}>{t("debts.screen.milestones.setSavings")}</Text>
                         <Text style={[styles.msPayoffMetricLabel, { marginBottom: 4 }]}>
-                          {t("debts.screen.milestones.currentAmount", { amount: formatCurrency(savingsReserve) })}
+                          {t("debts.screen.milestones.currentAmount", { amount: formatCurrency(effectiveReserve) })}
                         </Text>
                         <View style={styles.msSavingsLogRow}>
                           <TextInput
                             style={styles.msSavingsLogInput}
-                            placeholder={String(Math.round(savingsReserve))}
+                            placeholder={String(Math.round(effectiveReserve))}
                             placeholderTextColor={colors.textMuted}
                             keyboardType="decimal-pad"
                             value={savingsDraft}
@@ -2397,7 +2412,7 @@ const DebtTrackerScreen: React.FC = () => {
                             <TouchableOpacity
                               key={amount}
                               style={[styles.msTargetQuickBtn, { borderColor: colors.cardBorder }]}
-                              onPress={() => handleSetSavingsReserve(Math.max(0, savingsReserve + amount))}
+                              onPress={() => handleSetSavingsReserve(Math.max(0, effectiveReserve + amount))}
                             >
                               <Text style={styles.msTargetQuickText}>{amount > 0 ? "+" : ""}{formatCurrency(amount)}</Text>
                             </TouchableOpacity>

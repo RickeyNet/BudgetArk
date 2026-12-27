@@ -127,6 +127,10 @@ export const budgetEntry = {
     dayOfMonthLabel: "DAY OF MONTH",
     dayOfMonthHint: "The day this bill hits. Day 29-31 falls back to the last day in shorter months.",
   },
+  emergencyFund: {
+    label: "🛡️ Count toward emergency fund",
+    hint: "Turn on if this money is for emergencies. Other savings are not counted.",
+  },
   privacy: {
     label: "🔒 Private",
     hint: "Never syncs to your partner's device. Still counts in your budget and rides your own backups and exports.",

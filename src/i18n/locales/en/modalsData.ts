@@ -204,6 +204,7 @@ export const modalsData = {
           description: "Optional note. Up to 220 characters.",
           recurring: "yes / no / true / false / 1 / 0.",
           linkedAccountId: "Asset account UUID for savings entries.",
+          forEmergencyFund: "yes counts a Savings entry toward the emergency fund. Round-trips.",
           businessId:
             "UUID from the Businesses sheet for business-tagged expenses. Round-trips.",
           business: "Readable business name. Export-only - ignored on import.",
