@@ -119,6 +119,8 @@ import {
 import { getMerchantRules } from "../storage/merchantRulesStorage";
 import { getSavingsGoals } from "../storage/savingsGoalStorage";
 import { getDebts } from "../storage/debtStorage";
+import { getAssetAccounts } from "../storage/assetAccountStorage";
+import { getEmergencyFundSource } from "../utils/emergencyFund";
 import {
   debtIdFromOption,
   debtOptionId,
@@ -304,6 +306,10 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
   const [draftLentTo, setDraftLentTo] = useState("");
   /** Deposit is money back on a purchase, not income (BudgetEntry.refund). */
   const [draftRefund, setDraftRefund] = useState(false);
+  /** Savings: count it toward the emergency fund (BudgetEntry.forEmergencyFund). */
+  const [draftFund, setDraftFund] = useState(false);
+  /** The fund is tracked from accounts, so marking an entry would do nothing. */
+  const [fundLinked, setFundLinked] = useState(false);
   const [rememberRule, setRememberRule] = useState(false);
   // "Applies to bill", "Add to a purchase plan" and "Lent to someone" fold
   // away by default so the editor stays short; the picked bill/debt or name
@@ -391,6 +397,10 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
         setPlans(goals.filter((goal) => goal.category !== "emergency_fund")),
       )
       .catch(() => setPlans([]));
+    // A failed read keeps the emergency-fund switch available.
+    void getAssetAccounts()
+      .then((accounts) => setFundLinked(getEmergencyFundSource(accounts).linked))
+      .catch(() => setFundLinked(false));
     // Debts are offered in the bill picker; a failed read just hides them.
     void getDebts()
       .then(setDebts)
@@ -573,6 +583,9 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
             !!item.merchant &&
             matchMerchantRule(item.merchant, rules)?.type === "expense"),
       );
+      // A Savings rule that remembers the mark starts the switch on.
+      const fundRule = item.merchant ? matchMerchantRule(item.merchant, rules) : undefined;
+      setDraftFund(fundRule?.type === "expense" && fundRule.forEmergencyFund === true);
       setRememberRule(false);
       setShowBillSection(false);
       setShowPlanSection(false);
@@ -614,6 +627,8 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
       lentTo: string,
       refund = false,
       tenantId?: string,
+      /** undefined = the switch wasn't shown, so nobody decided. */
+      forEmergencyFund?: boolean,
     ) => {
       setBusyId(item.id);
       setActionError(null);
@@ -631,6 +646,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
           lentTo: lentTo.trim() || null,
           tenantId: tenantId ?? null,
           refund,
+          forEmergencyFund,
           rememberRule: remember,
         });
         // "Always" just created an auto-approve rule - sweep the rest of
@@ -1086,6 +1102,22 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
     [handleSkipSection, t],
   );
 
+  /** "Count toward emergency fund", for a pending row and an approved one. */
+  const renderFundToggle = (checked: boolean, onToggle: () => void) => (
+    <TouchableOpacity
+      style={styles.rememberRow}
+      onPress={onToggle}
+      activeOpacity={0.7}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+    >
+      <View style={[styles.checkbox, checked && styles.checkboxActive]}>
+        {checked ? <Text style={styles.checkboxCheck}>✓</Text> : null}
+      </View>
+      <Text style={styles.rememberLabel}>{t("budget.entry.emergencyFund.label")}</Text>
+    </TouchableOpacity>
+  );
+
   const renderItem = ({ item }: { item: PendingTransaction }) => {
     const expanded = expandedId === item.id;
     const cardLine = cardLineById.get(item.id);
@@ -1208,6 +1240,13 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
         ? suggestRuleFromHistory(item, entries, rules)
         : null;
     const planChoices = expanded && isExpense ? plans : [];
+    // Savings can be for anything, so the user says when it is emergency money.
+    const showFundToggle =
+      expanded &&
+      item.suggestedType === "expense" &&
+      draftCategory === "Savings" &&
+      !draftDebtId &&
+      !fundLinked;
     return (
       <View
         style={styles.itemCard}
@@ -1477,6 +1516,9 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
               customCategories={customCategories}
               allowCreate
             />
+            {showFundToggle
+              ? renderFundToggle(draftFund, () => setDraftFund((prev) => !prev))
+              : null}
             {billSuggestion ? (
               <View style={styles.billSuggestCard}>
                 <Text style={styles.billSuggestTitle}>{t("budget.inbox.billSuggest.title")}</Text>
@@ -1527,6 +1569,9 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
                       draftPersonIds,
                       draftRecurringId,
                       draftLentTo,
+                      false,
+                      undefined,
+                      showFundToggle && ruleNudge.category === "Savings" ? draftFund : undefined,
                     )
                   }
                   disabled={busy}
@@ -1780,6 +1825,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
                         draftLentTo,
                         isRefund,
                         showTenantPicker ? draftTenantId : undefined,
+                        showFundToggle ? draftFund : undefined,
                       ))
                 }
                 disabled={busy}
@@ -1954,7 +2000,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
               contentContainerStyle={styles.listContent}
               keyboardShouldPersistTaps="handled"
               automaticallyAdjustKeyboardInsets
-              extraData={[editId, editDraft, savingEditId]}
+              extraData={[editId, editDraft, savingEditId, fundLinked]}
               ListHeaderComponent={
                 <View>
                   <Text style={styles.sectionHeader}>{t("budget.inbox.approved.title")}</Text>
@@ -2058,6 +2104,16 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
                           pinCurrentValue
                           allowCreate
                         />
+                        {isExpense &&
+                        editDraft.category === "Savings" &&
+                        !entry.linkedAccountId &&
+                        !fundLinked
+                          ? renderFundToggle(editDraft.forEmergencyFund === true, () =>
+                              setEditDraft((prev) =>
+                                prev ? { ...prev, forEmergencyFund: !prev.forEmergencyFund } : prev,
+                              ),
+                            )
+                          : null}
                         {isExpense && (people.length > 0 || editDraft.personIds.length > 0) ? (
                           <>
                             <Text style={styles.label}>{t("budget.inbox.form.peopleLabel")}</Text>
@@ -2336,6 +2392,8 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
                 draftTenantId,
                 draftPersonIds,
                 draftLentTo,
+                draftFund,
+                fundLinked,
                 rememberRule,
                 busyId,
                 bulkBusy,

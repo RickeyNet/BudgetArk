@@ -83,6 +83,8 @@ export const debtsScreen: Localized<typeof en> = {
     current: "Nuvarande",
     targetPlaceholder: "Mål",
     saveTarget: "Spara mål",
+    keelDebtHint:
+      "Du kan spara så mycket du vill här. Så länge du har skulder är {{max}} oftast en bra början: överväg att lägga {{extra}} på att betala av dem i stället.",
     compareTitle: "Jämför återbetalningsstrategier",
     extraLabel: "EXTRA MÅNADSBETALNING",
     avalancheHint: "Högst ränta först",

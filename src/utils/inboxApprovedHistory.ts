@@ -75,6 +75,11 @@ export interface ApprovedEntryEdit {
    * changes. Ignored for an expense or a refund.
    */
   tenantId?: string;
+  /**
+   * Savings only: count it toward the emergency fund. Off leaves an entry
+   * nobody has decided on undecided, as the Budget tab's edit sheet does.
+   */
+  forEmergencyFund?: boolean;
 }
 
 /** The editor's starting values for an entry. */
@@ -84,6 +89,7 @@ export const approvedEntryDraft = (entry: BudgetEntry): ApprovedEntryEdit => ({
   businessId: entry.businessId,
   personIds: entry.type === "expense" ? entryPersonIds(entry) : [],
   tenantId: entry.tenantId,
+  forEmergencyFund: entry.forEmergencyFund === true,
 });
 
 const sameIds = (a: readonly string[], b: readonly string[]): boolean =>
@@ -123,6 +129,12 @@ export const approvedEntryPatch = (
       ? edit.tenantId || undefined
       : undefined;
   if (tenantId !== (entry.tenantId || undefined)) patch.tenantId = tenantId;
+
+  const fundMark =
+    entry.type === "expense" && edit.category === "Savings"
+      ? edit.forEmergencyFund || (entry.forEmergencyFund === undefined ? undefined : false)
+      : undefined;
+  if (fundMark !== entry.forEmergencyFund) patch.forEmergencyFund = fundMark;
 
   if (entry.type === "expense") {
     const people = personAssignmentFields(edit.personIds);

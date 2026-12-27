@@ -48,6 +48,10 @@ Renders its children only once the optional app PIN has been entered. Mounted in
 Profile → Settings → App Lock. Set, change, or turn off the app-launch PIN. Mounted only while open (TrackingRemindersModal pattern); the parent re-reads the lock state on close.
 <sub>~400 lines · exports: `AppLockSetupModal (default)` · used by 1: screens/profile/SettingsSection.tsx</sub>
 
+### **ArkProgressCard.tsx** — Ark Progress Card
+Build Your Ark on the Bridge: the current step, a bar with one segment per step, and the way in. The plan itself lives on the Debts tab, where someone without debt may never look, so an untouched plan invites the user to set it up.
+<sub>~150 lines · exports: `ArkProgressCard (default)` · used by 1: screens/BridgeScreen.tsx</sub>
+
 ### **AttachmentSection.tsx** — Receipt photo section (shared by Add/Edit entry modals)
 "RECEIPT PHOTOS" block: thumbnail strip + Take Photo / Choose Photo buttons (hidden at the per-entry cap) + a full-screen viewer.
 <sub>~400 lines · exports: `AttachmentSection (default)` · used by 1: BudgetEntryModal.tsx</sub>
@@ -67,6 +71,10 @@ The confirm-the-mapping step between picking a bank CSV and routing its rows int
 ### **BillCalendarModal.tsx** — Bill Calendar Modal
 Month-grid view of when recurring expenses and debt payments land, from utils/billCalendar + utils/debtDueCalendar.
 <sub>~650 lines · exports: `BillCalendarModal (default)` · used by 1: screens/BudgetScreen.tsx</sub>
+
+### **BridgeCustomizeModal.tsx** — Bridge Customize Sheet
+Choose which Bridge cards are shown. Hiding happens here and not on the card itself, so the way to bring a card back is where it was hidden. The list is storage/bridgeLayoutStorage.HIDEABLE_BRIDGE_CARDS.
+<sub>~100 lines · exports: `BridgeCustomizeModal (default)` · used by 1: screens/BridgeScreen.tsx</sub>
 
 ### **BudgetBucketCard.tsx** — Budget Bucket Card (Needs / Wants / Savings)
 The 50/30/20-style card on the Budget tab: groups this month's spending into needs/wants/savings buckets (built-in mapping + the user's per-category overrides) and shows each bucket against its target share.
@@ -402,7 +410,7 @@ App-root listener for the home-screen widget's budgetark:// links. Parses them f
 
 ### **ReviewInboxModal.tsx** — Review Inbox
 Where imported bank transactions wait for the user's decision. Grouped by posted date, with heuristic sections ("Likely transfers", "Possibly already in your budget") that offer a Skip-all shortcut.
-<sub>~2750 lines · exports: `ReviewInboxModal (default)` · used by 1: screens/BudgetScreen.tsx</sub>
+<sub>~3000 lines · exports: `ReviewInboxModal (default)` · used by 1: screens/BudgetScreen.tsx</sub>
 
 ### **SheetKeyboardAvoider.tsx** — Sheet Keyboard Avoider
 The one keyboard strategy for bottom-sheet Modals whose body is a ScrollView. Seven modals carried this exact KeyboardAvoidingView (and its why-comment) inline, which is how the app ended up with divergent keyboard handling in the first place - fixes landed …
@@ -410,7 +418,7 @@ The one keyboard strategy for bottom-sheet Modals whose body is a ScrollView. Se
 
 ### **SheetModal.tsx** — Sheet Modal
 The bottom-sheet skeleton every full-height picker/editor used to copy-paste: dim scrim, card rising from the bottom with rounded top corners, a scrolling body, and a pinned footer that clears the Android navigation bar.
-<sub>~250 lines · exports: `makeSheetStyles`, `SheetStyles`, `useSheetStyles`, `SheetModal (default)` · used by 9: BudgetLimitsModal.tsx, FeatureGuideModal.tsx, GlobalSearchModal.tsx, LoansModal.tsx, …</sub>
+<sub>~250 lines · exports: `makeSheetStyles`, `SheetStyles`, `useSheetStyles`, `SheetModal (default)` · used by 10: BridgeCustomizeModal.tsx, BudgetLimitsModal.tsx, FeatureGuideModal.tsx, GlobalSearchModal.tsx, …</sub>
 
 ### **SliderRow.tsx** — Slider Row
 One labelled slider: header (label + value), the "-" / slider / "+" row, and anything the caller wants beneath it (rate presets, a hint, the need-by picker).

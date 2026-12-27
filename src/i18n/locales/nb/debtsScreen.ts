@@ -83,6 +83,8 @@ export const debtsScreen: Localized<typeof en> = {
     current: "Nåværende",
     targetPlaceholder: "Mål",
     saveTarget: "Lagre mål",
+    keelDebtHint:
+      "Du kan spare så mye du vil her. Så lenge du har gjeld, er {{max}} vanligvis en god start: Vurder å bruke {{extra}} på å betale ned gjelden i stedet.",
     compareTitle: "Sammenlign nedbetalingsstrategier",
     extraLabel: "EKSTRA MÅNEDLIG BETALING",
     avalancheHint: "Høyest rente først",

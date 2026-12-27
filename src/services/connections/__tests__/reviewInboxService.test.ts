@@ -1887,3 +1887,64 @@ describe("restoreSkippedTransaction", () => {
     expect(mockStore.has(INBOX_KEY)).toBe(false);
   });
 });
+
+describe("emergency-fund mark (BudgetEntry.forEmergencyFund)", () => {
+  const savingsRule = (over: Partial<MerchantRule> = {}) =>
+    makeMerchantRule({
+      merchantKey: makePendingTransaction().merchant,
+      category: "Savings",
+      type: "expense",
+      forEmergencyFund: true,
+      ...over,
+    });
+
+  const approve = async (over: Partial<Parameters<typeof approvePendingTransaction>[0]> = {}) => {
+    const item = makePendingTransaction();
+    seed(INBOX_KEY, [item]);
+    return approvePendingTransaction({ pendingId: item.id, category: "Savings", ...over });
+  };
+
+  it("stores the user's answer, and nothing when they weren't asked", async () => {
+    expect((await approve({ forEmergencyFund: true }))?.forEmergencyFund).toBe(true);
+    expect((await approve({ forEmergencyFund: false }))?.forEmergencyFund).toBe(false);
+    expect(await approve()).not.toHaveProperty("forEmergencyFund");
+  });
+
+  it("ignores the mark on another category", async () => {
+    expect(await approve({ category: "Grocery", forEmergencyFund: true })).not.toHaveProperty(
+      "forEmergencyFund"
+    );
+  });
+
+  it("is remembered by Always, only when on", async () => {
+    await approve({ forEmergencyFund: true, rememberRule: true });
+    expect(rulesNow()[0].forEmergencyFund).toBe(true);
+    await approve({ forEmergencyFund: false, rememberRule: true });
+    expect(rulesNow()[0].forEmergencyFund).toBeUndefined();
+  });
+
+  it("follows the rule when approved in bulk, unless the user says no", async () => {
+    seed(RULES_KEY, [savingsRule({ action: "categorize" })]);
+    expect((await approve())?.forEmergencyFund).toBe(true);
+    expect((await approve({ forEmergencyFund: false }))?.forEmergencyFund).toBe(false);
+  });
+
+  it("follows the rule when approved hands-free", async () => {
+    seed(RULES_KEY, [savingsRule({ action: "approve" })]);
+    seed(INBOX_KEY, [makePendingTransaction()]);
+    expect(await autoApproveInboxByRules()).toBe(1);
+    expect(entriesNow()[0].forEmergencyFund).toBe(true);
+  });
+
+  it("is edited on the rule, and dropped when the rule leaves Savings", async () => {
+    const rule = savingsRule({ action: "categorize" });
+    seed(RULES_KEY, [rule]);
+    await changeMerchantRule({ ruleId: rule.id, action: "categorize" });
+    expect(rulesNow()[0].forEmergencyFund).toBe(true);
+    await changeMerchantRule({ ruleId: rule.id, action: "categorize", forEmergencyFund: false });
+    expect(rulesNow()[0].forEmergencyFund).toBeUndefined();
+    await changeMerchantRule({ ruleId: rule.id, action: "categorize", forEmergencyFund: true });
+    await changeMerchantRule({ ruleId: rule.id, action: "categorize", category: "Grocery" });
+    expect(rulesNow()[0].forEmergencyFund).toBeUndefined();
+  });
+});

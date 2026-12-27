@@ -148,6 +148,12 @@ export interface ApproveOptions {
    */
   refund?: boolean;
   /**
+   * Savings only: the money is (true) or isn't (false) for the emergency
+   * fund, see BudgetEntry.forEmergencyFund. undefined = not asked: a merchant
+   * rule that remembers the mark sets it, otherwise the entry stays undecided.
+   */
+  forEmergencyFund?: boolean;
+  /**
    * Save an auto-approve merchant rule: future fetches turn matching
    * transactions straight into entries with this category - plus the
    * entered name (when it differs from the bank's text), business, and
@@ -191,6 +197,21 @@ const resolveFulfillment = async (
   if (!bill || !isBillCandidate(bill) || bill.type !== type) return undefined;
   if (!isEntryActiveInMonth(bill, entryMonthKey(postedAt))) return undefined;
   return bill;
+};
+
+/**
+ * The emergency-fund mark the merchant's Savings rule remembers, so bulk and
+ * hands-free approvals keep it. Only ever true: no rule means nobody decided.
+ */
+const rememberedFundMark = async (
+  merchant: string,
+): Promise<true | undefined> => {
+  const rule = matchMerchantRule(merchant, await getMerchantRules());
+  return rule?.category === "Savings" &&
+    rule.type === "expense" &&
+    rule.forEmergencyFund === true
+    ? true
+    : undefined;
 };
 
 /**
@@ -262,6 +283,10 @@ export const approvePendingTransaction = async (
       }
     }
   }
+  const forEmergencyFund =
+    type === "expense" && opts.category === "Savings"
+      ? opts.forEmergencyFund ?? (await rememberedFundMark(item.merchant))
+      : undefined;
   const entry: BudgetEntry = {
     id: generateUUID(),
     type,
@@ -281,6 +306,7 @@ export const approvePendingTransaction = async (
     fulfillsRecurringId,
     lentTo,
     ...(refund ? { refund: true } : {}),
+    ...(forEmergencyFund === undefined ? {} : { forEmergencyFund }),
   };
 
   await addBudgetEntry(entry);
@@ -308,6 +334,7 @@ export const approvePendingTransaction = async (
       businessId,
       // "Always" with a tenant picked: their next deposit is rent too.
       ...(tenantId ? { tenantId } : {}),
+      ...(forEmergencyFund ? { forEmergencyFund: true } : {}),
       // Everyone picked, not just the first - see MerchantRule.personIds.
       ...people,
       // Remember the bill too, so next month's charge fulfils it hands-free.
@@ -926,6 +953,12 @@ export interface ChangeRuleOptions {
    * rule and only when it is a tenant of the rule's business.
    */
   tenantId?: string | null;
+  /**
+   * Savings from this merchant are emergency-fund money (see
+   * MerchantRule.forEmergencyFund). Omit to keep the rule's current value;
+   * dropped when the rule stops being a Savings expense rule.
+   */
+  forEmergencyFund?: boolean;
 }
 
 /**
@@ -975,13 +1008,19 @@ export const changeMerchantRule = async (
     const business = (await getBusinesses()).find((b) => b.id === businessId);
     tenantId = resolveTenantId(opts.tenantId, business, { type: rule.type });
   }
+  const category =
+    opts.action !== "ignore" && opts.category ? opts.category : rule.category;
+  const forEmergencyFund =
+    category === "Savings" &&
+    rule.type === "expense" &&
+    (opts.forEmergencyFund ?? rule.forEmergencyFund)
+      ? true
+      : undefined;
   await updateMerchantRule(opts.ruleId, {
     tenantId,
+    forEmergencyFund,
     action: opts.action,
-    category:
-      opts.action !== "ignore" && opts.category
-        ? opts.category
-        : rule.category,
+    category,
     type: rule.type,
     renameTo,
     businessId,

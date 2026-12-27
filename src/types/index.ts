@@ -1180,6 +1180,12 @@ export interface MerchantRule {
    */
   tenantId?: string;
   /**
+   * Future approved Savings from this merchant are emergency-fund money (see
+   * BudgetEntry.forEmergencyFund) - saved when the user ticks both that and
+   * "Always". True or absent; read only while `category` is Savings.
+   */
+  forEmergencyFund?: boolean;
+  /**
    * Person to assign future approved expenses to (see BudgetEntry.personId).
    * Same dangling-id and ignore-action semantics as `businessId`.
    */
@@ -1695,6 +1701,11 @@ export type RootTabParamList = {
      * navigation only, no amounts.
      */
     openKeelTarget?: boolean;
+    /**
+     * Set by the Build Your Ark card on the Bridge: opens that screen on the
+     * current step. App-internal navigation only, no amounts.
+     */
+    openArk?: boolean;
   } | undefined;
   Budget: {
     /** When true, the Budget screen opens the connections Review Inbox on focus. */

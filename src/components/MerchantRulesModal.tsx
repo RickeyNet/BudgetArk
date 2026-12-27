@@ -154,6 +154,8 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
   const [draftTenantId, setDraftTenantId] = useState<string | undefined>(
     undefined,
   );
+  /** Savings rules: count it toward the emergency fund (MerchantRule.forEmergencyFund). */
+  const [draftFund, setDraftFund] = useState(false);
   // Multi-select, like the entry form and the inbox: one rule can assign
   // the family grocery store to everyone.
   const [draftPersonIds, setDraftPersonIds] = useState<string[]>([]);
@@ -262,6 +264,7 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
       setDraftRename(rule.renameTo ?? "");
       setDraftBusinessId(rule.businessId);
       setDraftTenantId(rule.type === "income" ? rule.tenantId : undefined);
+      setDraftFund(rule.forEmergencyFund === true);
       setDraftPersonIds(entryPersonIds(rule));
       setDraftRecurringId(
         rule.debtId ? debtOptionId(rule.debtId) : rule.recurringEntryId,
@@ -290,6 +293,7 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
               renameTo: draftRename,
               businessId: draftBusinessId,
               tenantId: draftBusinessId ? draftTenantId : undefined,
+              forEmergencyFund: draftFund,
               personIds: draftPersonIds,
               recurringEntryId: draftDebtId ? undefined : draftRecurringId,
               debtId: draftDebtId,
@@ -313,6 +317,7 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
       draftAutoApprove,
       draftBusinessId,
       draftCategory,
+      draftFund,
       draftIgnore,
       draftPersonIds,
       draftRecurringId,
@@ -366,6 +371,7 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
         },
       ),
     ];
+    if (rule.forEmergencyFund && rule.category === "Savings") parts.push("🛡️");
     if (rule.renameTo) {
       parts.push(
         t("modals.data.rules.behavior.renameAs", { name: rule.renameTo }),
@@ -475,6 +481,23 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
                 <Text style={styles.autoApproveLabel}>
                   {t("modals.data.rules.editor.autoApproveHelp")}
                 </Text>
+              </TouchableOpacity>
+            ) : null}
+            {!draftIgnore &&
+            rule.type === "expense" &&
+            draftCategory === "Savings" &&
+            !debtIdFromOption(draftRecurringId) ? (
+              <TouchableOpacity
+                style={styles.autoApproveRow}
+                onPress={() => setDraftFund((prev) => !prev)}
+                activeOpacity={0.7}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: draftFund }}
+              >
+                <View style={[styles.checkbox, draftFund && styles.checkboxActive]}>
+                  {draftFund ? <Text style={styles.checkboxCheck}>✓</Text> : null}
+                </View>
+                <Text style={styles.autoApproveLabel}>{t("budget.entry.emergencyFund.label")}</Text>
               </TouchableOpacity>
             ) : null}
             {!draftIgnore ? (
@@ -641,6 +664,7 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
               draftIgnore,
               draftAutoApprove,
               draftCategory,
+              draftFund,
               draftRename,
               draftBusinessId,
               draftTenantId,

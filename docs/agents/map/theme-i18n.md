@@ -54,7 +54,7 @@ Global on/off for the animated ambient theme backgrounds (Appearance > ambient b
 
 ### **DensityProvider.tsx** — Density Provider
 Mirrors ThemeProvider for layout density (Compact / Comfortable / Spacious). Screens read tokens via `useDensity()` and apply them where they currently use hardcoded spacing values.
-<sub>~150 lines · exports: `DensityProvider`, `useDensity` · used by 73: App.tsx, components/AnnualCategoryDetail.tsx, components/AnnualMonthStrip.tsx, components/AnnualReportView.tsx, …</sub>
+<sub>~150 lines · exports: `DensityProvider`, `useDensity` · used by 75: App.tsx, components/AnnualCategoryDetail.tsx, components/AnnualMonthStrip.tsx, components/AnnualReportView.tsx, …</sub>
 
 ### **SurfaceStyleProvider.tsx** — Surface Style Provider
 The user's design style - solid or glass cards - as a context. Null means "no choice stored, use the theme's fallback". Loaded from the shared appearance boot read and sits above ThemeProvider, which derives glass surfaces from it at runtime.
@@ -62,7 +62,7 @@ The user's design style - solid or glass cards - as a context. Null means "no ch
 
 ### **ThemeProvider.tsx** — Theme Provider
 Provides runtime theme selection + persistence. This keeps theme reads fast and avoids prop drilling.
-<sub>~150 lines · exports: `ThemeProvider`, `useTheme` · used by 128: App.tsx, components/AchievementUnlockModal.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, …</sub>
+<sub>~150 lines · exports: `ThemeProvider`, `useTheme` · used by 130: App.tsx, components/AchievementUnlockModal.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, …</sub>
 
 ### **appearanceBoot.ts** — Appearance Boot Loader
 One parallel read for every appearance preference consumed during startup.
@@ -78,7 +78,7 @@ Single source of truth for all colors used throughout the app. Import this file 
 
 ### **density.ts** — Density Presets
 Defines layout density presets (Compact / Comfortable / Spacious). Tokens scale spacing, card padding, corner radius, and font sizes.
-<sub>~100 lines · exports: `DensityTokens`, `DensityPreset`, `DENSITY_PRESETS`, `DEFAULT_DENSITY_ID`, `DENSITY_BY_ID` · used by 54: components/AnnualCategoryDetail.tsx, components/AnnualMonthStrip.tsx, components/AnnualReportView.tsx, components/AppLockGate.tsx, …</sub>
+<sub>~100 lines · exports: `DensityTokens`, `DensityPreset`, `DENSITY_PRESETS`, `DEFAULT_DENSITY_ID`, `DENSITY_BY_ID` · used by 56: components/AnnualCategoryDetail.tsx, components/AnnualMonthStrip.tsx, components/AnnualReportView.tsx, components/AppLockGate.tsx, …</sub>
 
 ### **desktopHeader.ts** — Desktop page header styles
 Every tab screen opens with a centred title block under a status-bar gap: right for a phone, odd at the top of a desktop page, where titles sit top-left and the sidebar already shows the app's name.
@@ -102,7 +102,7 @@ Accessibility text-size axis. This is intentionally separate from Density: Densi
 
 ### **themes.ts** — Theme Presets
 Defines all user-selectable color scheme presets. These are pure data objects (no React), making them fast and easy to reuse.
-<sub>~650 lines · exports: `ThemeColors`, `ThemePreset`, `THEME_PRESETS`, `DEFAULT_THEME_ID`, `THEME_BY_ID` · used by 110: components/AchievementUnlockModal.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, components/AnnualCategoryDetail.tsx, … · tests: `npm test -- --runTestsByPath src/theme/__tests__/colorMath.test.ts`, `npm test -- --runTestsByPath src/theme/__tests__/themeContrast.test.ts`</sub>
+<sub>~650 lines · exports: `ThemeColors`, `ThemePreset`, `THEME_PRESETS`, `DEFAULT_THEME_ID`, `THEME_BY_ID` · used by 112: components/AchievementUnlockModal.tsx, components/AddConnectionModal.tsx, components/AddDebtModal.tsx, components/AnnualCategoryDetail.tsx, … · tests: `npm test -- --runTestsByPath src/theme/__tests__/colorMath.test.ts`, `npm test -- --runTestsByPath src/theme/__tests__/themeContrast.test.ts`</sub>
 
 ### **toolStyles.ts** — Charts Tool Styles
 The shared look of the Charts-tab calculators: the collapsible tool header, the section card + title + hint, text inputs, selectable chips, and the slider group (label, tap-to-type value, +/- steppers).

@@ -172,6 +172,23 @@ export const bridgeScreen: Localized<typeof en> = {
       message: "Beim Speichern ist ein Fehler aufgetreten. Bitte versuche es erneut oder lege das Konto neu an.",
     },
   },
+  ark: {
+    setUp: "Einrichten",
+    open: "Öffnen",
+    intro: "Dein Plan für eine stabile finanzielle Basis, Schritt für Schritt. Er beginnt mit einem kleinen Notgroschen.",
+  },
+  customize: {
+    open: "Anpassen",
+    title: "Brücke anpassen",
+    subtitle: "Wähle, welche Karten angezeigt werden. Beim Ausblenden wird nichts gelöscht.",
+    /** Keyed by BridgeCardId (storage/bridgeLayoutStorage). */
+    cards: {
+      thisMonth: {
+        label: "Dieser Monat",
+        hint: "Bisherige Ausgaben und deine letzten Buchungen.",
+      },
+    },
+  },
   efNotice: {
     title: "Dein Notgroschen kann niedriger aussehen",
     body: "Sparbuchungen zählen jetzt nur noch, wenn du es so willst. {{amount}} aus früheren Sparbuchungen zählen nicht mit. Zähle sie mit, wenn das Geld für Notfälle ist. Das geht auch später: Tippe unten auf Notgroschen.",

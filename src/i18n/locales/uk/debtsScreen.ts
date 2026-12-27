@@ -82,6 +82,8 @@ export const debtsScreen: LocalizedPlural<typeof en> = {
     current: "Поточний",
     targetPlaceholder: "Ціль",
     saveTarget: "Зберегти ціль",
+    keelDebtHint:
+      "Тут можна заощаджувати скільки завгодно. Але поки є борги, {{max}} зазвичай вистачає для початку: подумай про те, щоб спрямувати {{extra}} на їх погашення.",
     compareTitle: "Порівняти стратегії погашення",
     extraLabel: "ДОДАТКОВИЙ ЩОМІСЯЧНИЙ ПЛАТІЖ",
     avalancheHint: "Спершу найвища ставка",

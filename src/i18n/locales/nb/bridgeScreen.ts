@@ -175,6 +175,23 @@ export const bridgeScreen: Localized<typeof en> = {
       message: "Noe gikk galt under lagring. Prøv igjen, eller legg til kontoen på nytt.",
     },
   },
+  ark: {
+    setUp: "Sett opp",
+    open: "Åpne",
+    intro: "Planen din for et trygt økonomisk grunnlag, ett trinn om gangen. Den starter med en liten buffer.",
+  },
+  customize: {
+    open: "Tilpass",
+    title: "Tilpass Broen",
+    subtitle: "Velg hvilke kort som vises. Ingenting slettes når du skjuler et kort.",
+    /** Keyed by BridgeCardId (storage/bridgeLayoutStorage). */
+    cards: {
+      thisMonth: {
+        label: "Denne måneden",
+        hint: "Forbruket så langt og de siste postene dine.",
+      },
+    },
+  },
   efNotice: {
     title: "Bufferen din kan se lavere ut",
     body: "Spareposter telles nå bare med hvis du velger det. Du har {{amount}} i tidligere spareposter som ikke telles med. Tell dem med hvis pengene er til nødstilfeller. Du kan også gjøre det senere: trykk på Buffer nedenfor.",

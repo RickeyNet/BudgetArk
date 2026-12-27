@@ -830,6 +830,7 @@ export const KEPT_ON_RESET: Readonly<Record<string, string>> = {
   "@budgetark_text_size_id": "cosmetic preference",
   "@budgetark_background_effects_enabled": "cosmetic preference",
   "@budgetark_haptics_enabled": "cosmetic preference",
+  "@budgetark_bridge_hidden_cards": "cosmetic preference (cards hidden on the Bridge)",
   "@budgetark_language_id": "cosmetic preference (app language)",
   "@budgetark_privacy_mode": "device protection; turning it off by reset would expose the next screen",
   "@budgetark_device_id": "device identity",

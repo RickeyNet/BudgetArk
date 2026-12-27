@@ -175,6 +175,23 @@ export const bridgeScreen: Localized<typeof en> = {
       message: "Något gick fel när ändringen skulle sparas. Försök igen eller lägg till kontot på nytt.",
     },
   },
+  ark: {
+    setUp: "Ställ in",
+    open: "Öppna",
+    intro: "Din plan för en stabil ekonomisk grund, ett steg i taget. Den börjar med en liten buffert.",
+  },
+  customize: {
+    open: "Anpassa",
+    title: "Anpassa Bryggan",
+    subtitle: "Välj vilka kort som visas. Inget tas bort när du döljer ett kort.",
+    /** Keyed by BridgeCardId (storage/bridgeLayoutStorage). */
+    cards: {
+      thisMonth: {
+        label: "Den här månaden",
+        hint: "Utgifterna hittills och dina senaste poster.",
+      },
+    },
+  },
   efNotice: {
     title: "Din buffert kan se lägre ut",
     body: "Sparposter räknas nu bara in om du väljer det. Du har {{amount}} i tidigare sparposter som inte räknas in. Räkna in dem om pengarna är till för nödfall. Du kan också göra det senare: tryck på Buffert nedan.",

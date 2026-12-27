@@ -81,6 +81,8 @@ export const debtsScreen: Localized<typeof en> = {
     current: "Aktuell",
     targetPlaceholder: "Ziel",
     saveTarget: "Ziel speichern",
+    keelDebtHint:
+      "Du kannst hier so viel sparen, wie du möchtest. Solange du noch Schulden hast, sind {{max}} meist ein guter Anfang: Überlege, stattdessen {{extra}} in die Tilgung zu stecken.",
     compareTitle: "Tilgungsstrategien vergleichen",
     extraLabel: "ZUSÄTZLICHE MONATSZAHLUNG",
     avalancheHint: "Höchster Zinssatz zuerst",

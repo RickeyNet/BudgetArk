@@ -152,7 +152,9 @@ import {
   summarizeDebtTotals,
   type ComputedMilestone,
   type PayoffStrategy,
+  milestoneSpendInputs,
 } from "../utils/debtTrackerMath";
+import { keelDebtSuggestion } from "../utils/arkProgress";
 import { describeError } from "../utils/errorMessage";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -179,17 +181,6 @@ const FAB_SIZE = 52;
 
 
 type DebtOwnerFilter = "all" | DebtOwner;
-
-const ESSENTIAL_CATEGORIES = [
-  "Housing",
-  "Utilities",
-  "Insurance",
-  "Grocery",
-  "Transportation",
-  "Healthcare",
-] as const;
-
-const KEEL_MAX_TARGET = 2000;
 
 const formatPayoffMonths = (t: TFunction, months: number): string => {
   if (!Number.isFinite(months)) return t("debts.screen.payoff.notSolvable");
@@ -357,7 +348,7 @@ const DebtTrackerScreen: React.FC = () => {
   const { t } = useTranslation();
   const { colors, showAmbientBackground } = useTheme();
   const { tokens } = useDensity();
-  const { formatCurrency } = useCurrency();
+  const { formatCurrency, preference } = useCurrency();
   const insets = useSafeAreaInsets();
   const fabBottom = useFabBottomOffset(insets.bottom);
   const { pushUndo } = useUndo();
@@ -493,46 +484,9 @@ const DebtTrackerScreen: React.FC = () => {
           // because those funds aren't liquid emergency money.
           setMarkedSavings(sumEmergencyFundEntries(budgetEntries));
 
-          const monthTotals = budgetEntries.reduce<Record<string, number>>((acc, entry) => {
-            if (
-              entry.type === "expense" &&
-              ["Retirement", "Investing"].includes(entry.category)
-            ) {
-              const monthKey = entry.date.slice(0, 7);
-              acc[monthKey] = (acc[monthKey] || 0) + entry.amount;
-            }
-            return acc;
-          }, {});
-          const retirementMonths = Object.values(monthTotals);
-          const retirementAverage =
-            retirementMonths.length > 0
-              ? retirementMonths.reduce((sum, value) => sum + value, 0) /
-                retirementMonths.length
-              : 0;
-          setRetirementInvestingMonthly(retirementAverage);
-
-          const essentialsByMonth = budgetEntries.reduce<Record<string, number>>(
-            (acc, entry) => {
-              if (
-                entry.type === "expense" &&
-                ESSENTIAL_CATEGORIES.includes(
-                  entry.category as (typeof ESSENTIAL_CATEGORIES)[number]
-                )
-              ) {
-                const monthKey = entry.date.slice(0, 7);
-                acc[monthKey] = (acc[monthKey] || 0) + entry.amount;
-              }
-              return acc;
-            },
-            {}
-          );
-          const essentialMonths = Object.values(essentialsByMonth);
-          const essentialsAverage =
-            essentialMonths.length > 0
-              ? essentialMonths.reduce((sum, value) => sum + value, 0) /
-                essentialMonths.length
-              : 3000;
-          setMonthlyEssentialsEstimate(essentialsAverage);
+          const spend = milestoneSpendInputs(budgetEntries);
+          setRetirementInvestingMonthly(spend.retirementInvestingMonthly);
+          setMonthlyEssentialsEstimate(spend.monthlyEssentialsEstimate);
           setLoadError(false);
         } catch (error) {
           if (cancelled) return;
@@ -708,6 +662,12 @@ const DebtTrackerScreen: React.FC = () => {
   const payoffActiveDebts = React.useMemo(
     () => debts.filter((d) => d.balance > 0 && d.debtClass !== "house"),
     [debts]
+  );
+  // Follows the target as it is typed. A suggestion only: nothing is capped.
+  const keelSuggestion = keelDebtSuggestion(
+    parseMoneyInput(targetDraftByStep.keel) ?? NaN,
+    payoffActiveDebts.reduce((sum, debt) => sum + debt.balance, 0),
+    preference.currencyCode
   );
   const hullExtraAmount = React.useMemo(() => {
     const parsed = parseMoneyInput(hullExtraDraft) ?? NaN;
@@ -1289,18 +1249,20 @@ const DebtTrackerScreen: React.FC = () => {
     setShowMilestonesModal(true);
   }, [milestonePlan, primeMilestonesModal]);
 
-  // "Edit target" in the Bridge emergency-fund dialog navigates here with
-  // openKeelTarget set. Waits for the plan (first visit to this tab loads it)
-  // and is deferred like openHistory above.
+  // The Bridge navigates here with openArk (its Build Your Ark card) or
+  // openKeelTarget ("Edit target" in the emergency-fund dialog) set. Waits
+  // for the plan (first visit to this tab loads it) and is deferred like
+  // openHistory above.
   React.useEffect(() => {
-    if (!route.params?.openKeelTarget || !milestonePlan) return;
+    const openKeelTarget = route.params?.openKeelTarget;
+    if ((!openKeelTarget && !route.params?.openArk) || !milestonePlan) return;
     const task = InteractionManager.runAfterInteractions(() => {
       openMilestonesModal();
-      setExpandedMilestones((current) => ({ ...current, keel: true }));
-      navigation.setParams({ openKeelTarget: undefined });
+      if (openKeelTarget) setExpandedMilestones((current) => ({ ...current, keel: true }));
+      navigation.setParams({ openKeelTarget: undefined, openArk: undefined });
     });
     return () => task.cancel();
-  }, [milestonePlan, navigation, openMilestonesModal, route.params?.openKeelTarget]);
+  }, [milestonePlan, navigation, openMilestonesModal, route.params?.openArk, route.params?.openKeelTarget]);
 
   const toggleMilestoneExpanded = useCallback((key: DebtMilestoneKey) => {
     setExpandedMilestones((current) => ({ ...current, [key]: !current[key] }));
@@ -1318,8 +1280,7 @@ const DebtTrackerScreen: React.FC = () => {
     (key: DebtMilestoneKey, amount: number) => {
       setTargetDraftByStep((current) => {
         const base = parseMoneyInput(current[key] || "0") ?? NaN;
-        const unclamped = Math.max(0, (Number.isFinite(base) ? base : 0) + amount);
-        const next = key === "keel" ? Math.min(unclamped, KEEL_MAX_TARGET) : unclamped;
+        const next = Math.max(0, (Number.isFinite(base) ? base : 0) + amount);
         return { ...current, [key]: String(Math.round(next)) };
       });
     },
@@ -1331,14 +1292,13 @@ const DebtTrackerScreen: React.FC = () => {
       const raw = targetDraftByStep[key];
       const parsed = parseMoneyInput(raw) ?? NaN;
       if (Number.isNaN(parsed) || parsed <= 0) return;
-      const normalized = key === "keel" ? Math.min(parsed, KEEL_MAX_TARGET) : parsed;
       const nextPlan = await updateDebtMilestoneStep(key, {
-        targetAmount: normalized,
+        targetAmount: parsed,
       });
       setMilestonePlan(nextPlan);
       setTargetDraftByStep((current) => ({
         ...current,
-        [key]: String(Math.round(normalized)),
+        [key]: String(Math.round(parsed)),
       }));
       void notifyAchievementCheck();
     },
@@ -1966,7 +1926,7 @@ const DebtTrackerScreen: React.FC = () => {
       ) : null}
       {typeof step.targetAmount === "number" ? (
         <View style={styles.msTargetQuickRow}>
-          {(step.key === "keel" ? [50, 100] : [100, 250, 500]).map((amount) => (
+          {(step.key === "keel" ? [50, 100, 500] : [100, 250, 500]).map((amount) => (
             <TouchableOpacity
               key={amount}
               style={[styles.msTargetQuickBtn, { borderColor: colors.cardBorder }]}
@@ -1982,6 +1942,14 @@ const DebtTrackerScreen: React.FC = () => {
             <Text style={styles.msTargetQuickText}>-100</Text>
           </TouchableOpacity>
         </View>
+      ) : null}
+      {step.key === "keel" && keelSuggestion ? (
+        <Text style={[styles.msStepDescription, { marginTop: 8 }]}>
+          {t("debts.screen.milestones.keelDebtHint", {
+            max: formatCurrency(keelSuggestion.suggestedMax),
+            extra: formatCurrency(keelSuggestion.extra),
+          })}
+        </Text>
       ) : null}
     </>
   );

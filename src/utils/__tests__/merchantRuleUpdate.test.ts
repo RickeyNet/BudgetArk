@@ -60,6 +60,14 @@ describe("buildMerchantRuleUpdate", () => {
     });
   });
 
+  it("sends the emergency-fund mark, and keeps it when switching to ignore", () => {
+    const mark = (over: Partial<MerchantRuleEditForm>) =>
+      buildMerchantRuleUpdate(buildForm(over), rule).forEmergencyFund;
+    expect(mark({ forEmergencyFund: true })).toBe(true);
+    expect(mark({})).toBe(false);
+    expect(mark({ ignore: true, forEmergencyFund: true })).toBeUndefined();
+  });
+
   it("sends the drafted category while categorizing", () => {
     expect(
       buildMerchantRuleUpdate(buildForm({ category: "Grocery" }), rule).category
@@ -151,6 +159,7 @@ describe("buildMerchantRuleUpdate", () => {
       "businessId",
       "category",
       "debtId",
+      "forEmergencyFund",
       "personIds",
       "recurringEntryId",
       "renameTo",

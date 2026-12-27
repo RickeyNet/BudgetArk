@@ -18,6 +18,7 @@
  */
 
 import type {
+  BudgetEntry,
   Debt,
   DebtMilestoneKey,
   DebtMilestonePlan,
@@ -92,6 +93,49 @@ export const summarizeDebtTotals = (debts: Debt[]): DebtTotals => {
 /* ──────────────────────────── Milestones ──────────────────────────── */
 
 /** A milestone step with its live progress ring + labels resolved. */
+const ESSENTIAL_CATEGORIES: readonly string[] = [
+  "Housing",
+  "Utilities",
+  "Insurance",
+  "Grocery",
+  "Transportation",
+  "Healthcare",
+];
+
+/** Assumed monthly essentials until any have been logged. */
+const DEFAULT_MONTHLY_ESSENTIALS = 3000;
+
+/** Average per month that has any such spending; `fallback` when none does. */
+const averageMonthlySpend = (
+  entries: BudgetEntry[],
+  categories: readonly string[],
+  fallback: number
+): number => {
+  const byMonth = new Map<string, number>();
+  for (const entry of entries) {
+    if (entry.type !== "expense" || !categories.includes(entry.category)) continue;
+    const month = entry.date.slice(0, 7);
+    byMonth.set(month, (byMonth.get(month) ?? 0) + entry.amount);
+  }
+  if (byMonth.size === 0) return fallback;
+  return [...byMonth.values()].reduce((sum, value) => sum + value, 0) / byMonth.size;
+};
+
+/** The entry-based inputs of the milestones, for the Debts tab and the Bridge. */
+export const milestoneSpendInputs = (
+  entries: BudgetEntry[]
+): Pick<
+  MilestoneProgressInput,
+  "monthlyEssentialsEstimate" | "retirementInvestingMonthly"
+> => ({
+  monthlyEssentialsEstimate: averageMonthlySpend(
+    entries,
+    ESSENTIAL_CATEGORIES,
+    DEFAULT_MONTHLY_ESSENTIALS
+  ),
+  retirementInvestingMonthly: averageMonthlySpend(entries, ["Retirement", "Investing"], 0),
+});
+
 export interface ComputedMilestone {
   key: DebtMilestoneKey;
   title: string;

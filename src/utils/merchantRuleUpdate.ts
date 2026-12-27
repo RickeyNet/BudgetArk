@@ -43,6 +43,8 @@ export interface MerchantRuleEditForm {
    * when the business pick changes.
    */
   tenantId?: string;
+  /** Savings rules: the money is for the emergency fund. */
+  forEmergencyFund?: boolean;
 }
 
 /**
@@ -59,6 +61,7 @@ export interface MerchantRuleUpdate {
   recurringEntryId?: string | null;
   debtId?: string | null;
   tenantId?: string | null;
+  forEmergencyFund?: boolean;
 }
 
 export const buildMerchantRuleUpdate = (
@@ -80,4 +83,5 @@ export const buildMerchantRuleUpdate = (
   recurringEntryId: form.ignore ? undefined : form.recurringEntryId ?? null,
   debtId: form.ignore ? undefined : form.debtId ?? null,
   tenantId: form.ignore ? undefined : form.tenantId ?? null,
+  forEmergencyFund: form.ignore ? undefined : form.forEmergencyFund === true,
 });

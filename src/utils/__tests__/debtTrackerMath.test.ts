@@ -11,9 +11,10 @@
  */
 
 import type { Debt, DebtMilestoneKey, DebtMilestonePlan } from "../../types";
-import { FIXTURE_TIME, makeDebt, makeSavingsGoal } from "../../__tests__/fixtures";
+import { FIXTURE_TIME, makeBudgetEntry, makeDebt, makeSavingsGoal } from "../../__tests__/fixtures";
 import {
   computeMilestoneProgress,
+  milestoneSpendInputs,
   shouldPromoteSecuredDebts,
   sortDebtsForPayoff,
   summarizeDebtTotals,
@@ -501,5 +502,29 @@ describe("sortDebtsForPayoff", () => {
 
   it("returns an empty list for an empty input", () => {
     expect(sortDebtsForPayoff([], "snowball", false)).toEqual([]);
+  });
+});
+
+describe("milestoneSpendInputs", () => {
+  const spend = (category: string, amount: number, date: string) =>
+    makeBudgetEntry({ id: `${category}-${date}-${amount}`, type: "expense", category, amount, date });
+
+  it("averages over the months that have such spending", () => {
+    expect(
+      milestoneSpendInputs([
+        spend("Housing", 1000, "2026-01-05T12:00:00.000Z"),
+        spend("Grocery", 200, "2026-01-09T12:00:00.000Z"),
+        spend("Housing", 1400, "2026-03-05T12:00:00.000Z"),
+        spend("Investing", 300, "2026-03-06T12:00:00.000Z"),
+        spend("Restaurant", 999, "2026-02-06T12:00:00.000Z"),
+      ])
+    ).toEqual({ monthlyEssentialsEstimate: 1300, retirementInvestingMonthly: 300 });
+  });
+
+  it("assumes 3,000 of essentials and no investing without data", () => {
+    expect(milestoneSpendInputs([])).toEqual({
+      monthlyEssentialsEstimate: 3000,
+      retirementInvestingMonthly: 0,
+    });
   });
 });

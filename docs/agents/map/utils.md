@@ -28,6 +28,10 @@ Pure, on-device aggregation of a single calendar year's financial picture: debt 
 Pure logic behind the optional app-launch PIN gate: PIN validation, the versioned persisted record, PBKDF2 hashing, constant-time verification, and the escalating-lockout math.
 <sub>~250 lines · exports: `constantTimeEquals`, `PIN_MIN_LENGTH`, `PIN_MAX_LENGTH`, `APP_LOCK_VERSION`, `PIN_HASH_ITERATIONS`, `AppLockRecord`, `isValidPin`, `parseAppLockRecord`, `hashPin`, `createAppLockRecord`, `verifyPinAgainstRecord`, `FREE_ATTEMPTS`, `lockoutDelayMs`, `applyFailedAttempt` +3 more · used by 5: components/AppLockGate.tsx, components/AppLockSetupModal.tsx, components/PinPad.tsx, hooks/usePinVerifier.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/appLock.test.ts`</sub>
 
+### **arkProgress.ts** — Ark Progress Summary
+What the Build Your Ark card on the Bridge shows: the current step and one bar segment per step.
+<sub>~90 lines · exports: `ArkProgress`, `summarizeArk`, `isArkUntouched`, `KeelDebtSuggestion`, `keelDebtSuggestion` · used by 3: components/ArkProgressCard.tsx, screens/BridgeScreen.tsx, screens/DebtTrackerScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/arkProgress.test.ts`</sub>
+
 ### **assetBalanceDeltas.ts** — Asset Balance Deltas
 Pure math for "this entry moved money in/out of a linked account". The Budget screen nets every add / edit / delete / undo into a list of `{ accountId, amount }` deltas; `applyBalanceDeltas` folds them onto the accounts array, stamping `updatedAt` only on …
 <sub>~60 lines · exports: `BalanceDelta`, `netBalanceDeltas`, `applyBalanceDeltas` · used by 2: screens/BudgetScreen.tsx, storage/assetAccountStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/assetBalanceDeltas.test.ts`</sub>
@@ -142,7 +146,7 @@ Pure logic behind the crash screen (components/AppErrorBoundary). Before it exis
 
 ### **currencyConversion.ts** — Currency Conversion
 Pure conversion math plus the built-in static rate table. The "Convert my amounts" currency switch feeds live rates in (see exchangeRates.ts); these functions take an optional rates table and default to the static one, so they work offline and in tests with …
-<sub>~90 lines · exports: `USD_EXCHANGE_RATES`, `convertFromUsd`, `roundLocalTarget`, `localizeUsdTarget`, `convertAmount` · used by 7: components/CurrencyExchangeCard.tsx, currency/CurrencyProvider.tsx, storage/debtMilestoneStorage.ts, currencyMigration.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/currencyConversion.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/exchangeCalculator.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/exchangeRates.test.ts`</sub>
+<sub>~90 lines · exports: `USD_EXCHANGE_RATES`, `convertFromUsd`, `roundLocalTarget`, `localizeUsdTarget`, `convertAmount` · used by 8: components/CurrencyExchangeCard.tsx, currency/CurrencyProvider.tsx, storage/debtMilestoneStorage.ts, arkProgress.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/arkProgress.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/currencyConversion.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/exchangeCalculator.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/exchangeRates.test.ts`</sub>
 
 ### **currencyMigration.ts** — Currency Migration
 One-time conversion of every stored monetary value from one currency to another, used by the "Convert my amounts" option when the user changes their currency in Profile.
@@ -174,7 +178,7 @@ Builds the per-debt "Debt Payments" lines for one budget month: current and futu
 
 ### **debtTrackerMath.ts** — Debt Tracker Math
 The pure derivations behind the Debts tab: the headline payoff totals, the "Build Your Ark" milestone progress ring for each step, and the strategy-aware payoff ordering of the debt list.
-<sub>~350 lines · exports: `DebtTotals`, `summarizeDebtTotals`, `ComputedMilestone`, `MilestoneProgressInput`, `computeMilestoneProgress`, `PayoffStrategy`, `shouldPromoteSecuredDebts`, `sortDebtsForPayoff` · used by 1: screens/DebtTrackerScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/debtTrackerMath.test.ts`</sub>
+<sub>~400 lines · exports: `DebtTotals`, `summarizeDebtTotals`, `milestoneSpendInputs`, `ComputedMilestone`, `MilestoneProgressInput`, `computeMilestoneProgress`, `PayoffStrategy`, `shouldPromoteSecuredDebts`, `sortDebtsForPayoff` · used by 3: screens/BridgeScreen.tsx, screens/DebtTrackerScreen.tsx, arkProgress.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/arkProgress.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/debtTrackerMath.test.ts`</sub>
 
 ### **debtType.ts** — Debt Type
 The debt "type" the user picks (Credit card, Personal loan, Car, House / Mortgage) and the stored fields behind it.
@@ -182,7 +186,7 @@ The debt "type" the user picks (Credit card, Personal loan, Car, House / Mortgag
 
 ### **emergencyFund.ts** — Emergency Fund Resolution
 Where the emergency-fund value comes from. When the user designates one or more savings accounts as their emergency fund (AssetAccount.isEmergencyFund, set in the Bridge account editor), the fund is "linked": its value is the sum of those accounts' balances - …
-<sub>~200 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `sumEmergencyFundEntries`, `isUndecidedSavingsEntry`, `sumUndecidedSavings`, `fundSavingsNotice`, `resolveEmergencyFundAmount`, `withKeelTarget`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 8: components/BudgetEntryModal.tsx, data/achievementDefs.ts, screens/BridgeScreen.tsx, screens/ChartsScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`</sub>
+<sub>~200 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `sumEmergencyFundEntries`, `isUndecidedSavingsEntry`, `sumUndecidedSavings`, `fundSavingsNotice`, `resolveEmergencyFundAmount`, `withKeelTarget`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 9: components/BudgetEntryModal.tsx, components/ReviewInboxModal.tsx, data/achievementDefs.ts, screens/BridgeScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`</sub>
 
 ### **entryDate.ts** — Entry Date Helpers
 Single home for building and reading budget-entry dates. These used to be duplicated in AddBudgetEntryModal and EditBudgetEntryModal, and the copies drifted: the UTC-noon fix (see buildEntryDateISO) landed only in Add, so re-saving an entry in Edit could …
@@ -298,7 +302,7 @@ Pure rules for "Owed to You": an expense marked with `lentTo` is money the user 
 
 ### **merchantRuleUpdate.ts** — Merchant Rule Update Builder
 Turns the Merchant Rules editor's draft fields into the change payload `reviewInboxService.changeMerchantRule` consumes, where `undefined` means "leave the stored value alone" and `null` means "clear it".
-<sub>~80 lines · exports: `MerchantRuleAction`, `MerchantRuleEditForm`, `MerchantRuleUpdate`, `buildMerchantRuleUpdate` · used by 1: components/MerchantRulesModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/merchantRuleUpdate.test.ts`</sub>
+<sub>~90 lines · exports: `MerchantRuleAction`, `MerchantRuleEditForm`, `MerchantRuleUpdate`, `buildMerchantRuleUpdate` · used by 1: components/MerchantRulesModal.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/merchantRuleUpdate.test.ts`</sub>
 
 ### **money.ts** — Money Math
 The one shared cent-rounding helper. Three independent copies used to exist (connections/types, paycheckMath, an inline in currencyConversion), which is exactly how rounding rules drift; new money math should import from here.

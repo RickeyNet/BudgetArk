@@ -87,6 +87,7 @@ describe("approvedEntryDraft / approvedEntryPatch", () => {
     expect(approvedEntryDraft(entry)).toEqual({
       name: "Corner Market",
       category: "Grocery",
+      forEmergencyFund: false,
       businessId: "biz-1",
       personIds: ["p1", "p2"],
     });
@@ -206,5 +207,29 @@ describe("approvedEntryDraft / approvedEntryPatch", () => {
     expect(
       approvedEntryPatch(paycheck, { ...approvedEntryDraft(paycheck), personIds: ["p2"] }),
     ).toBeNull();
+  });
+});
+
+describe("approvedEntryPatch: emergency-fund mark", () => {
+  const savings = (forEmergencyFund?: boolean) =>
+    makeBudgetEntry({ type: "expense", category: "Savings", forEmergencyFund });
+  const patch = (entry: ReturnType<typeof savings>, over: object) =>
+    approvedEntryPatch(entry, { ...approvedEntryDraft(entry), ...over });
+
+  it("marks and unmarks a Savings entry", () => {
+    expect(patch(savings(), { forEmergencyFund: true })).toEqual({ forEmergencyFund: true });
+    expect(patch(savings(true), { forEmergencyFund: false })).toEqual({ forEmergencyFund: false });
+  });
+
+  it("leaves an undecided or declined entry alone when nothing changed", () => {
+    expect(patch(savings(), {})).toBeNull();
+    expect(patch(savings(false), {})).toBeNull();
+    expect(patch(savings(true), {})).toBeNull();
+  });
+
+  it("drops the mark when the entry stops being Savings", () => {
+    const result = patch(savings(true), { category: "Grocery" });
+    expect(result).toEqual({ category: "Grocery", forEmergencyFund: undefined });
+    expect(result).toHaveProperty("forEmergencyFund");
   });
 });

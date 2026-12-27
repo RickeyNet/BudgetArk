@@ -80,6 +80,8 @@ export const debtsScreen = {
     current: "Current",
     targetPlaceholder: "Target",
     saveTarget: "Save Target",
+    keelDebtHint:
+      "You can save as much as you like here. While you still have debt, {{max}} is usually a good start: consider putting {{extra}} toward paying it down instead.",
     compareTitle: "Compare Payoff Strategies",
     extraLabel: "EXTRA MONTHLY PAYMENT",
     avalancheHint: "Highest APR first",

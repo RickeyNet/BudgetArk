@@ -173,6 +173,23 @@ export const bridgeScreen = {
       message: "Something went wrong while saving. Please try again, or add the account again.",
     },
   },
+  ark: {
+    setUp: "Set up",
+    open: "Open",
+    intro: "Your plan for a steady financial base, one step at a time. It starts with a small emergency fund.",
+  },
+  customize: {
+    open: "Customize",
+    title: "Customize the Bridge",
+    subtitle: "Choose which cards to show. Hiding a card does not delete anything.",
+    /** Keyed by BridgeCardId (storage/bridgeLayoutStorage). */
+    cards: {
+      thisMonth: {
+        label: "This Month",
+        hint: "Spending so far and your latest entries.",
+      },
+    },
+  },
   efNotice: {
     title: "Your emergency fund may look lower",
     body: "Savings entries now count only if you choose. You have {{amount}} in earlier Savings entries that are not counted. Count them if that money is for emergencies. You can also do this later: tap Emergency Fund below.",

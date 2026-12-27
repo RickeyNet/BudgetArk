@@ -39,6 +39,15 @@ import { describeApy, describeApyGap, parseApyInput } from "../utils/savingsInte
 import NetWorthHistoryCard from "../components/NetWorthHistoryCard";
 import NetWorthProjectionCard from "../components/NetWorthProjectionCard";
 import TrackingStripCard from "../components/TrackingStripCard";
+import ArkProgressCard from "../components/ArkProgressCard";
+import BridgeCustomizeModal from "../components/BridgeCustomizeModal";
+import {
+  getHiddenBridgeCards,
+  setBridgeCardHidden,
+  type BridgeCardId,
+} from "../storage/bridgeLayoutStorage";
+import { computeMilestoneProgress, milestoneSpendInputs } from "../utils/debtTrackerMath";
+import { isArkUntouched, summarizeArk } from "../utils/arkProgress";
 import CashFlowChart, { type CashFlowPoint } from "../components/CashFlowChart";
 import Medal from "../components/Medal";
 import AchievementsScreen from "./AchievementsScreen";
@@ -52,6 +61,7 @@ import {
   categoryIsPureHoldings,
   CachedQuote,
   Debt,
+  DebtMilestonePlan,
   Holding,
   HoldingsSettings,
   NetWorthSnapshot,
@@ -156,6 +166,7 @@ import { buildEntryDateISO, localYearMonth } from "../utils/entryDate";
 import { usePresentAfterDismiss } from "../hooks/usePresentAfterDismiss";
 import {
   getEmergencyFundSource,
+  resolveEmergencyFundAmount,
   resolveEmergencyFundGoal,
   fundSavingsNotice,
   sumUndecidedSavings,
@@ -273,6 +284,10 @@ const BridgeScreen: React.FC = () => {
   // history card's default range.
   const [changePeriod, setChangePeriod] = useState<AccountChangePeriodKey>("30D");
   const [keelTarget, setKeelTarget] = useState(0);
+  const [milestonePlan, setMilestonePlan] = useState<DebtMilestonePlan | null>(null);
+  // Null until read, so a hidden card never flashes on screen first.
+  const [hiddenCards, setHiddenCards] = useState<BridgeCardId[] | null>(null);
+  const [showCustomize, setShowCustomize] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
 
   const [showHoldingsDisclosure, setShowHoldingsDisclosure] = useState(false);
@@ -440,6 +455,23 @@ const BridgeScreen: React.FC = () => {
     []
   );
 
+  useEffect(() => {
+    // An unreadable layout shows everything.
+    getHiddenBridgeCards()
+      .then(setHiddenCards)
+      .catch(() => setHiddenCards([]));
+  }, []);
+
+  const handleSetCardHidden = useCallback(async (id: BridgeCardId, hidden: boolean) => {
+    try {
+      setHiddenCards(await setBridgeCardHidden(id, hidden));
+    } catch (error) {
+      // The checkbox stays as it was, which is what is stored.
+      if (__DEV__) console.error("Failed to save the Bridge layout:", error);
+      triggerHaptic("error");
+    }
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       // Cancellation flag - prevents a slower load from overwriting a newer
@@ -487,6 +519,7 @@ const BridgeScreen: React.FC = () => {
           setSavingsGoals(storedGoals);
           setAssetAccounts(processed.assetAccounts);
           setKeelTarget(keelStep?.targetAmount ?? 1000);
+          setMilestonePlan(milestonePlan);
           const notice = fundSavingsNotice(
             efNoticeSettled,
             processed.entries,
@@ -540,6 +573,28 @@ const BridgeScreen: React.FC = () => {
     () =>
       resolveEmergencyFundGoal({ savingsGoals, assetAccounts, keelTarget, markedSavings }),
     [assetAccounts, savingsGoals, keelTarget, markedSavings],
+  );
+
+  // The Build Your Ark card: same inputs as the Debts tab.
+  const emergencyFundAmount = useMemo(
+    () => resolveEmergencyFundAmount(savingsGoals, assetAccounts, entries),
+    [savingsGoals, assetAccounts, entries]
+  );
+  const ark = useMemo(
+    () =>
+      summarizeArk(
+        milestonePlan,
+        computeMilestoneProgress({
+          plan: milestonePlan,
+          debts,
+          savingsGoals,
+          effectiveReserve: emergencyFundAmount,
+          ...milestoneSpendInputs(entries),
+          formatCurrency,
+        })
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t: the helper output is translated; recompute after a language switch
+    [milestonePlan, debts, savingsGoals, emergencyFundAmount, entries, formatCurrency, t]
   );
 
   // Convert holdings (quoted in their own currency - USD for US listings, the
@@ -1488,6 +1543,16 @@ const BridgeScreen: React.FC = () => {
         <Text style={[styles.screenSubtitle, wide && desktopHeader.text]}>
           {t("bridge.screen.header.subtitle")}
         </Text>
+        <TouchableOpacity
+          style={styles.customizeLink}
+          onPress={() => setShowCustomize(true)}
+          hitSlop={{ top: 8, bottom: 12, left: 16, right: 16 }}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.accountsAddBtn, { color: colors.accent }]}>
+            {t("bridge.screen.customize.open")}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* Card keep-alive warning also surfaces here (the initial tab) so an
@@ -1524,15 +1589,28 @@ const BridgeScreen: React.FC = () => {
       {/* Desktop: the charts take the main column, this month and the
           account lists the side one. One column, in this order, on phones. */}
       <DesktopSplit>
-      <DesktopSide>
-      <TrackingStripCard
-        entries={entries}
-        onAdd={() => navigation.navigate("Budget", { quickAdd: {} })}
-        onOpenEntry={(entryId) => navigation.navigate("Budget", { searchEntryId: entryId })}
-        onOpenBudget={() => navigation.navigate("Budget")}
-        style={{ marginBottom: tokens.gap }}
-      />
-      </DesktopSide>
+      {hiddenCards && !hiddenCards.includes("thisMonth") ? (
+        <DesktopSide>
+          <TrackingStripCard
+            entries={entries}
+            onAdd={() => navigation.navigate("Budget", { quickAdd: {} })}
+            onOpenEntry={(entryId) => navigation.navigate("Budget", { searchEntryId: entryId })}
+            onOpenBudget={() => navigation.navigate("Budget")}
+            style={{ marginBottom: tokens.gap }}
+          />
+        </DesktopSide>
+      ) : null}
+
+      {ark && milestonePlan ? (
+        <DesktopSide>
+          <ArkProgressCard
+            ark={ark}
+            untouched={isArkUntouched(milestonePlan, emergencyFundAmount, preference.currencyCode)}
+            onOpen={() => navigation.navigate("DebtTracker", { openArk: true })}
+            style={{ marginBottom: tokens.gap }}
+          />
+        </DesktopSide>
+      ) : null}
 
       <View ref={anchorBridgeHistory} collapsable={false}>
         <NetWorthHistoryCard
@@ -2525,6 +2603,13 @@ const BridgeScreen: React.FC = () => {
         <ConfirmHost />
       </Modal>
 
+      <BridgeCustomizeModal
+        visible={showCustomize}
+        hiddenCards={hiddenCards ?? []}
+        onSetHidden={(id, hidden) => void handleSetCardHidden(id, hidden)}
+        onClose={() => setShowCustomize(false)}
+      />
+
       <AchievementsScreen
         visible={showAchievements}
         onClose={() => {
@@ -2581,6 +2666,9 @@ const makeStyles = (colors: ThemeColors, tokens: DensityTokens) => {
       fontSize: scale(13),
       color: colors.textMuted,
       textAlign: "center",
+    },
+    customizeLink: {
+      marginTop: 8,
     },
     topHairline: {
       position: "absolute",
