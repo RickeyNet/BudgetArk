@@ -63,6 +63,13 @@ export const budgetScreen: Localized<typeof en> = {
     placeholder: "0,00",
     hint: "La stå tomt for å fjerne grensen.",
   },
+  /** Linking a repeating entry that has already saved for some months. */
+  linkPast: {
+    title: "Allerede med i saldoen?",
+    body: "Denne posten har spart {{amount}} så langt. Er pengene allerede med i saldoen til {{account}}?",
+    included: "Ja, de er med",
+    add: "Nei, legg til",
+  },
   /** Changing or deleting a repeating Savings entry with past months. */
   keepSavings: {
     title: "Beholde tidligere sparing?",

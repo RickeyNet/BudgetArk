@@ -537,6 +537,13 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
       ? storedFundMark
       : forEmergencyFund || (entry && storedFundMark === undefined ? undefined : false);
 
+  // A repeating Savings entry adds up in net worth beside a savings account
+  // that probably holds the same money. Linking counts it once.
+  const suggestAccountLink =
+    isUnlinkedSavings &&
+    recurring &&
+    assetAccounts.some((account) => account.category === "savings" && !account.deletedAt);
+
   // Business tagging covers expenses and income (a client's payment is the
   // business's income). The row is always there: with no business yet it
   // is just the "+ New business" pill, so someone entering by hand can
@@ -1631,6 +1638,14 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
         <View style={styles.field}>
           <Text style={styles.label}>{t("budget.entry.account.label")}</Text>
           <Text style={styles.accountPickerHint}>{t("budget.entry.account.hint")}</Text>
+          {suggestAccountLink && (
+            <Text style={styles.accountLinkTip}>
+              {t("budget.entry.account.linkTip")}
+              {showEmergencyFundToggle && forEmergencyFund
+                ? ` ${t("budget.entry.account.linkTipFund")}`
+                : ""}
+            </Text>
+          )}
           <View style={styles.categoryWrap}>
             <TouchableOpacity
               style={[
@@ -2237,6 +2252,11 @@ const makeStyles = (colors: ThemeColors) =>
       color: colors.textMuted,
       fontSize: 12,
       marginTop: 2,
+    },
+    accountLinkTip: {
+      color: colors.text,
+      fontSize: 12,
+      marginTop: 4,
     },
     accountPickerHint: {
       color: colors.textMuted,

@@ -63,6 +63,13 @@ export const budgetScreen: Localized<typeof en> = {
     placeholder: "0,00",
     hint: "Leer lassen, um das Limit zu entfernen.",
   },
+  /** Linking a repeating entry that has already saved for some months. */
+  linkPast: {
+    title: "Schon im Kontostand enthalten?",
+    body: "Diese Buchung hat bisher {{amount}} angespart. Ist dieses Geld im Kontostand von {{account}} schon enthalten?",
+    included: "Ja, ist enthalten",
+    add: "Nein, hinzufügen",
+  },
   /** Changing or deleting a repeating Savings entry with past months. */
   keepSavings: {
     title: "Bisherige Ersparnisse behalten?",

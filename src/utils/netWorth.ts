@@ -18,7 +18,7 @@ import type {
 import { holdingsTotalValue } from "./holdingsMath";
 import { fulfilledMonthsByBill } from "./billFulfillment";
 import { getEmergencyFundSource } from "./emergencyFund";
-import { isUnlinkedSavings, savedAmount } from "./savingsEntries";
+import { addsUpMonthly, RESERVE_CATEGORIES, savedAmount } from "./savingsEntries";
 
 export type NetWorthTotals = {
   totalAssets: number;
@@ -53,21 +53,9 @@ type NetWorthInput = {
   displayCurrency?: string;
   /** units-per-USD rate table used for the conversion above (static fallback if omitted). */
   rates?: Record<string, number>;
-  /** Decides which months of a repeating Savings entry have come due. */
+  /** Decides which months of a repeating entry have come due. */
   now?: Date;
 };
-
-/**
- * Categories that count toward the user's "savings reserve" - kept in sync
- * with the same set used by `savingsReserve` calculations in
- * DebtTrackerScreen and BudgetScreen so Net Worth reports the same dollars
- * those screens treat as set-aside money.
- */
-const RESERVE_CATEGORIES: ReadonlySet<string> = new Set([
-  "Savings",
-  "Retirement",
-  "Investing",
-]);
 
 export const calculateNetWorthTotals = ({
   entries,
@@ -96,9 +84,9 @@ export const calculateNetWorthTotals = ({
   // applyMissedRecurringLinkedAccountContributions + the Add/Edit handlers in
   // BudgetScreen) - counting them again here would double-count that
   // contribution against the asset balance below.
-  // A repeating Savings entry counts once per month that has come due, like
-  // the emergency fund. Retirement and Investing deliberately still count one
-  // month: that money is usually tracked as an account or holdings too.
+  // A repeating entry counts once per month that has come due. Retirement and
+  // Investing deliberately count one month while such an account is tracked:
+  // its value already holds that money (see addsUpMonthly).
   const fulfilled = fulfilledMonthsByBill(entries);
   const entrySavings = entries
     .filter(
@@ -109,7 +97,7 @@ export const calculateNetWorthTotals = ({
     )
     .reduce(
       (sum, entry) =>
-        sum + (isUnlinkedSavings(entry) ? savedAmount(entry, fulfilled, now) : entry.amount),
+        sum + (addsUpMonthly(entry, assetAccounts) ? savedAmount(entry, fulfilled, now) : entry.amount),
       0,
     );
   const totalAssetBalance = assetAccounts.reduce((sum, account) => sum + account.balance, 0);

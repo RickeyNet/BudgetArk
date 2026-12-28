@@ -64,6 +64,13 @@ export const budgetScreen = {
     placeholder: "0.00",
     hint: "Leave empty to remove limit.",
   },
+  /** Linking a repeating entry that has already saved for some months. */
+  linkPast: {
+    title: "Already in this balance?",
+    body: "This entry has saved {{amount}} so far. Does the balance of {{account}} already include that money?",
+    included: "Yes, it's included",
+    add: "No, add it",
+  },
   /** Changing or deleting a repeating Savings entry with past months. */
   keepSavings: {
     title: "Keep past savings?",

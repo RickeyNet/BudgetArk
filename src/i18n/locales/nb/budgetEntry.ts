@@ -152,6 +152,8 @@ export const budgetEntry: Localized<typeof en> = {
   account: {
     label: "KNYTT TIL KONTO",
     hint: "Innskudd legges til på saldoen til denne kontoen.",
+    linkTip: "Går disse pengene inn på en av disse kontoene? Knytt posten til kontoen, ellers telles pengene to ganger i nettoformuen.",
+    linkTipFund: "De telles da ikke lenger med i bufferen, med mindre du markerer kontoen som buffer på Broen.",
     none: "Ingen",
   },
   business: {

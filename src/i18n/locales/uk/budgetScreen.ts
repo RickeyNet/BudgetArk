@@ -70,6 +70,13 @@ export const budgetScreen: LocalizedPlural<typeof en> = {
     placeholder: "0,00",
     hint: "Залиш порожнім, щоб прибрати ліміт.",
   },
+  /** Linking a repeating entry that has already saved for some months. */
+  linkPast: {
+    title: "Уже є в балансі?",
+    body: "За цим записом уже заощаджено {{amount}}. Ці гроші вже входять до балансу рахунку «{{account}}»?",
+    included: "Так, входять",
+    add: "Ні, додати",
+  },
   /** Changing or deleting a repeating Savings entry with past months. */
   keepSavings: {
     title: "Зберегти минулі заощадження?",

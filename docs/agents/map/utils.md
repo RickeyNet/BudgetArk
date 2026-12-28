@@ -286,7 +286,7 @@ The one-screen view of category limits: every expense category (built- in and cu
 
 ### **linkedAccountRecurring.ts** — Linked Account Recurring Contributions
 Catches up recurring budget entries linked to an asset account (e.g. a monthly transfer into savings): applies every missed month's contribution to the account balance (driven by linkedAccountRecurringApply.ts).
-<sub>~100 lines · exports: `applyMissedRecurringLinkedAccountContributions` · used by 1: linkedAccountRecurringApply.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/linkedAccountRecurring.test.ts`</sub>
+<sub>~100 lines · exports: `applyMissedRecurringLinkedAccountContributions` · used by 1: linkedAccountRecurringApply.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/linkedAccountRecurring.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
 
 ### **linkedAccountRecurringApply.ts** — Linked-Account Recurring Contributions: apply + persist
 The one place the apply-then-save sequence for missed recurring contributions lives.
@@ -310,7 +310,7 @@ The one shared cent-rounding helper. Three independent copies used to exist (con
 
 ### **netWorth.ts** — Net Worth Totals
 Pure net-worth calculation: total assets (asset accounts, savings goals, savings-category budget entries not already credited to an account, and holdings at live quotes) minus total debt.
-<sub>~150 lines · exports: `NetWorthTotals`, `calculateNetWorthTotals` · used by 2: screens/BridgeScreen.tsx, storage/netWorthSnapshotStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/netWorth.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
+<sub>~100 lines · exports: `NetWorthTotals`, `calculateNetWorthTotals` · used by 2: screens/BridgeScreen.tsx, storage/netWorthSnapshotStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/netWorth.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
 
 ### **netWorthAttribution.ts** — Net Worth Attribution
 Why: the Bridge chart says net worth moved by some amount, but not whether the user did that or the stock market did. A good month of saving hidden behind a market drop reads as failure, and a lucky month reads as discipline.
@@ -402,7 +402,7 @@ Strip control characters and null bytes, keeping normal whitespace (space, tab, 
 
 ### **savingsEntries.ts** — Saved Money From Entries
 How much money a Savings entry has put aside so far. A repeating entry is one stored record, so its amount alone says what one month saves, not what has been saved: it counts once for every month that has come due.
-<sub>~150 lines · exports: `isUnlinkedSavings`, `savedMonths`, `savedAmount`, `PastSavingsSplit`, `splitPastSavings` · used by 3: screens/BudgetScreen.tsx, emergencyFund.ts, netWorth.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
+<sub>~200 lines · exports: `isUnlinkedSavings`, `RESERVE_CATEGORIES`, `addsUpMonthly`, `savedMonths`, `savedAmount`, `PastSavingsSplit`, `LinkedPast`, `pastSavingsOnLink`, `splitPastSavings` · used by 3: screens/BudgetScreen.tsx, emergencyFund.ts, netWorth.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
 
 ### **savingsGoals.ts** — Savings Goal Helpers
 Pure logic for the emergency-fund contribution dialog on the Bridge. The screen keeps only its thin shell of state updates and refresh side effects.

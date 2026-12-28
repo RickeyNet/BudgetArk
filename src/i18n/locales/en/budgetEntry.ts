@@ -150,6 +150,8 @@ export const budgetEntry = {
   account: {
     label: "LINK TO ACCOUNT",
     hint: "Contributions will be added to this account's balance.",
+    linkTip: "Does this money go into one of these accounts? Link it, or net worth counts it twice.",
+    linkTipFund: "It then leaves your emergency fund, unless you mark the account as your emergency fund on the Bridge.",
     none: "None",
   },
   business: {

@@ -146,7 +146,7 @@ Each entry: the comment, then `→` the code line right after it (grep it to jum
   → `export const formatBankBalance = (amount: number, currency?: string): string => {`
 
 ### `src/utils/netWorth.ts`
-- … tribution against the asset balance below. A repeating Savings entry counts once per month that has come due, like the emergency fund. Retirement and Investing deliberately still count one month: that money is usually tracked as an account or holdings …  
+- …  here would double-count that contribution against the asset balance below. A repeating entry counts once per month that has come due. Retirement and Investing deliberately count one month while such an account is tracked: its value already holds that money (see …  
   → `const fulfilled = fulfilledMonthsByBill(entries);`
 
 ### `src/utils/netWorthAttribution.ts`
@@ -186,7 +186,7 @@ Each entry: the comment, then `→` the code line right after it (grep it to jum
   → `import type { CategoryName, PendingTransaction } from "../types";`
 
 ### `src/utils/savingsEntries.ts`
-- How to delete a repeating Savings entry (`updated` null), stop it or change its amount without losing the months already saved. Null when nothing past is at stake, or when the edit is about the entry as a whole (another category, account or start month), which applies to every month on purpose.  
+- How to delete a repeating Savings entry (`updated` null), stop it or change its amount without losing the months already saved. Null when nothing past is at stake, or when the edit is about the entry as a whole (another category, account or start month), which applies to every month on purpose. `accounts` decides whether a Retirement or Investing entry adds up (addsUpMonthly).  
   → `export const splitPastSavings = (`
 
 ### `src/utils/searchFilter.ts`

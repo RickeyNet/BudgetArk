@@ -152,6 +152,8 @@ export const budgetEntry: Localized<typeof en> = {
   account: {
     label: "MIT KONTO VERKNÜPFEN",
     hint: "Beiträge werden dem Kontostand dieses Kontos hinzugefügt.",
+    linkTip: "Geht dieses Geld auf eines dieser Konten? Dann verknüpfe es, sonst zählt es im Nettovermögen doppelt.",
+    linkTipFund: "Es zählt dann nicht mehr zum Notgroschen, außer du markierst das Konto auf der Brücke als Notgroschen.",
     none: "Keins",
   },
   business: {

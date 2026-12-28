@@ -152,6 +152,8 @@ export const budgetEntry: Localized<typeof en> = {
   account: {
     label: "KOPPLA TILL KONTO",
     hint: "Insättningar läggs till på det här kontots saldo.",
+    linkTip: "Går pengarna in på något av de här kontona? Koppla posten till kontot, annars räknas pengarna två gånger i nettoförmögenheten.",
+    linkTipFund: "De räknas då inte längre in i bufferten, om du inte markerar kontot som buffert på Bryggan.",
     none: "Inget",
   },
   business: {

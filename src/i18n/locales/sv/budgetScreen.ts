@@ -63,6 +63,13 @@ export const budgetScreen: Localized<typeof en> = {
     placeholder: "0,00",
     hint: "Lämna tomt för att ta bort gränsen.",
   },
+  /** Linking a repeating entry that has already saved for some months. */
+  linkPast: {
+    title: "Ingår det redan i saldot?",
+    body: "Den här posten har sparat {{amount}} hittills. Ingår pengarna redan i saldot för {{account}}?",
+    included: "Ja, de ingår",
+    add: "Nej, lägg till",
+  },
   /** Changing or deleting a repeating Savings entry with past months. */
   keepSavings: {
     title: "Behålla tidigare sparande?",

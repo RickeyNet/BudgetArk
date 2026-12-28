@@ -9,12 +9,16 @@
  * through that transaction instead, never both - the same rule as the budget
  * (utils/billFulfillment). Used by the emergency fund and net worth.
  *
+ * Retirement and Investing entries follow the same rule in net worth, but only
+ * while no retirement or investment account is tracked: that account's value
+ * already holds the money, so adding up months beside it would count it twice.
+ *
  * Because the past is derived from the one record, removing or changing it
  * would rewrite money already saved. splitPastSavings turns those months into
  * ordinary entries, so the user can stop or change the saving and keep them.
  */
 
-import type { BudgetEntry } from "../types";
+import { PURE_HOLDINGS_CATEGORIES, type AssetAccount, type BudgetEntry } from "../types";
 import { entryMonthKey, listUnfulfilledOccurrenceMonths } from "./billFulfillment";
 import { buildEntryDateISO, dayOfMonthFromIso, lastDayOfYearMonth, localYearMonth } from "./entryDate";
 import { getRecurrenceInterval, isEntryActiveInMonth } from "./recurrence";
@@ -30,6 +34,30 @@ export const isUnlinkedSavings = (entry: BudgetEntry): boolean =>
   entry.category === "Savings" &&
   !entry.linkedAccountId &&
   !entry.deletedAt;
+
+/** Categories whose expenses are money set aside, not spent. */
+export const RESERVE_CATEGORIES: ReadonlySet<string> = new Set([
+  "Savings",
+  "Retirement",
+  "Investing",
+]);
+
+/**
+ * Whether net worth counts a repeating entry once per month saved. Savings
+ * always; Retirement and Investing only with no such account tracked.
+ */
+export const addsUpMonthly = (
+  entry: BudgetEntry,
+  accounts: readonly AssetAccount[]
+): boolean =>
+  isUnlinkedSavings(entry) ||
+  (entry.type === "expense" &&
+    RESERVE_CATEGORIES.has(entry.category) &&
+    !entry.linkedAccountId &&
+    !entry.deletedAt &&
+    !accounts.some(
+      (account) => !account.deletedAt && PURE_HOLDINGS_CATEGORIES.includes(account.category)
+    ));
 
 /**
  * The months this entry has saved money in, up to today. `fulfilled` is
@@ -69,21 +97,57 @@ export interface PastSavingsSplit {
   next: BudgetEntry | null;
 }
 
+export interface LinkedPast {
+  /** Money saved in past months that the account may or may not hold already. */
+  total: number;
+  /** Months up to here are settled; the monthly catch-up credits later ones. */
+  lastAppliedMonth: string;
+}
+
+/**
+ * What linking a repeating entry to an account must settle, or null when no
+ * past month is involved. The balance may already include those months, and
+ * the catch-up (utils/linkedAccountRecurring) would add every one of them, so
+ * the user is asked. Months covered by a filed transaction are left out: that
+ * money is on the transaction's own entry.
+ */
+export const pastSavingsOnLink = (
+  original: BudgetEntry,
+  updated: BudgetEntry,
+  fulfilled: FulfilledMonths,
+  now: Date = new Date()
+): LinkedPast | null => {
+  if (original.linkedAccountId || !updated.linkedAccountId || !updated.recurring) return null;
+  const current = localYearMonth(now);
+  if (entryMonthKey(updated.date) >= current) return null;
+  const dueDay = Math.min(dayOfMonthFromIso(updated.date), lastDayOfYearMonth(current));
+  const due =
+    now.getDate() >= dueDay
+      ? current
+      : localYearMonth(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+  return {
+    total: updated.amount * savedMonths(updated, fulfilled, now).length,
+    lastAppliedMonth: due,
+  };
+};
+
 /**
  * How to delete a repeating Savings entry (`updated` null), stop it or change
  * its amount without losing the months already saved. Null when nothing past is
  * at stake, or when the edit is about the entry as a whole (another category,
- * account or start month), which applies to every month on purpose.
+ * account or start month), which applies to every month on purpose. `accounts`
+ * decides whether a Retirement or Investing entry adds up (addsUpMonthly).
  */
 export const splitPastSavings = (
   original: BudgetEntry,
   updated: BudgetEntry | null,
   fulfilled: FulfilledMonths,
+  accounts: readonly AssetAccount[],
   now: Date = new Date()
 ): PastSavingsSplit | null => {
-  if (!original.recurring || !isUnlinkedSavings(original)) return null;
+  if (!original.recurring || !addsUpMonthly(original, accounts)) return null;
   if (updated) {
-    if (!isUnlinkedSavings(updated)) return null;
+    if (updated.category !== original.category || !addsUpMonthly(updated, accounts)) return null;
     if (
       updated.recurring &&
       updated.amount === original.amount &&

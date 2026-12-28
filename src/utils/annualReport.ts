@@ -27,7 +27,7 @@ import { normalizeMerchant } from "../services/connections/merchant";
 
 /**
  * Categories that represent money moved *into* savings rather than spending.
- * Mirrors `RESERVE_CATEGORIES` in `utils/netWorth.ts` so "contributed" here
+ * Mirrors `RESERVE_CATEGORIES` in `utils/savingsEntries.ts` so "contributed" here
  * lines up with what the net-worth math counts as an asset inflow.
  */
 export const RESERVE_CATEGORIES: ReadonlySet<BudgetCategory> = new Set<BudgetCategory>([
