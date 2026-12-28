@@ -30,7 +30,7 @@ Every local notification type is a scheduler module in src/notifications/ that m
 
 ### **check-release.mjs** — Release-note state checker
 Release notes live in two files plus app.json, and the right move (amend the top entry vs. open a new version) depends on whether the top version is already tagged.
-<sub>~100 lines · used by: no indexed source importers</sub>
+<sub>~150 lines · used by: no indexed source importers</sub>
 
 ## `.claude/skills/storage-migration/`
 

@@ -5,10 +5,12 @@
  * Release notes live in two files plus app.json, and the right move
  * (amend the top entry vs. open a new version) depends on whether the top
  * version is already tagged. This reports all of it in one call so the
- * decision is made from facts, not from a guess about what shipped.
+ * decision is made from facts, not from a guess about what shipped. It also
+ * checks the top in-app entry while it is unreleased: short lines, and the
+ * person who reported the issue thanked first.
  *
  * Usage: node .claude/skills/release-note/check-release.mjs
- * Exit 1 if the version strings disagree.
+ * Exit 1 if the version strings disagree or an in-app line is a MISS.
  */
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -76,6 +78,34 @@ if (mismatch) {
 }
 console.log(`\nVerdict: ${verdict}`);
 
+// --- in-app lines (unreleased entry only: shipped notes stay as they are) -----
+const MAX_LINE = 110;
+// The update dialog cuts a first sentence here (summarizeHighlight).
+const MAX_HEADLINE = 100;
+const misses = [];
+if (!tagged) {
+  const listAt = firstEntry.search(/highlights:\s*\[/);
+  const lines = [...firstEntry.slice(listAt).matchAll(/"(?:[^"\\]|\\.)*"/g)].map((m) => JSON.parse(m[0]));
+  if (listAt < 0 || lines.length === 0) misses.push("no highlights could be read from the top entry");
+  lines.forEach((line, i) => {
+    const headline = line.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? line;
+    if (line.length > MAX_LINE) misses.push(`line ${i + 1} is ${line.length} characters (max ${MAX_LINE}): "${line.slice(0, 60)}..."`);
+    else if (headline.length > MAX_HEADLINE) misses.push(`line ${i + 1}: first sentence is ${headline.length} characters (max ${MAX_HEADLINE})`);
+    if (i > 0 && /^thank(s| you)\b/i.test(line)) misses.push(`line ${i + 1} thanks the reporter; move it to line 1`);
+  });
+  const mdAt = mdHeading?.index ?? 0;
+  const mdNext = md.indexOf("\n## v", mdAt + 1);
+  const mdEntry = md.slice(mdAt, mdNext < 0 ? undefined : mdNext);
+  const reporters = new Set([...mdEntry.matchAll(/reported by @?([\w-]+)/gi)].map((m) => m[1]));
+  const mdIntro = mdEntry.split("\n- ")[0];
+  for (const name of reporters) {
+    if (!lines[0]?.includes(name)) misses.push(`${name} reported an issue but is not thanked in line 1`);
+    if (!mdIntro.includes(name)) misses.push(`${name} is not thanked above the bullets in RELEASE_NOTES.md`);
+  }
+  console.log(`\nIn-app lines (${lines.length}): ${misses.length} MISS`);
+  for (const miss of misses) console.log(`  MISS  ${miss}`);
+}
+
 // --- native changes since the last release ----------------------------------
 // Anything here may need a runtimeVersion bump (store build instead of OTA).
 if (lastTag) {
@@ -104,4 +134,4 @@ if (lastTag) {
   }
 }
 
-process.exit(mismatch ? 1 : 0);
+process.exit(mismatch || misses.length ? 1 : 0);

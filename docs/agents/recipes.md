@@ -170,5 +170,6 @@ paragraph = the map summary). Pure logic → `utils/` with a test in
 ## Release note
 
 Skill: `.claude/skills/release-note/`. `check-release.mjs` shows each version
-string, whether the top version is tagged (amend it or ask the user), and the
-native changes since the last tag (whether runtimeVersion needs a bump).
+string, whether the top version is tagged (amend it or ask the user), in-app
+lines that are too long or don't thank the reporter first, and the native
+changes since the last tag (whether runtimeVersion needs a bump).
