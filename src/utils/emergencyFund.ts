@@ -122,18 +122,19 @@ export const resolveEmergencyFundAmount = (
 };
 
 /**
- * The Keel step in Build Your Ark owns the emergency-fund target. A stored
+ * Build Your Ark owns the emergency-fund target: the Keel step, then Deck (see
+ * emergencyFundTarget in debtTrackerMath). A stored
  * emergency_fund goal also carries a targetAmount (stamped when the goal was
  * created), but nothing ever edits that copy, so it goes stale as soon as the
- * user changes Keel. Readers overlay the live target instead; the stored copy
+ * user changes the step. Readers overlay the live target instead; the stored copy
  * is deliberately left alone, which also repairs funds already saved with an
- * old target. A keelTarget of 0 (no plan loaded) keeps the stored one.
+ * old target. A fundTarget of 0 (no plan loaded) keeps the stored one.
  */
-export const withKeelTarget = (goals: SavingsGoal[], keelTarget: number): SavingsGoal[] =>
-  keelTarget > 0
+export const withFundTarget = (goals: SavingsGoal[], fundTarget: number): SavingsGoal[] =>
+  fundTarget > 0
     ? goals.map((goal) =>
-        goal.category === "emergency_fund" && goal.targetAmount !== keelTarget
-          ? { ...goal, targetAmount: keelTarget }
+        goal.category === "emergency_fund" && goal.targetAmount !== fundTarget
+          ? { ...goal, targetAmount: fundTarget }
           : goal
       )
     : goals;
@@ -141,8 +142,8 @@ export const withKeelTarget = (goals: SavingsGoal[], keelTarget: number): Saving
 export interface EmergencyFundGoalInputs {
   savingsGoals: SavingsGoal[];
   assetAccounts: AssetAccount[];
-  /** Keel milestone target (0 when no debt plan yet). */
-  keelTarget: number;
+  /** emergencyFundTarget(...).amount (0 when no debt plan yet). */
+  fundTarget: number;
   /** sumEmergencyFundEntries(entries). */
   markedSavings: number;
 }
@@ -150,9 +151,9 @@ export interface EmergencyFundGoalInputs {
 /**
  * The emergency-fund goal a screen should display, or null when there is
  * nothing to show yet. Resolution order:
- *   1. an explicit emergency_fund SavingsGoal, with the live Keel target
- *      (see withKeelTarget) and the marked Savings entries added in;
- *   2. else a synthetic goal from the Keel milestone target + the marked
+ *   1. an explicit emergency_fund SavingsGoal, with the live target
+ *      (see withFundTarget) and the marked Savings entries added in;
+ *   2. else a synthetic goal from the milestone target + the marked
  *      Savings entries, so the fund appears automatically once either is non-zero;
  *   3. in linked mode (designated savings accounts - see
  *      getEmergencyFundSource) the accounts' total overlays currentAmount,
@@ -163,18 +164,18 @@ export interface EmergencyFundGoalInputs {
 export const resolveEmergencyFundGoal = ({
   savingsGoals,
   assetAccounts,
-  keelTarget,
+  fundTarget,
   markedSavings,
 }: EmergencyFundGoalInputs): SavingsGoal | null => {
-  const explicit = withKeelTarget(savingsGoals, keelTarget).find((goal) => goal.category === "emergency_fund");
+  const explicit = withFundTarget(savingsGoals, fundTarget).find((goal) => goal.category === "emergency_fund");
   const base = explicit
     ? { ...explicit, currentAmount: Math.max(0, explicit.currentAmount + markedSavings) }
-    : (keelTarget > 0 || markedSavings > 0
+    : (fundTarget > 0 || markedSavings > 0
       ? ({
           id: "__keel_ef__",
           name: "Emergency Fund",
           category: "emergency_fund" as const,
-          targetAmount: keelTarget,
+          targetAmount: fundTarget,
           currentAmount: Math.max(0, markedSavings),
           createdAt: "",
           updatedAt: "",
@@ -187,7 +188,7 @@ export const resolveEmergencyFundGoal = ({
       id: "__linked_ef__",
       name: "Emergency Fund",
       category: "emergency_fund" as const,
-      targetAmount: keelTarget,
+      targetAmount: fundTarget,
       createdAt: "",
       updatedAt: "",
     }),

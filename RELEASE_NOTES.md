@@ -1,5 +1,11 @@
 # BudgetArk Release Notes
 
+## v1.12.3 - Your Full Emergency Fund (2026-12-27)
+
+- **The emergency fund follows Build Your Ark from Keel to Deck (user request).** The fund always showed the Keel target, so a user on Deck saw a starter goal they had already passed. `emergencyFundTarget` in `utils/debtTrackerMath.ts` (tested) picks the Keel target on Keel and Hull and the Deck target from Deck on, for the Bridge, the Debts tab and the spreadsheet export. The fund can look less full after the update; balances don't change. "Edit target" opens the matching step (`openFundTarget` route param, was `openKeelTarget`).
+- **The Deck target can be edited (user request).** It was always three months of estimated essentials. The step now has the target editor with 3 and 6 month shortcuts, also once completed. Until a target is saved, the estimate keeps following spending (`deckTargetAmount`, tested). It is saved in the plan's existing `targetAmount`, so there is no storage or sync format change.
+- **Repeating bills count every month in the essentials estimate (bug fix).** `milestoneSpendInputs` summed entries by their own date, so a repeating rent only counted in the month it started and the Deck target came out far too low. It now resolves each month with `entriesForMonth` (a filed transaction replaces its bill) and averages the last 12 complete months, using the month in progress only when there is no other (tested). The months of runway on the Debts tab and the Supplies step's monthly investing use the same average and change with it.
+
 ## v1.12.2 - Emergency Fund, Fixed Up (2026-12-27)
 
 Thank you to maaz5791 on GitHub for reporting the emergency fund problems (#98).

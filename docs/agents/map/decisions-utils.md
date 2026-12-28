@@ -86,8 +86,8 @@ Each entry: the comment, then `→` the code line right after it (grep it to jum
 ### `src/utils/emergencyFund.ts`
 - … ce is the emergency_fund SavingsGoal plus the Savings budget entries the user marked for it (BudgetEntry.forEmergencyFund). Lives apart from utils/savingsGoals deliberately: these helpers are needed by netWorth/achievementDefs/spreadsheetExport, and savingsGoals drags in the uuid package, which pure consumers (and their tests) shouldn't inherit. IMPORTANT for totals: linked EF money already lives in the account …  
   → `import { AssetAccount, BudgetEntry, SavingsGoal } from "../types";`
-- …  was created), but nothing ever edits that copy, so it goes stale as soon as the user changes Keel. Readers overlay the live target instead; the stored copy is deliberately left alone, which also repairs funds already saved with an old target. A keelTarget of 0 (no plan loaded) keeps the stored …  
-  → `export const withKeelTarget = (goals: SavingsGoal[], keelTarget: number): SavingsGoal[] =>`
+- …  created), but nothing ever edits that copy, so it goes stale as soon as the user changes the step. Readers overlay the live target instead; the stored copy is deliberately left alone, which also repairs funds already saved with an old target. A fundTarget of 0 (no plan loaded) keeps the stored …  
+  → `export const withFundTarget = (goals: SavingsGoal[], fundTarget: number): SavingsGoal[] =>`
 
 ### `src/utils/expenseCategoryRows.ts`
 - Only categories with spend this month get a row. A limit alone is deliberately not enough: at the start of a month nearly every limited category sits at $0, and a wall of empty rows under the chart hides the few that matter. Limits for quiet categories stay reachable from the card's "Limits" header link.  

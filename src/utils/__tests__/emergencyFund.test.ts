@@ -10,7 +10,7 @@ import {
   fundSavingsNotice,
   isUndecidedSavingsEntry,
   sumEmergencyFundEntries,
-  withKeelTarget,
+  withFundTarget,
 } from "../emergencyFund";
 import type { AssetAccount, BudgetEntry, SavingsGoal } from "../../types";
 
@@ -144,7 +144,7 @@ describe("resolveEmergencyFundGoal", () => {
     resolveEmergencyFundGoal({
       savingsGoals: [],
       assetAccounts: [],
-      keelTarget: 0,
+      fundTarget: 0,
       markedSavings: 0,
       ...over,
     });
@@ -156,7 +156,7 @@ describe("resolveEmergencyFundGoal", () => {
   it("adds marked entries to the explicit goal and shows the live Keel target", () => {
     const goal = efGoal({ targetAmount: 1200, currentAmount: 300 });
     expect(
-      resolve({ savingsGoals: [goal], keelTarget: 2000, markedSavings: 42 })
+      resolve({ savingsGoals: [goal], fundTarget: 2000, markedSavings: 42 })
     ).toMatchObject({ id: "g1", targetAmount: 2000, currentAmount: 342 });
     expect(goal.targetAmount).toBe(1200);
     // No plan loaded: the stored target is all there is.
@@ -164,7 +164,7 @@ describe("resolveEmergencyFundGoal", () => {
   });
 
   it("synthesises a goal from the Keel target + Savings reserve", () => {
-    expect(resolve({ keelTarget: 3000, markedSavings: 450 })).toMatchObject({
+    expect(resolve({ fundTarget: 3000, markedSavings: 450 })).toMatchObject({
       id: "__keel_ef__",
       category: "emergency_fund",
       targetAmount: 3000,
@@ -172,7 +172,7 @@ describe("resolveEmergencyFundGoal", () => {
     });
     // Either side alone is enough for the fund to appear.
     expect(resolve({ markedSavings: 10 })?.currentAmount).toBe(10);
-    expect(resolve({ keelTarget: 10 })?.targetAmount).toBe(10);
+    expect(resolve({ fundTarget: 10 })?.targetAmount).toBe(10);
   });
 
   it("linked mode overlays the designated accounts' total, keeping the explicit target", () => {
@@ -196,10 +196,10 @@ describe("resolveEmergencyFundGoal", () => {
   });
 });
 
-describe("withKeelTarget", () => {
+describe("withFundTarget", () => {
   it("overlays only the emergency fund's target", () => {
     const travel = efGoal({ id: "g2", category: "travel", targetAmount: 700 });
-    const result = withKeelTarget([efGoal({ targetAmount: 1200 }), travel], 1500);
+    const result = withFundTarget([efGoal({ targetAmount: 1200 }), travel], 1500);
     expect(result[0].targetAmount).toBe(1500);
     expect(result[1]).toBe(travel);
   });

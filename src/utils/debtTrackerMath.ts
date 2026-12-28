@@ -25,6 +25,9 @@ import type {
   SavingsGoal,
 } from "../types";
 import { t } from "../i18n/translate";
+import { entriesForMonth } from "./billFulfillment";
+import { localYearMonth } from "./entryDate";
+import { shiftMonthKey } from "./recurringBillDetection";
 
 /* ────────────────────────────── Totals ────────────────────────────── */
 
@@ -92,7 +95,7 @@ export const summarizeDebtTotals = (debts: Debt[]): DebtTotals => {
 
 /* ──────────────────────────── Milestones ──────────────────────────── */
 
-/** A milestone step with its live progress ring + labels resolved. */
+/** What the household can't skip: the basis of the 3 to 6 month fund. */
 const ESSENTIAL_CATEGORIES: readonly string[] = [
   "Housing",
   "Utilities",
@@ -105,25 +108,44 @@ const ESSENTIAL_CATEGORIES: readonly string[] = [
 /** Assumed monthly essentials until any have been logged. */
 const DEFAULT_MONTHLY_ESSENTIALS = 3000;
 
-/** Average per month that has any such spending; `fallback` when none does. */
+/** Complete months the averages look back over. */
+const SPEND_LOOKBACK_MONTHS = 12;
+
+/**
+ * Average per month that has any such spending; `fallback` when none does.
+ * Months come from entriesForMonth, so a repeating bill counts in every month
+ * it is due, not only the one it started in. The month in progress is only
+ * used when no complete month has any, since it would drag the average down.
+ */
 const averageMonthlySpend = (
   entries: BudgetEntry[],
   categories: readonly string[],
-  fallback: number
+  fallback: number,
+  now: Date
 ): number => {
-  const byMonth = new Map<string, number>();
-  for (const entry of entries) {
-    if (entry.type !== "expense" || !categories.includes(entry.category)) continue;
-    const month = entry.date.slice(0, 7);
-    byMonth.set(month, (byMonth.get(month) ?? 0) + entry.amount);
-  }
-  if (byMonth.size === 0) return fallback;
-  return [...byMonth.values()].reduce((sum, value) => sum + value, 0) / byMonth.size;
+  // Every expense stays in until the month is resolved: a transaction filed
+  // under another category still stands in for its bill.
+  const expenses = entries.filter((entry) => entry.type === "expense");
+  const spentIn = (monthKey: string): number | null => {
+    const matching = entriesForMonth(expenses, monthKey).filter((entry) =>
+      categories.includes(entry.category)
+    );
+    return matching.length === 0
+      ? null
+      : matching.reduce((sum, entry) => sum + entry.amount, 0);
+  };
+  const current = localYearMonth(now);
+  const complete = Array.from({ length: SPEND_LOOKBACK_MONTHS }, (_, i) =>
+    spentIn(shiftMonthKey(current, -(i + 1)))
+  ).filter((total): total is number => total !== null);
+  if (complete.length === 0) return spentIn(current) ?? fallback;
+  return complete.reduce((sum, value) => sum + value, 0) / complete.length;
 };
 
 /** The entry-based inputs of the milestones, for the Debts tab and the Bridge. */
 export const milestoneSpendInputs = (
-  entries: BudgetEntry[]
+  entries: BudgetEntry[],
+  now: Date = new Date()
 ): Pick<
   MilestoneProgressInput,
   "monthlyEssentialsEstimate" | "retirementInvestingMonthly"
@@ -131,10 +153,45 @@ export const milestoneSpendInputs = (
   monthlyEssentialsEstimate: averageMonthlySpend(
     entries,
     ESSENTIAL_CATEGORIES,
-    DEFAULT_MONTHLY_ESSENTIALS
+    DEFAULT_MONTHLY_ESSENTIALS,
+    now
   ),
-  retirementInvestingMonthly: averageMonthlySpend(entries, ["Retirement", "Investing"], 0),
+  retirementInvestingMonthly: averageMonthlySpend(entries, ["Retirement", "Investing"], 0, now),
 });
+
+/**
+ * The Deck step's target: what the user saved, else three months of essentials.
+ * The estimate keeps following their spending until they save a number.
+ */
+export const deckTargetAmount = (
+  savedTarget: number | undefined,
+  monthlyEssentialsEstimate: number
+): number => savedTarget || Math.max(0, Math.round(monthlyEssentialsEstimate * 3));
+
+export interface EmergencyFundTarget {
+  /** The step that owns the target, so "Edit target" opens it. */
+  stepKey: "keel" | "deck";
+  /** 0 when there is no plan yet. */
+  amount: number;
+}
+
+/**
+ * Keel and Deck are two sizes of the same emergency fund: a starter cushion,
+ * then 3 to 6 months. The fund aims at Keel until the user reaches Deck, and at
+ * Deck from there on. Follows the current step, not the completed ones, because
+ * the user can set any step as current.
+ */
+export const emergencyFundTarget = (
+  plan: DebtMilestonePlan | null,
+  monthlyEssentialsEstimate: number
+): EmergencyFundTarget => {
+  const saved = (key: DebtMilestoneKey) =>
+    plan?.steps.find((step) => step.key === key)?.targetAmount;
+  if (!plan || plan.currentStepKey === "keel" || plan.currentStepKey === "hull") {
+    return { stepKey: "keel", amount: saved("keel") ?? 0 };
+  }
+  return { stepKey: "deck", amount: deckTargetAmount(saved("deck"), monthlyEssentialsEstimate) };
+};
 
 export interface ComputedMilestone {
   key: DebtMilestoneKey;
@@ -249,9 +306,11 @@ export const computeMilestoneProgress = (
     }
 
     if (step.key === "deck") {
-      const target = step.targetAmount || monthlyEssentialsEstimate * 3;
+      const target = deckTargetAmount(step.targetAmount, monthlyEssentialsEstimate);
       return {
         ...step,
+        // Always a number, so the step offers the target editor before one is saved.
+        targetAmount: target,
         ...stepText("deck"),
         progress: towardTargetRatio(effectiveReserve, target),
         metricLabel: ratio(effectiveReserve, target),

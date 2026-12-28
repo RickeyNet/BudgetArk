@@ -118,7 +118,7 @@ import {
 import { rescheduleCardKeepAliveReminders } from "../notifications/cardKeepAliveReminders";
 import { getSavingsGoals } from "../storage/savingsGoalStorage";
 import { getAssetAccounts } from "../storage/assetAccountStorage";
-import { getEmergencyFundSource, sumEmergencyFundEntries, withKeelTarget } from "../utils/emergencyFund";
+import { getEmergencyFundSource, sumEmergencyFundEntries, withFundTarget } from "../utils/emergencyFund";
 import { getBudgetEntries, addBudgetEntry, deleteBudgetEntries } from "../storage/budgetStorage";
 import LoadErrorBanner from "../components/LoadErrorBanner";
 import { syncNetWorthSnapshot } from "../storage/netWorthSnapshotStorage";
@@ -152,6 +152,7 @@ import {
   summarizeDebtTotals,
   type ComputedMilestone,
   type PayoffStrategy,
+  emergencyFundTarget,
   milestoneSpendInputs,
 } from "../utils/debtTrackerMath";
 import { keelDebtSuggestion } from "../utils/arkProgress";
@@ -181,6 +182,12 @@ const FAB_SIZE = 52;
 
 
 type DebtOwnerFilter = "all" | DebtOwner;
+
+/** A step's target as the editor shows it; empty when it has none. */
+const targetText = (step: ComputedMilestone | undefined): string =>
+  typeof step?.targetAmount === "number" && Number.isFinite(step.targetAmount)
+    ? String(Math.round(step.targetAmount))
+    : "";
 
 const formatPayoffMonths = (t: TFunction, months: number): string => {
   if (!Number.isFinite(months)) return t("debts.screen.payoff.notSolvable");
@@ -277,15 +284,11 @@ const DebtTrackerScreen: React.FC = () => {
     moorings: false,
     sail: false,
   });
-  const [targetDraftByStep, setTargetDraftByStep] = useState<Record<DebtMilestoneKey, string>>({
-    keel: "",
-    hull: "",
-    deck: "",
-    supplies: "",
-    gather_animals: "",
-    moorings: "",
-    sail: "",
-  });
+  // Only what was typed since the screen opened; a step without a draft shows
+  // its own target, so Deck's estimate stays live until the user types.
+  const [targetDraftByStep, setTargetDraftByStep] = useState<
+    Partial<Record<DebtMilestoneKey, string>>
+  >({});
   const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([]);
   /** A storage read failed on the last load - see LoadErrorBanner. */
   const [loadError, setLoadError] = useState(false);
@@ -374,16 +377,7 @@ const DebtTrackerScreen: React.FC = () => {
   const { noteWin, showNudgeToast, openTipJar } = useTipJar();
 
   const primeMilestonesModal = useCallback((plan: DebtMilestonePlan) => {
-    setTargetDraftByStep((prev) => {
-      const nextDraft = { ...prev };
-      plan.steps.forEach((step) => {
-        nextDraft[step.key] =
-          typeof step.targetAmount === "number" && Number.isFinite(step.targetAmount)
-            ? String(Math.round(step.targetAmount))
-            : "";
-      });
-      return nextDraft;
-    });
+    setTargetDraftByStep({});
     const currentStep = plan.steps.find((step) => step.key === plan.currentStepKey);
     const shouldExpandCurrent = !!currentStep && !currentStep.isCompleted;
     setExpandedMilestones({
@@ -642,9 +636,9 @@ const DebtTrackerScreen: React.FC = () => {
   const allMilestonesCompleted =
     computedMilestones.length > 0 && computedMilestones.every((step) => step.isCompleted);
   const runwayMonths = monthlyEssentialsEstimate > 0 ? effectiveReserve / monthlyEssentialsEstimate : 0;
+  const fundTarget = emergencyFundTarget(milestonePlan, monthlyEssentialsEstimate);
   const activeSavingsGoal = React.useMemo(() => {
-    const keelTarget = milestonePlan?.steps.find((step) => step.key === "keel")?.targetAmount ?? 0;
-    const openGoals = withKeelTarget(savingsGoals, keelTarget)
+    const openGoals = withFundTarget(savingsGoals, fundTarget.amount)
       .map((goal) =>
         goal.category === "emergency_fund" ? { ...goal, currentAmount: effectiveReserve } : goal
       )
@@ -652,7 +646,7 @@ const DebtTrackerScreen: React.FC = () => {
     if (openGoals.length === 0) return null;
     const emergencyGoal = openGoals.find((goal) => goal.category === "emergency_fund");
     return emergencyGoal || openGoals[0];
-  }, [effectiveReserve, milestonePlan, savingsGoals]);
+  }, [effectiveReserve, fundTarget.amount, savingsGoals]);
 
   // Payoff comparison calculations for Hull step.
   // Hull covers non-mortgage debt (credit + car), so the simulator should
@@ -665,7 +659,9 @@ const DebtTrackerScreen: React.FC = () => {
   );
   // Follows the target as it is typed. A suggestion only: nothing is capped.
   const keelSuggestion = keelDebtSuggestion(
-    parseMoneyInput(targetDraftByStep.keel) ?? NaN,
+    parseMoneyInput(
+      targetDraftByStep.keel ?? targetText(computedMilestones.find((step) => step.key === "keel"))
+    ) ?? NaN,
     payoffActiveDebts.reduce((sum, debt) => sum + debt.balance, 0),
     preference.currencyCode
   );
@@ -1250,19 +1246,21 @@ const DebtTrackerScreen: React.FC = () => {
   }, [milestonePlan, primeMilestonesModal]);
 
   // The Bridge navigates here with openArk (its Build Your Ark card) or
-  // openKeelTarget ("Edit target" in the emergency-fund dialog) set. Waits
+  // openFundTarget ("Edit target" in the emergency-fund dialog) set. Waits
   // for the plan (first visit to this tab loads it) and is deferred like
   // openHistory above.
   React.useEffect(() => {
-    const openKeelTarget = route.params?.openKeelTarget;
-    if ((!openKeelTarget && !route.params?.openArk) || !milestonePlan) return;
+    const openFundTarget = route.params?.openFundTarget;
+    if ((!openFundTarget && !route.params?.openArk) || !milestonePlan) return;
     const task = InteractionManager.runAfterInteractions(() => {
       openMilestonesModal();
-      if (openKeelTarget) setExpandedMilestones((current) => ({ ...current, keel: true }));
-      navigation.setParams({ openKeelTarget: undefined, openArk: undefined });
+      if (openFundTarget) {
+        setExpandedMilestones((current) => ({ ...current, [fundTarget.stepKey]: true }));
+      }
+      navigation.setParams({ openFundTarget: undefined, openArk: undefined });
     });
     return () => task.cancel();
-  }, [milestonePlan, navigation, openMilestonesModal, route.params?.openArk, route.params?.openKeelTarget]);
+  }, [fundTarget.stepKey, milestonePlan, navigation, openMilestonesModal, route.params?.openArk, route.params?.openFundTarget]);
 
   const toggleMilestoneExpanded = useCallback((key: DebtMilestoneKey) => {
     setExpandedMilestones((current) => ({ ...current, [key]: !current[key] }));
@@ -1277,19 +1275,20 @@ const DebtTrackerScreen: React.FC = () => {
   );
 
   const bumpMilestoneTargetDraft = useCallback(
-    (key: DebtMilestoneKey, amount: number) => {
+    (step: ComputedMilestone, amount: number) => {
       setTargetDraftByStep((current) => {
-        const base = parseMoneyInput(current[key] || "0") ?? NaN;
+        const base = parseMoneyInput((current[step.key] ?? targetText(step)) || "0") ?? NaN;
         const next = Math.max(0, (Number.isFinite(base) ? base : 0) + amount);
-        return { ...current, [key]: String(Math.round(next)) };
+        return { ...current, [step.key]: String(Math.round(next)) };
       });
     },
     []
   );
 
   const handleSaveMilestoneTarget = useCallback(
-    async (key: DebtMilestoneKey) => {
-      const raw = targetDraftByStep[key];
+    async (step: ComputedMilestone) => {
+      const { key } = step;
+      const raw = targetDraftByStep[key] ?? targetText(step);
       const parsed = parseMoneyInput(raw) ?? NaN;
       if (Number.isNaN(parsed) || parsed <= 0) return;
       const nextPlan = await updateDebtMilestoneStep(key, {
@@ -1913,12 +1912,12 @@ const DebtTrackerScreen: React.FC = () => {
             placeholder={t("debts.screen.milestones.targetPlaceholder")}
             placeholderTextColor={colors.textMuted}
             keyboardType="decimal-pad"
-            value={targetDraftByStep[step.key] || ""}
+            value={targetDraftByStep[step.key] ?? targetText(step)}
             onChangeText={(value) => setMilestoneTargetDraft(step.key, value)}
           />
           <TouchableOpacity
             style={[styles.msTargetSaveBtn, { backgroundColor: colors.bg }]}
-            onPress={() => handleSaveMilestoneTarget(step.key)}
+            onPress={() => handleSaveMilestoneTarget(step)}
           >
             <Text style={styles.msTargetSaveText}>{t("debts.screen.milestones.saveTarget")}</Text>
           </TouchableOpacity>
@@ -1926,18 +1925,31 @@ const DebtTrackerScreen: React.FC = () => {
       ) : null}
       {typeof step.targetAmount === "number" ? (
         <View style={styles.msTargetQuickRow}>
+          {step.key === "deck" && monthlyEssentialsEstimate > 0
+            ? [3, 6].map((count) => (
+                <TouchableOpacity
+                  key={`months-${count}`}
+                  style={[styles.msTargetQuickBtn, { borderColor: colors.cardBorder }]}
+                  onPress={() =>
+                    setMilestoneTargetDraft("deck", String(Math.round(monthlyEssentialsEstimate * count)))
+                  }
+                >
+                  <Text style={styles.msTargetQuickText}>{t("debts.screen.payoff.months", { count })}</Text>
+                </TouchableOpacity>
+              ))
+            : null}
           {(step.key === "keel" ? [50, 100, 500] : [100, 250, 500]).map((amount) => (
             <TouchableOpacity
               key={amount}
               style={[styles.msTargetQuickBtn, { borderColor: colors.cardBorder }]}
-              onPress={() => bumpMilestoneTargetDraft(step.key, amount)}
+              onPress={() => bumpMilestoneTargetDraft(step, amount)}
             >
               <Text style={styles.msTargetQuickText}>+{amount}</Text>
             </TouchableOpacity>
           ))}
           <TouchableOpacity
             style={[styles.msTargetQuickBtn, { borderColor: colors.cardBorder }]}
-            onPress={() => bumpMilestoneTargetDraft(step.key, -100)}
+            onPress={() => bumpMilestoneTargetDraft(step, -100)}
           >
             <Text style={styles.msTargetQuickText}>-100</Text>
           </TouchableOpacity>
@@ -2189,9 +2201,9 @@ const DebtTrackerScreen: React.FC = () => {
                         </View>
                       </View>
                       <Text style={styles.msStepDescription}>{getMilestoneCongratsMessage(t, step.key)}</Text>
-                      {/* Keel's target is also the emergency fund's target, so it
-                          stays editable after the step is done. */}
-                      {step.key === "keel" ? renderTargetEditor(step) : null}
+                      {/* Keel's and Deck's targets are also the emergency fund's
+                          target, so they stay editable after the step is done. */}
+                      {step.key === "keel" || step.key === "deck" ? renderTargetEditor(step) : null}
                       <View style={styles.msStepActionRow}>
                         <TouchableOpacity
                           style={[styles.msStepActionBtn, { borderColor: colors.cardBorder, backgroundColor: colors.bg }]}

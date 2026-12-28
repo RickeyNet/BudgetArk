@@ -18,6 +18,17 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.12.3",
+    title: "Your Full Emergency Fund",
+    releasedAt: "2026-12-27",
+    highlights: [
+      "On the Deck step or later, your emergency fund now aims for your Deck target.",
+      "New: set your own Deck target, or tap 3 or 6 months of essentials.",
+      "Repeating bills now count every month toward your essentials, so your Deck target may go up.",
+      "Edit target opens the step you're on: Keel to start, Deck after that.",
+    ],
+  },
+  {
     version: "1.12.2",
     title: "Emergency Fund, Fixed Up",
     releasedAt: "2026-12-27",

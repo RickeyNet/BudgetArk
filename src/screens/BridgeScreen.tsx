@@ -46,7 +46,7 @@ import {
   setBridgeCardHidden,
   type BridgeCardId,
 } from "../storage/bridgeLayoutStorage";
-import { computeMilestoneProgress, milestoneSpendInputs } from "../utils/debtTrackerMath";
+import { computeMilestoneProgress, emergencyFundTarget, milestoneSpendInputs } from "../utils/debtTrackerMath";
 import { isArkUntouched, summarizeArk } from "../utils/arkProgress";
 import CashFlowChart, { type CashFlowPoint } from "../components/CashFlowChart";
 import Medal from "../components/Medal";
@@ -283,7 +283,6 @@ const BridgeScreen: React.FC = () => {
   // Window the rise/drop deltas compare against. 30D matches the net-worth
   // history card's default range.
   const [changePeriod, setChangePeriod] = useState<AccountChangePeriodKey>("30D");
-  const [keelTarget, setKeelTarget] = useState(0);
   const [milestonePlan, setMilestonePlan] = useState<DebtMilestonePlan | null>(null);
   // Null until read, so a hidden card never flashes on screen first.
   const [hiddenCards, setHiddenCards] = useState<BridgeCardId[] | null>(null);
@@ -502,7 +501,6 @@ const BridgeScreen: React.FC = () => {
           ]);
           if (cancelled) return;
 
-          const keelStep = milestonePlan.steps.find((step) => step.key === "keel");
           // Apply + persist missed recurring contributions via the shared
           // shell - it owns the save-order invariant that prevents
           // double-crediting (see linkedAccountRecurringApply.ts).
@@ -518,7 +516,6 @@ const BridgeScreen: React.FC = () => {
           setKeepAliveDismissals(storedKeepAliveDismissals);
           setSavingsGoals(storedGoals);
           setAssetAccounts(processed.assetAccounts);
-          setKeelTarget(keelStep?.targetAmount ?? 1000);
           setMilestonePlan(milestonePlan);
           const notice = fundSavingsNotice(
             efNoticeSettled,
@@ -569,10 +566,16 @@ const BridgeScreen: React.FC = () => {
   // utils/emergencyFund.resolveEmergencyFundGoal.
   const efSource = useMemo(() => getEmergencyFundSource(assetAccounts), [assetAccounts]);
 
+  const spendInputs = useMemo(() => milestoneSpendInputs(entries), [entries]);
+  const fundTarget = emergencyFundTarget(
+    milestonePlan,
+    spendInputs.monthlyEssentialsEstimate
+  ).amount;
+
   const emergencyFundGoal = useMemo(
     () =>
-      resolveEmergencyFundGoal({ savingsGoals, assetAccounts, keelTarget, markedSavings }),
-    [assetAccounts, savingsGoals, keelTarget, markedSavings],
+      resolveEmergencyFundGoal({ savingsGoals, assetAccounts, fundTarget, markedSavings }),
+    [assetAccounts, savingsGoals, fundTarget, markedSavings],
   );
 
   // The Build Your Ark card: same inputs as the Debts tab.
@@ -589,12 +592,12 @@ const BridgeScreen: React.FC = () => {
           debts,
           savingsGoals,
           effectiveReserve: emergencyFundAmount,
-          ...milestoneSpendInputs(entries),
+          ...spendInputs,
           formatCurrency,
         })
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- t: the helper output is translated; recompute after a language switch
-    [milestonePlan, debts, savingsGoals, emergencyFundAmount, entries, formatCurrency, t]
+    [milestonePlan, debts, savingsGoals, emergencyFundAmount, spendInputs, formatCurrency, t]
   );
 
   // Convert holdings (quoted in their own currency - USD for US listings, the
@@ -1444,7 +1447,7 @@ const BridgeScreen: React.FC = () => {
       setEfContribInvalid(true);
       return;
     }
-    const change = planEmergencyFundChange(savingsGoals, markedSavings, amount, keelTarget);
+    const change = planEmergencyFundChange(savingsGoals, markedSavings, amount, fundTarget);
     if (!change) return;
     if (change.goals) {
       setSavingsGoals(change.goals);
@@ -1469,7 +1472,7 @@ const BridgeScreen: React.FC = () => {
     setShowEfContribModal(false);
     setEfContribAmount("");
     void refreshAchievements();
-  }, [efContribAmount, efSource.linked, keelTarget, refreshAchievements, refreshNetWorthSnapshots, savingsGoals, markedSavings, t]);
+  }, [efContribAmount, efSource.linked, fundTarget, refreshAchievements, refreshNetWorthSnapshots, savingsGoals, markedSavings, t]);
 
   /** The notice is one-time: gone for good once dismissed or acted on. */
   const handleSettleEfNotice = useCallback(async () => {
@@ -1509,10 +1512,10 @@ const BridgeScreen: React.FC = () => {
     );
   }, [formatCurrency, handleSettleEfNotice, refreshAchievements, t, undecidedSavings]);
 
-  /** The target lives on the Keel step, so editing it opens Build Your Ark there. */
+  /** The target lives on a Build Your Ark step (Keel, then Deck): open it there. */
   const handleEditEfTarget = useCallback(() => {
     setShowEfContribModal(false);
-    presentAfterDismiss(() => navigation.navigate("DebtTracker", { openKeelTarget: true }));
+    presentAfterDismiss(() => navigation.navigate("DebtTracker", { openFundTarget: true }));
   }, [navigation, presentAfterDismiss]);
 
   /** "Later" on the keep-alive banner: mute that card for this month. */

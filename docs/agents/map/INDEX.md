@@ -10,8 +10,8 @@
 | [storage](storage.md) | Storage (encrypted persistence, one module per domain) | 57 | 7,500 | 37 |
 | [sync](sync.md) | P2P LAN partner sync | 11 | 3,380 | 11 |
 | [services](services.md) | Services (bank connections, backups, attachments, quotes) | 32 | 7,380 | 27 |
-| [utils](utils.md) | Utils (pure logic - the tested core) | 120 | 30,120 | 120 |
-| [data](data.md) | Static data + lessons (release notes, spotlights, lesson content + lesson UI, templates) | 53 | 10,910 | 14 |
+| [utils](utils.md) | Utils (pure logic - the tested core) | 120 | 30,170 | 120 |
+| [data](data.md) | Static data + lessons (release notes, spotlights, lesson content + lesson UI, templates) | 53 | 10,960 | 14 |
 | [platform](platform.md) | Platform (desktop/web policies + bridges) | 33 | 3,440 | 19 |
 | [theme-i18n](theme-i18n.md) | Theme + i18n | 26 | 3,320 | 7 |
 | [app-shell](app-shell.md) | App shell (root, navigation, providers, hooks, notifications, onboarding, misc) | 34 | 7,400 | 11 |

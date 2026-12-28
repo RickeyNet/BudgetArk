@@ -21,6 +21,7 @@ import { Platform } from "react-native";
 import { waitForIosModalTeardown } from "./iosNativeShare";
 import { deleteLocalFileQuietly, shareLocalFileThenDelete } from "./shareTempFile";
 import { roundToCents } from "./money";
+import { emergencyFundTarget, milestoneSpendInputs } from "./debtTrackerMath";
 import { debtTypeOf } from "./debtType";
 import { getDebts, getPayments } from "../storage/debtStorage";
 import {
@@ -48,7 +49,7 @@ import {
   SavingsGoal,
 } from "../types";
 import { getRecurrenceInterval } from "./recurrence";
-import { resolveEmergencyFundAmount, getEmergencyFundSource, withKeelTarget } from "./emergencyFund";
+import { resolveEmergencyFundAmount, getEmergencyFundSource, withFundTarget } from "./emergencyFund";
 import { t } from "../i18n/translate";
 
 export type SpreadsheetFormat = "csv" | "xlsx";
@@ -1269,15 +1270,17 @@ export const exportSpreadsheet = async (
   const personNameById = new Map(people.map((p) => [p.id, p.name]));
 
   // Build the savings-goal list shown in the spreadsheet. If the user has no
-  // explicit emergency_fund goal but is tracking one via the Keel milestone
+  // explicit emergency_fund goal but is tracking one via Build Your Ark
   // and marked Savings budget entries (the same derivation
   // BridgeScreen runs), synthesize a row so the spreadsheet matches what the
   // Accounts UI displays. The synthetic row carries DERIVED_EMERGENCY_FUND_ID
   // so spreadsheetImport.rowToSavingsGoal can skip it on round-trip.
-  // An explicit fund shows the live Keel target, as the app does.
-  const keelTarget =
-    milestonePlan?.steps.find((step) => step.key === "keel")?.targetAmount ?? 0;
-  const goalsForSheet: SavingsGoal[] = [...withKeelTarget(savingsGoals, keelTarget)];
+  // An explicit fund shows the live Build Your Ark target, as the app does.
+  const fundTarget = emergencyFundTarget(
+    milestonePlan,
+    milestoneSpendInputs(budgetEntries).monthlyEssentialsEstimate
+  ).amount;
+  const goalsForSheet: SavingsGoal[] = [...withFundTarget(savingsGoals, fundTarget)];
   const hasExplicitEmergencyFund = savingsGoals.some(
     (goal) => goal.category === "emergency_fund"
   );
@@ -1289,12 +1292,12 @@ export const exportSpreadsheet = async (
     // Same balance the app shows: designated accounts, else the Savings
     // entries marked for the fund (never below zero).
     const currentAmount = resolveEmergencyFundAmount(savingsGoals, assetAccounts, budgetEntries);
-    if (keelTarget > 0 || currentAmount > 0) {
+    if (fundTarget > 0 || currentAmount > 0) {
       goalsForSheet.push({
         id: DERIVED_EMERGENCY_FUND_ID,
         name: "Emergency Fund",
         category: "emergency_fund",
-        targetAmount: keelTarget,
+        targetAmount: fundTarget,
         currentAmount,
         createdAt: "",
         updatedAt: "",

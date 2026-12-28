@@ -2,7 +2,7 @@
   "name": "budgetark-desktop",
   "productName": "BudgetArk",
   "desktopName": "budgetark.desktop",
-  "version": "1.12.2",
+  "version": "1.12.3",
   "private": true,
   "description": "Windows and Linux shell for BudgetArk",
   "homepage": "https://budgetark.app",

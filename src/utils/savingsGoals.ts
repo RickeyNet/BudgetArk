@@ -17,7 +17,7 @@ import { generateUUID } from "./uuid";
 export const applyEmergencyFundContribution = (
   goals: SavingsGoal[],
   amount: number,
-  keelTarget: number,
+  fundTarget: number,
   nowIso: string = new Date().toISOString()
 ): SavingsGoal[] | null => {
   if (!Number.isFinite(amount) || amount === 0) return null;
@@ -39,7 +39,7 @@ export const applyEmergencyFundContribution = (
       id: generateUUID(),
       name: "Emergency Fund",
       category: "emergency_fund",
-      targetAmount: keelTarget,
+      targetAmount: fundTarget,
       currentAmount: Math.max(0, amount),
       createdAt: nowIso,
       updatedAt: nowIso,
@@ -71,7 +71,7 @@ export const planEmergencyFundChange = (
   goals: SavingsGoal[],
   markedSavings: number,
   amount: number,
-  keelTarget: number,
+  fundTarget: number,
   nowIso: string = new Date().toISOString()
 ): EmergencyFundChange | null => {
   if (!Number.isFinite(amount) || amount === 0) return null;
@@ -81,7 +81,7 @@ export const planEmergencyFundChange = (
   const delta = Math.max(0, Math.max(0, stored) + amount) - stored;
   const goalDelta = toCents(Math.max(-goalAmount, delta));
   return {
-    goals: applyEmergencyFundContribution(goals, goalDelta, keelTarget, nowIso),
+    goals: applyEmergencyFundContribution(goals, goalDelta, fundTarget, nowIso),
     entryAmount: toCents(delta - goalDelta),
   };
 };

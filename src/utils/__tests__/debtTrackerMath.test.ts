@@ -14,6 +14,7 @@ import type { Debt, DebtMilestoneKey, DebtMilestonePlan } from "../../types";
 import { FIXTURE_TIME, makeBudgetEntry, makeDebt, makeSavingsGoal } from "../../__tests__/fixtures";
 import {
   computeMilestoneProgress,
+  emergencyFundTarget,
   milestoneSpendInputs,
   shouldPromoteSecuredDebts,
   sortDebtsForPayoff,
@@ -506,25 +507,105 @@ describe("sortDebtsForPayoff", () => {
 });
 
 describe("milestoneSpendInputs", () => {
-  const spend = (category: string, amount: number, date: string) =>
-    makeBudgetEntry({ id: `${category}-${date}-${amount}`, type: "expense", category, amount, date });
+  const NOW = new Date(2026, 3, 10); // 10 April 2026
+  const spend = (
+    category: string,
+    amount: number,
+    day: string,
+    over: Partial<Parameters<typeof makeBudgetEntry>[0]> = {}
+  ) =>
+    makeBudgetEntry({
+      id: `${category}-${day}-${amount}`,
+      type: "expense",
+      category,
+      amount,
+      date: `${day}T12:00:00.000Z`,
+      ...over,
+    });
+  const essentials = (entries: ReturnType<typeof spend>[]) =>
+    milestoneSpendInputs(entries, NOW).monthlyEssentialsEstimate;
 
   it("averages over the months that have such spending", () => {
     expect(
-      milestoneSpendInputs([
-        spend("Housing", 1000, "2026-01-05T12:00:00.000Z"),
-        spend("Grocery", 200, "2026-01-09T12:00:00.000Z"),
-        spend("Housing", 1400, "2026-03-05T12:00:00.000Z"),
-        spend("Investing", 300, "2026-03-06T12:00:00.000Z"),
-        spend("Restaurant", 999, "2026-02-06T12:00:00.000Z"),
-      ])
+      milestoneSpendInputs(
+        [
+          spend("Housing", 1000, "2026-01-05"),
+          spend("Grocery", 200, "2026-01-09"),
+          spend("Housing", 1400, "2026-03-05"),
+          spend("Investing", 300, "2026-03-06"),
+          spend("Restaurant", 999, "2026-02-06"),
+        ],
+        NOW
+      )
     ).toEqual({ monthlyEssentialsEstimate: 1300, retirementInvestingMonthly: 300 });
   });
 
+  it("counts a repeating bill in every month it is due", () => {
+    const rent = spend("Housing", 2000, "2026-01-01", { id: "rent", recurring: true });
+    const groceries = ["2026-01-09", "2026-02-09", "2026-03-09"].map((day) =>
+      spend("Grocery", 500, day)
+    );
+    expect(essentials([rent, ...groceries])).toBe(2500);
+  });
+
+  it("counts a filed transaction instead of its bill, not on top of it", () => {
+    const rent = spend("Housing", 2000, "2026-02-01", { id: "rent", recurring: true });
+    const filed = spend("Housing", 2200, "2026-03-02", { fulfillsRecurringId: "rent" });
+    expect(essentials([rent, filed])).toBe(2100);
+  });
+
+  it("uses the month in progress only when there is no complete one", () => {
+    const april = spend("Grocery", 90, "2026-04-03");
+    expect(essentials([april])).toBe(90);
+    expect(essentials([april, spend("Grocery", 600, "2026-03-03")])).toBe(600);
+  });
+
+  it("looks back 12 complete months", () => {
+    expect(
+      essentials([
+        spend("Grocery", 9000, "2025-03-15"),
+        spend("Grocery", 400, "2025-04-15"),
+        spend("Grocery", 600, "2026-03-15"),
+      ])
+    ).toBe(500);
+  });
+
   it("assumes 3,000 of essentials and no investing without data", () => {
-    expect(milestoneSpendInputs([])).toEqual({
+    expect(milestoneSpendInputs([], NOW)).toEqual({
       monthlyEssentialsEstimate: 3000,
       retirementInvestingMonthly: 0,
     });
+  });
+});
+
+describe("emergencyFundTarget", () => {
+  const STEPS: DebtMilestoneKey[] = ["keel", "hull", "deck", "supplies", "sail"];
+  const planOn = (currentStepKey: DebtMilestoneKey, deck?: number): DebtMilestonePlan => ({
+    ...makePlan(STEPS, { keel: { targetAmount: 1200 }, deck: { targetAmount: deck } }),
+    currentStepKey,
+  });
+
+  it("aims at Keel through Hull, then at Deck for every later step", () => {
+    for (const key of ["keel", "hull"] as const) {
+      expect(emergencyFundTarget(planOn(key, 9000), 2000)).toEqual({ stepKey: "keel", amount: 1200 });
+    }
+    for (const key of ["deck", "supplies", "sail"] as const) {
+      expect(emergencyFundTarget(planOn(key, 9000), 2000)).toEqual({ stepKey: "deck", amount: 9000 });
+    }
+  });
+
+  it("uses three months of essentials until a Deck target is saved", () => {
+    expect(emergencyFundTarget(planOn("deck"), 1000.4).amount).toBe(3001);
+  });
+
+  it("is 0 without a plan", () => {
+    expect(emergencyFundTarget(null, 2000)).toEqual({ stepKey: "keel", amount: 0 });
+  });
+
+  it("matches the target the Deck step shows", () => {
+    const deck = computeMilestoneProgress(
+      milestoneInput({ plan: planOn("deck"), monthlyEssentialsEstimate: 1000.4 })
+    ).find((step) => step.key === "deck");
+    expect(deck?.targetAmount).toBe(3001);
   });
 });

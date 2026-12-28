@@ -46,7 +46,7 @@ Pure date math for recurring bills: which budget entries fall on each day of a m
 
 ### **billFulfillment.ts** — Bill Fulfillment
 A recurring expense ("Electric, $120, monthly") is one stored record that PROJECTS into every month of its cadence (see recurrence.ts).
-<sub>~550 lines · exports: `ESTIMATE_SAMPLE_SIZE`, `ESTIMATE_MIN_ACTUALS`, `entryMonthKey`, `isBillCandidate`, `isLinkedSaving`, `isFulfillingEntry`, `expectedPaychecksInMonth`, `fulfillmentsForMonth`, `projectRecurringForMonth`, `entriesForMonth`, `IncomeProjection`, `describeIncomeProjection`, `IncomeRow`, `incomeRowsForMonth` +8 more · used by 22: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/billFulfillment.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/refunds.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
+<sub>~550 lines · exports: `ESTIMATE_SAMPLE_SIZE`, `ESTIMATE_MIN_ACTUALS`, `entryMonthKey`, `isBillCandidate`, `isLinkedSaving`, `isFulfillingEntry`, `expectedPaychecksInMonth`, `fulfillmentsForMonth`, `projectRecurringForMonth`, `entriesForMonth`, `IncomeProjection`, `describeIncomeProjection`, `IncomeRow`, `incomeRowsForMonth` +8 more · used by 23: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/billFulfillment.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/refunds.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
 
 ### **bridgeMath.ts** — Bridge Tab Math
 Pure derivations behind the Bridge (net worth) tab: the trailing cash-flow series, the per-account rise/drop map, the account/holdings category breakdowns that feed the donut and the section headers, the tracked-total with its emergency-fund double-count …
@@ -178,7 +178,7 @@ Builds the per-debt "Debt Payments" lines for one budget month: current and futu
 
 ### **debtTrackerMath.ts** — Debt Tracker Math
 The pure derivations behind the Debts tab: the headline payoff totals, the "Build Your Ark" milestone progress ring for each step, and the strategy-aware payoff ordering of the debt list.
-<sub>~400 lines · exports: `DebtTotals`, `summarizeDebtTotals`, `milestoneSpendInputs`, `ComputedMilestone`, `MilestoneProgressInput`, `computeMilestoneProgress`, `PayoffStrategy`, `shouldPromoteSecuredDebts`, `sortDebtsForPayoff` · used by 3: screens/BridgeScreen.tsx, screens/DebtTrackerScreen.tsx, arkProgress.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/arkProgress.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/debtTrackerMath.test.ts`</sub>
+<sub>~450 lines · exports: `DebtTotals`, `summarizeDebtTotals`, `milestoneSpendInputs`, `deckTargetAmount`, `EmergencyFundTarget`, `emergencyFundTarget`, `ComputedMilestone`, `MilestoneProgressInput`, `computeMilestoneProgress`, `PayoffStrategy`, `shouldPromoteSecuredDebts`, `sortDebtsForPayoff` · used by 4: screens/BridgeScreen.tsx, screens/DebtTrackerScreen.tsx, arkProgress.ts, spreadsheetExport.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/arkProgress.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/debtTrackerMath.test.ts`</sub>
 
 ### **debtType.ts** — Debt Type
 The debt "type" the user picks (Credit card, Personal loan, Car, House / Mortgage) and the stored fields behind it.
@@ -186,11 +186,11 @@ The debt "type" the user picks (Credit card, Personal loan, Car, House / Mortgag
 
 ### **emergencyFund.ts** — Emergency Fund Resolution
 Where the emergency-fund value comes from. When the user designates one or more savings accounts as their emergency fund (AssetAccount.isEmergencyFund, set in the Bridge account editor), the fund is "linked": its value is the sum of those accounts' balances - …
-<sub>~200 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `sumEmergencyFundEntries`, `isUndecidedSavingsEntry`, `sumUndecidedSavings`, `undecidedFiledAgainst`, `fundSavingsNotice`, `resolveEmergencyFundAmount`, `withKeelTarget`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 10: components/BudgetEntryModal.tsx, components/ReviewInboxModal.tsx, data/achievementDefs.ts, screens/BridgeScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
+<sub>~200 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `sumEmergencyFundEntries`, `isUndecidedSavingsEntry`, `sumUndecidedSavings`, `undecidedFiledAgainst`, `fundSavingsNotice`, `resolveEmergencyFundAmount`, `withFundTarget`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 10: components/BudgetEntryModal.tsx, components/ReviewInboxModal.tsx, data/achievementDefs.ts, screens/BridgeScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
 
 ### **entryDate.ts** — Entry Date Helpers
 Single home for building and reading budget-entry dates. These used to be duplicated in AddBudgetEntryModal and EditBudgetEntryModal, and the copies drifted: the UTC-noon fix (see buildEntryDateISO) landed only in Add, so re-saving an entry in Edit could …
-<sub>~100 lines · exports: `DEFAULT_RECURRENCE_DAY`, `localYearMonth`, `lastDayOfYearMonth`, `buildEntryDateISO`, `dayOfMonthFromIso`, `WEEKDAY_SHORT_LABELS`, `buildMonthDayGrid`, `buildMonthDayRows`, `buildDueDayPickerRows` · used by 15: components/AddDebtModal.tsx, components/BudgetEntryModal.tsx, components/DatePickerFields.tsx, components/MonthDayCalendar.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/entryDate.test.ts`</sub>
+<sub>~100 lines · exports: `DEFAULT_RECURRENCE_DAY`, `localYearMonth`, `lastDayOfYearMonth`, `buildEntryDateISO`, `dayOfMonthFromIso`, `WEEKDAY_SHORT_LABELS`, `buildMonthDayGrid`, `buildMonthDayRows`, `buildDueDayPickerRows` · used by 16: components/AddDebtModal.tsx, components/BudgetEntryModal.tsx, components/DatePickerFields.tsx, components/MonthDayCalendar.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/entryDate.test.ts`</sub>
 
 ### **entryMemory.ts** — Entry Memory
 What the Add Entry form remembers about past entries so the next one is a tap, not a retype: every distinct description the user has logged, with the category it was last filed under.
@@ -390,7 +390,7 @@ Pure recurrence math for recurring budget entries: interval (in months; entries 
 
 ### **recurringBillDetection.ts** — Recurring Bill Detection
 The front half of bill fulfilment (utils/billFulfillment): a merchant that has charged once a month for RECURRING_BILL_MIN_MONTHS consecutive months, with no recurring bill on file for it, is almost certainly a bill the user never set up.
-<sub>~150 lines · exports: `RECURRING_BILL_MIN_MONTHS`, `RecurringBillSuggestion`, `DetectableTransaction`, `shiftMonthKey`, `detectRecurringBill` · used by 3: components/ReviewInboxModal.tsx, limitsSheet.ts, subscriptionDetective.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/recurringBillDetection.test.ts`</sub>
+<sub>~150 lines · exports: `RECURRING_BILL_MIN_MONTHS`, `RecurringBillSuggestion`, `DetectableTransaction`, `shiftMonthKey`, `detectRecurringBill` · used by 4: components/ReviewInboxModal.tsx, debtTrackerMath.ts, limitsSheet.ts, subscriptionDetective.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/recurringBillDetection.test.ts`</sub>
 
 ### **refunds.ts** — Refunds (money back on a purchase)
 A return lands in the bank feed as a deposit, but it is not income: it is spending coming back.

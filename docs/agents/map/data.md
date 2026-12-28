@@ -94,7 +94,7 @@ The four starting points offered during onboarding. A template is a set of categ
 
 ### **releaseNotes.ts** — Release Notes (in-app)
 The release notes the app reads: update dialog, what's-new prompt and the Release Notes screen. Newest first; CURRENT_APP_VERSION single-sources from RELEASE_NOTES[0].version.
-<sub>~950 lines · exports: `ReleaseNote`, `RELEASE_NOTES`, `CURRENT_APP_VERSION` · used by 10: App.tsx, components/FeedbackModal.tsx, featureSpotlights.ts, screens/ProfileScreen.tsx, … · tests: `npm test -- --runTestsByPath src/data/__tests__/featureSpotlights.test.ts`, `npm test -- --runTestsByPath src/data/__tests__/releaseNotes.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/githubReleaseNotes.test.ts`</sub>
+<sub>~1000 lines · exports: `ReleaseNote`, `RELEASE_NOTES`, `CURRENT_APP_VERSION` · used by 10: App.tsx, components/FeedbackModal.tsx, featureSpotlights.ts, screens/ProfileScreen.tsx, … · tests: `npm test -- --runTestsByPath src/data/__tests__/featureSpotlights.test.ts`, `npm test -- --runTestsByPath src/data/__tests__/releaseNotes.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/githubReleaseNotes.test.ts`</sub>
 
 ### **spotlightsForPlatform.ts** — Spotlights for this platform
 The feature carousel, the NEW badges and the Feature guide read their spotlights from here, so the desktop app never advertises a phone-only feature (reminder notifications) it cannot offer.

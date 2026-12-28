@@ -1697,10 +1697,11 @@ export type RootTabParamList = {
     openHistory?: boolean;
     /**
      * Set by "Edit target" in the Bridge emergency-fund dialog: opens Build
-     * Your Ark with the Keel step (the fund's target) expanded. App-internal
-     * navigation only, no amounts.
+     * Your Ark with the step that owns the fund's target expanded (Keel, or
+     * Deck once the user has reached it). App-internal navigation only, no
+     * amounts.
      */
-    openKeelTarget?: boolean;
+    openFundTarget?: boolean;
     /**
      * Set by the Build Your Ark card on the Bridge: opens that screen on the
      * current step. App-internal navigation only, no amounts.
