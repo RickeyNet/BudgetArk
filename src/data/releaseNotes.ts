@@ -24,6 +24,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     highlights: [
       "On the Deck step or later, your emergency fund now aims for your Deck target.",
       "New: set your own Deck target, or tap 3 or 6 months of essentials.",
+      "The Deck step now shows how your target is worked out from your essentials.",
       "Repeating bills now count every month toward your essentials, so your Deck target may go up.",
       "Edit target opens the step you're on: Keel to start, Deck after that.",
     ],

@@ -96,7 +96,7 @@ export const summarizeDebtTotals = (debts: Debt[]): DebtTotals => {
 /* ──────────────────────────── Milestones ──────────────────────────── */
 
 /** What the household can't skip: the basis of the 3 to 6 month fund. */
-const ESSENTIAL_CATEGORIES: readonly string[] = [
+export const ESSENTIAL_CATEGORIES: readonly string[] = [
   "Housing",
   "Utilities",
   "Insurance",
@@ -112,7 +112,7 @@ const DEFAULT_MONTHLY_ESSENTIALS = 3000;
 const SPEND_LOOKBACK_MONTHS = 12;
 
 /**
- * Average per month that has any such spending; `fallback` when none does.
+ * Average per month that has any such spending; null when none does.
  * Months come from entriesForMonth, so a repeating bill counts in every month
  * it is due, not only the one it started in. The month in progress is only
  * used when no complete month has any, since it would drag the average down.
@@ -120,9 +120,8 @@ const SPEND_LOOKBACK_MONTHS = 12;
 const averageMonthlySpend = (
   entries: BudgetEntry[],
   categories: readonly string[],
-  fallback: number,
   now: Date
-): number => {
+): number | null => {
   // Every expense stays in until the month is resolved: a transaction filed
   // under another category still stands in for its bill.
   const expenses = entries.filter((entry) => entry.type === "expense");
@@ -138,7 +137,7 @@ const averageMonthlySpend = (
   const complete = Array.from({ length: SPEND_LOOKBACK_MONTHS }, (_, i) =>
     spentIn(shiftMonthKey(current, -(i + 1)))
   ).filter((total): total is number => total !== null);
-  if (complete.length === 0) return spentIn(current) ?? fallback;
+  if (complete.length === 0) return spentIn(current);
   return complete.reduce((sum, value) => sum + value, 0) / complete.length;
 };
 
@@ -149,15 +148,17 @@ export const milestoneSpendInputs = (
 ): Pick<
   MilestoneProgressInput,
   "monthlyEssentialsEstimate" | "retirementInvestingMonthly"
-> => ({
-  monthlyEssentialsEstimate: averageMonthlySpend(
-    entries,
-    ESSENTIAL_CATEGORIES,
-    DEFAULT_MONTHLY_ESSENTIALS,
-    now
-  ),
-  retirementInvestingMonthly: averageMonthlySpend(entries, ["Retirement", "Investing"], 0, now),
-});
+> & {
+  /** True when no essentials are logged and the estimate is only a guess. */
+  essentialsAssumed: boolean;
+} => {
+  const essentials = averageMonthlySpend(entries, ESSENTIAL_CATEGORIES, now);
+  return {
+    monthlyEssentialsEstimate: essentials ?? DEFAULT_MONTHLY_ESSENTIALS,
+    essentialsAssumed: essentials === null,
+    retirementInvestingMonthly: averageMonthlySpend(entries, ["Retirement", "Investing"], now) ?? 0,
+  };
+};
 
 /**
  * The Deck step's target: what the user saved, else three months of essentials.

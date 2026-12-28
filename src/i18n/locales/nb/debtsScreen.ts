@@ -85,6 +85,10 @@ export const debtsScreen: Localized<typeof en> = {
     saveTarget: "Lagre mål",
     keelDebtHint:
       "Du kan spare så mye du vil her. Så lenge du har gjeld, er {{max}} vanligvis en god start: Vurder å bruke {{extra}} på å betale ned gjelden i stedet.",
+    deckEssentialsHint:
+      "De nødvendige utgiftene dine er i snitt omtrent {{monthly}} i måneden, så 3 til 6 måneder blir {{low}} til {{high}}. Dette telles med: {{categories}}.",
+    deckAssumedHint:
+      "Ingen nødvendige utgifter er registrert ennå, så her regnes det med {{monthly}} i måneden. Kategorier som telles med: {{categories}}.",
     compareTitle: "Sammenlign nedbetalingsstrategier",
     extraLabel: "EKSTRA MÅNEDLIG BETALING",
     avalancheHint: "Høyest rente først",

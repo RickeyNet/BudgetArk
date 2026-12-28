@@ -537,7 +537,11 @@ describe("milestoneSpendInputs", () => {
         ],
         NOW
       )
-    ).toEqual({ monthlyEssentialsEstimate: 1300, retirementInvestingMonthly: 300 });
+    ).toEqual({
+      monthlyEssentialsEstimate: 1300,
+      essentialsAssumed: false,
+      retirementInvestingMonthly: 300,
+    });
   });
 
   it("counts a repeating bill in every month it is due", () => {
@@ -573,6 +577,7 @@ describe("milestoneSpendInputs", () => {
   it("assumes 3,000 of essentials and no investing without data", () => {
     expect(milestoneSpendInputs([], NOW)).toEqual({
       monthlyEssentialsEstimate: 3000,
+      essentialsAssumed: true,
       retirementInvestingMonthly: 0,
     });
   });

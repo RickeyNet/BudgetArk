@@ -178,7 +178,7 @@ Builds the per-debt "Debt Payments" lines for one budget month: current and futu
 
 ### **debtTrackerMath.ts** — Debt Tracker Math
 The pure derivations behind the Debts tab: the headline payoff totals, the "Build Your Ark" milestone progress ring for each step, and the strategy-aware payoff ordering of the debt list.
-<sub>~450 lines · exports: `DebtTotals`, `summarizeDebtTotals`, `milestoneSpendInputs`, `deckTargetAmount`, `EmergencyFundTarget`, `emergencyFundTarget`, `ComputedMilestone`, `MilestoneProgressInput`, `computeMilestoneProgress`, `PayoffStrategy`, `shouldPromoteSecuredDebts`, `sortDebtsForPayoff` · used by 4: screens/BridgeScreen.tsx, screens/DebtTrackerScreen.tsx, arkProgress.ts, spreadsheetExport.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/arkProgress.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/debtTrackerMath.test.ts`</sub>
+<sub>~450 lines · exports: `DebtTotals`, `summarizeDebtTotals`, `ESSENTIAL_CATEGORIES`, `milestoneSpendInputs`, `deckTargetAmount`, `EmergencyFundTarget`, `emergencyFundTarget`, `ComputedMilestone`, `MilestoneProgressInput`, `computeMilestoneProgress`, `PayoffStrategy`, `shouldPromoteSecuredDebts`, `sortDebtsForPayoff` · used by 4: screens/BridgeScreen.tsx, screens/DebtTrackerScreen.tsx, arkProgress.ts, spreadsheetExport.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/arkProgress.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/debtTrackerMath.test.ts`</sub>
 
 ### **debtType.ts** — Debt Type
 The debt "type" the user picks (Credit card, Personal loan, Car, House / Mortgage) and the stored fields behind it.

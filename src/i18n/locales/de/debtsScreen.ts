@@ -83,6 +83,10 @@ export const debtsScreen: Localized<typeof en> = {
     saveTarget: "Ziel speichern",
     keelDebtHint:
       "Du kannst hier so viel sparen, wie du möchtest. Solange du noch Schulden hast, sind {{max}} meist ein guter Anfang: Überlege, stattdessen {{extra}} in die Tilgung zu stecken.",
+    deckEssentialsHint:
+      "Deine Grundkosten liegen im Schnitt bei etwa {{monthly}} im Monat, 3 bis 6 Monate sind also {{low}} bis {{high}}. Gezählt werden: {{categories}}.",
+    deckAssumedHint:
+      "Noch keine Grundkosten erfasst, daher wird mit {{monthly}} im Monat gerechnet. Diese Kategorien zählen: {{categories}}.",
     compareTitle: "Tilgungsstrategien vergleichen",
     extraLabel: "ZUSÄTZLICHE MONATSZAHLUNG",
     avalancheHint: "Höchster Zinssatz zuerst",

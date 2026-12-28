@@ -82,6 +82,10 @@ export const debtsScreen = {
     saveTarget: "Save Target",
     keelDebtHint:
       "You can save as much as you like here. While you still have debt, {{max}} is usually a good start: consider putting {{extra}} toward paying it down instead.",
+    deckEssentialsHint:
+      "Your essentials average about {{monthly}} a month, so 3 to 6 months is {{low}} to {{high}}. Counted: {{categories}}.",
+    deckAssumedHint:
+      "No essentials logged yet, so this assumes {{monthly}} a month. Categories that count: {{categories}}.",
     compareTitle: "Compare Payoff Strategies",
     extraLabel: "EXTRA MONTHLY PAYMENT",
     avalancheHint: "Highest APR first",

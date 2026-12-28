@@ -14,7 +14,7 @@ Mirrors DensityProvider for the app language. Owns the persisted Profile setting
 
 ### **categoryLabel.ts** — Category display names
 The ONE place a category's storage name becomes a label on screen. Built-in `BUDGET_CATEGORIES` values are persisted on entries, synced to partners, matched by merchant rules and the widget deep link - so they are never translated in storage.
-<sub>~40 lines · exports: `categoryLabel`, `useCategoryLabel` · used by 26: components/AnnualCategoryDetail.tsx, components/AnnualReportView.tsx, components/BillCalendarModal.tsx, components/BudgetBucketCard.tsx, … · also checked by: npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts</sub>
+<sub>~40 lines · exports: `categoryLabel`, `useCategoryLabel` · used by 27: components/AnnualCategoryDetail.tsx, components/AnnualReportView.tsx, components/BillCalendarModal.tsx, components/BudgetBucketCard.tsx, … · also checked by: npm test -- --runTestsByPath src/__tests__/egressAllowlist.test.ts</sub>
 
 ### **desktopOverrides.ts** — Desktop-only strings
 The handful of sentences that are wrong on a computer in substance, so swapping "phone" for "computer" (desktopWording.ts) is not enough:

@@ -118,6 +118,7 @@ import {
 import { rescheduleCardKeepAliveReminders } from "../notifications/cardKeepAliveReminders";
 import { getSavingsGoals } from "../storage/savingsGoalStorage";
 import { getAssetAccounts } from "../storage/assetAccountStorage";
+import { categoryLabel } from "../i18n/categoryLabel";
 import { getEmergencyFundSource, sumEmergencyFundEntries, withFundTarget } from "../utils/emergencyFund";
 import { getBudgetEntries, addBudgetEntry, deleteBudgetEntries } from "../storage/budgetStorage";
 import LoadErrorBanner from "../components/LoadErrorBanner";
@@ -153,6 +154,7 @@ import {
   type ComputedMilestone,
   type PayoffStrategy,
   emergencyFundTarget,
+  ESSENTIAL_CATEGORIES,
   milestoneSpendInputs,
 } from "../utils/debtTrackerMath";
 import { keelDebtSuggestion } from "../utils/arkProgress";
@@ -273,6 +275,7 @@ const DebtTrackerScreen: React.FC = () => {
   const [assetAccounts, setAssetAccounts] = useState<AssetAccount[]>([]);
   const [retirementInvestingMonthly, setRetirementInvestingMonthly] = useState(0);
   const [monthlyEssentialsEstimate, setMonthlyEssentialsEstimate] = useState(3000);
+  const [essentialsAssumed, setEssentialsAssumed] = useState(true);
   const [expandedMilestones, setExpandedMilestones] = useState<
     Record<DebtMilestoneKey, boolean>
   >({
@@ -481,6 +484,7 @@ const DebtTrackerScreen: React.FC = () => {
           const spend = milestoneSpendInputs(budgetEntries);
           setRetirementInvestingMonthly(spend.retirementInvestingMonthly);
           setMonthlyEssentialsEstimate(spend.monthlyEssentialsEstimate);
+          setEssentialsAssumed(spend.essentialsAssumed);
           setLoadError(false);
         } catch (error) {
           if (cancelled) return;
@@ -1954,6 +1958,21 @@ const DebtTrackerScreen: React.FC = () => {
             <Text style={styles.msTargetQuickText}>-100</Text>
           </TouchableOpacity>
         </View>
+      ) : null}
+      {step.key === "deck" && monthlyEssentialsEstimate > 0 ? (
+        <Text style={[styles.msStepDescription, { marginTop: 8 }]}>
+          {t(
+            essentialsAssumed
+              ? "debts.screen.milestones.deckAssumedHint"
+              : "debts.screen.milestones.deckEssentialsHint",
+            {
+              monthly: formatCurrency(Math.round(monthlyEssentialsEstimate)),
+              low: formatCurrency(Math.round(monthlyEssentialsEstimate * 3)),
+              high: formatCurrency(Math.round(monthlyEssentialsEstimate * 6)),
+              categories: ESSENTIAL_CATEGORIES.map((category) => categoryLabel(t, category)).join(", "),
+            }
+          )}
+        </Text>
       ) : null}
       {step.key === "keel" && keelSuggestion ? (
         <Text style={[styles.msStepDescription, { marginTop: 8 }]}>
