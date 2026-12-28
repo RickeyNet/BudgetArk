@@ -132,6 +132,7 @@ export const modalsEngage = {
     nextA11y: "Next feature",
     browseGuide: "Browse every feature in the guide",
     browseGuideA11y: "Open the feature guide",
+    feedbackPrompt: "Remember, if you find a bug or have an idea for a feature, tell me with Send Feedback in Profile.",
   },
   /** Feature guide sheet (FeatureGuideModal): the browsable, searchable directory of every feature. */
   featureGuide: {

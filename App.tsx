@@ -602,22 +602,25 @@ const AppContent: React.FC = () => {
     }
   }, [closeSpotlights, navigationRef]);
 
-  /** "Browse every feature" on the last slide: close, then open the guide on Profile. */
-  const handleSpotlightOpenGuide = useCallback(async () => {
-    await closeSpotlights();
+  /** The carousel's links into Profile: close, then open the feature guide or the feedback form. */
+  const openProfileFromSpotlight = useCallback(
+    async (openSection: "featureGuide" | "feedback") => {
+      await closeSpotlights();
 
-    await new Promise((resolve) => {
-      setTimeout(resolve, 220);
-    });
+      await new Promise((resolve) => {
+        setTimeout(resolve, 220);
+      });
 
-    if (navigationRef.isReady()) {
-      try {
-        navigationRef.navigate("Profile", { openSection: "featureGuide" });
-      } catch (e) {
-        if (__DEV__) console.warn("Navigation to Profile failed:", e);
+      if (navigationRef.isReady()) {
+        try {
+          navigationRef.navigate("Profile", { openSection });
+        } catch (e) {
+          if (__DEV__) console.warn("Navigation to Profile failed:", e);
+        }
       }
-    }
-  }, [closeSpotlights, navigationRef]);
+    },
+    [closeSpotlights, navigationRef]
+  );
 
   /**
    * Re-open the debut carousel on demand (Profile → Help → Update
@@ -909,7 +912,8 @@ const AppContent: React.FC = () => {
         onDone={handleSpotlightDone}
         onCtaPress={handleSpotlightCta}
         onOpenReleaseNotes={handleSpotlightOpenNotes}
-        onOpenFeatureGuide={handleSpotlightOpenGuide}
+        onOpenFeatureGuide={() => void openProfileFromSpotlight("featureGuide")}
+        onOpenFeedback={() => void openProfileFromSpotlight("feedback")}
       />
     </View>
     </AppLockGate>

@@ -130,6 +130,7 @@ export const modalsEngage: Localized<typeof en> = {
     nextA11y: "Neste funksjon",
     browseGuide: "Bla gjennom alle funksjoner i guiden",
     browseGuideA11y: "Åpne funksjonsguiden",
+    feedbackPrompt: "Husk: Finner du en feil eller har en idé til en funksjon, bruk Send tilbakemelding i Profil.",
   },
   /** Funksjonsguide-panelet (FeatureGuideModal): den søkbare katalogen over alle funksjoner. */
   featureGuide: {

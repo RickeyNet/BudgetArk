@@ -130,6 +130,7 @@ export const modalsEngage: Localized<typeof en> = {
     nextA11y: "Nächste Funktion",
     browseGuide: "Alle Funktionen in der Übersicht ansehen",
     browseGuideA11y: "Funktionsübersicht öffnen",
+    feedbackPrompt: "Denk daran: Wenn du einen Fehler findest oder eine Idee für eine Funktion hast, nutze „Feedback senden“ im Profil.",
   },
   /** Feature guide sheet (FeatureGuideModal): the browsable, searchable directory of every feature. */
   featureGuide: {

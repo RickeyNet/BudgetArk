@@ -52,7 +52,8 @@ export type ProfileSpotlightSection =
   | "appLock"
   | "data"
   | "language"
-  | "featureGuide";
+  | "featureGuide"
+  | "feedback";
 
 /**
  * The tab a feature lives on - the feature guide's grouping. Declared in
@@ -121,6 +122,10 @@ export type FeatureSpotlight = {
   title: string;
   /** Two sentences max - the carousel is a teaser, not the changelog. */
   blurb: string;
+  /** Credit to the person behind the feature, shown at the top of the slide. */
+  thanks?: string;
+  /** Adds the "found a bug or have an idea?" line with a Send Feedback link. */
+  asksFeedback?: true;
   cta?: SpotlightCta;
   /**
    * Tab the feature guide files it under. Derived from the CTA target when
@@ -131,6 +136,29 @@ export type FeatureSpotlight = {
 };
 
 export const FEATURE_SPOTLIGHTS: readonly FeatureSpotlight[] = [
+  {
+    // The 1.12.2 emergency fund fixes, thanking the user who reported them.
+    // Pure JS - debuts via OTA, no runtime requirement.
+    id: "emergency-fund",
+    sinceVersion: "1.12.2",
+    icon: "🛟",
+    get title() {
+      return t("data.spotlights.emergency-fund.title");
+    },
+    get blurb() {
+      return t("data.spotlights.emergency-fund.blurb");
+    },
+    get thanks() {
+      return t("data.spotlights.emergency-fund.thanks");
+    },
+    asksFeedback: true,
+    cta: {
+      get label() {
+        return t("data.spotlights.emergency-fund.cta");
+      },
+      kind: "bridge",
+    },
+  },
   {
     // The Windows / Linux desktop app. Advertised on phones only: on the
     // desktop it is the app you are already in. No CTA on purpose - a

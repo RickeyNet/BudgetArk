@@ -6,12 +6,12 @@
  * right under the name card. During the Profile-tab merges both rows were
  * briefly folded into the HELP card; the user wants them back at the top of
  * the tab, so this card deliberately stays where it is - don't move it into
- * Help again. Feedback modal state is local; Tip Jar visibility stays in
- * ProfileScreen because the feature spotlight deep link
- * (openSection: "tipJar") has to open it from there.
+ * Help again. Both modals' visibility lives in ProfileScreen because the
+ * feature spotlight deep links (openSection: "feedback" / "tipJar") have to
+ * open them from there.
  */
 
-import React, { useState } from "react";
+import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { useTranslation } from "react-i18next";
 import FeedbackModal from "../../components/FeedbackModal";
@@ -25,6 +25,9 @@ import { useProfileStyles } from "./profileStyles";
 type SupportSectionProps = {
   newFeatureIds: ReadonlySet<string>;
   onDismissNewBadge: (featureId: string) => void;
+  showFeedback: boolean;
+  onOpenFeedback: () => void;
+  onCloseFeedback: () => void;
   showTipJar: boolean;
   onOpenTipJar: () => void;
   onCloseTipJar: () => void;
@@ -34,6 +37,9 @@ type SupportSectionProps = {
 const SupportSection: React.FC<SupportSectionProps> = ({
   newFeatureIds,
   onDismissNewBadge,
+  showFeedback,
+  onOpenFeedback,
+  onCloseFeedback,
   showTipJar,
   onOpenTipJar,
   onCloseTipJar,
@@ -43,8 +49,6 @@ const SupportSection: React.FC<SupportSectionProps> = ({
   const { colors } = useTheme();
   const { tokens } = useDensity();
   const styles = useProfileStyles(tokens, colors);
-
-  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
 
   return (
     <>
@@ -58,7 +62,7 @@ const SupportSection: React.FC<SupportSectionProps> = ({
         >
           <TouchableOpacity
             style={styles.groupedRow}
-            onPress={() => setShowFeedbackModal(true)}
+            onPress={onOpenFeedback}
             accessibilityRole="button"
             accessibilityLabel={t("profile.info.support.feedback.label")}
           >
@@ -116,10 +120,10 @@ const SupportSection: React.FC<SupportSectionProps> = ({
 
       {/* ── Feedback Modal ── */}
       <FeedbackModal
-        visible={showFeedbackModal}
-        onClose={() => setShowFeedbackModal(false)}
+        visible={showFeedback}
+        onClose={onCloseFeedback}
         onResult={(result) => {
-          setShowFeedbackModal(false);
+          onCloseFeedback();
           showInfo(result);
         }}
       />

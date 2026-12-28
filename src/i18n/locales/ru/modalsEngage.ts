@@ -128,6 +128,7 @@ export const modalsEngage: LocalizedPlural<typeof en> = {
     nextA11y: "Следующая функция",
     browseGuide: "Все функции в справочнике",
     browseGuideA11y: "Открыть справочник функций",
+    feedbackPrompt: "Помни: если найдёшь ошибку или появится идея функции, напиши через «Отправить отзыв» в профиле.",
   },
   /** Feature guide sheet (FeatureGuideModal): the browsable, searchable directory of every feature. */
   featureGuide: {

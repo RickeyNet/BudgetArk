@@ -10,6 +10,18 @@
  */
 
 export const dataSpotlights = {
+  "emergency-fund": {
+    title: "Your emergency fund, fixed up",
+    blurb: "One target, one balance on every screen, and you choose which savings count.",
+    thanks: "Thank you to maaz5791 on GitHub for reporting the problems.",
+    cta: "See your Bridge",
+    guide: {
+      where: "Bridge tab → Emergency Fund",
+      step1: "Tap Emergency Fund on the Bridge to add money, or enter a negative amount to take some out.",
+      step2: "Tap Edit target in Build Your Ark to change how much you want to save.",
+      step3: "In a Savings entry, turn on Count toward emergency fund if the money is for emergencies.",
+    },
+  },
   "card-benefits": {
     title: "Get every credit your card owes you",
     blurb: "Premium cards with big annual fees come with credits that are easy to let slip. Card insights on the Debts tab spots those credits from your bank sync, shows what is still waiting to be used right now, and tells you what is about to expire, what you keep missing and whether the card is worth its fee.",

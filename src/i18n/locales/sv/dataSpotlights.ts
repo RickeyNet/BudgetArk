@@ -13,6 +13,18 @@ import type { Localized } from "../types";
 import type { dataSpotlights as en } from "../en/dataSpotlights";
 
 export const dataSpotlights: Localized<typeof en> = {
+  "emergency-fund": {
+    title: "Din buffert, uppstädad",
+    blurb: "Ett mål, ett saldo på alla skärmar, och du väljer vilket sparande som räknas.",
+    thanks: "Tack till maaz5791 på GitHub som rapporterade problemen.",
+    cta: "Se Bryggan",
+    guide: {
+      where: "Fliken Bryggan → Buffert",
+      step1: "Tryck på Buffert på Bryggan för att lägga till pengar, eller skriv ett negativt belopp för att ta ut.",
+      step2: "Tryck på Ändra målet i ”Bygg din ark” för att ändra hur mycket du vill spara.",
+      step3: "Slå på ”Räkna in i bufferten” i en sparpost om pengarna är för nödlägen.",
+    },
+  },
   "card-benefits": {
     title: "Få varje kredit som ditt kort är skyldigt dig",
     blurb: "Premiumkort med hög årsavgift har krediter som är lätta att missa. Kortinsikter på fliken Skulder upptäcker krediterna från banksynkroniseringen, visar vad som finns kvar just nu och berättar vad som snart går ut, vad du ofta missar och om kortet är värt sin avgift.",

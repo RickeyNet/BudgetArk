@@ -262,7 +262,7 @@ The browsable, searchable directory of every feature on this install: this platf
 
 ### **FeatureSpotlightModal.tsx** — Feature Spotlight Modal
 The "debut" carousel for newly-arrived features: one swipeable slide per marquee feature (hero emoji, headline, two-sentence blurb) with a call-to-action that deep-links straight into the feature.
-<sub>~350 lines · exports: `FeatureSpotlightModal (default)` · used by 1: App.tsx</sub>
+<sub>~400 lines · exports: `FeatureSpotlightModal (default)` · used by 1: App.tsx</sub>
 
 ### **FeatureTourContext.tsx** — Feature Tour Context
 Lets screens deep inside the navigator re-open the feature-debut carousel (FeatureSpotlightModal) on demand, and follow a spotlight's call-to-action from the feature guide.

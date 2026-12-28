@@ -39,6 +39,8 @@ interface FeatureSpotlightModalProps {
   onOpenReleaseNotes: () => void;
   /** "Browse every feature" link on the last slide - opens the feature guide. */
   onOpenFeatureGuide: () => void;
+  /** "Send Feedback" link on a slide that asks for it - opens the form on Profile. */
+  onOpenFeedback: () => void;
 }
 
 const FeatureSpotlightModal: React.FC<FeatureSpotlightModalProps> = ({
@@ -48,6 +50,7 @@ const FeatureSpotlightModal: React.FC<FeatureSpotlightModalProps> = ({
   onCtaPress,
   onOpenReleaseNotes,
   onOpenFeatureGuide,
+  onOpenFeedback,
 }) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -141,6 +144,9 @@ const FeatureSpotlightModal: React.FC<FeatureSpotlightModalProps> = ({
                       })}
                     </Text>
                   </View>
+                  {spotlight.thanks ? (
+                    <Text style={styles.slideThanks}>{spotlight.thanks}</Text>
+                  ) : null}
                   {index === clampedPage ? (
                     <Animated.Text
                       style={[
@@ -167,6 +173,22 @@ const FeatureSpotlightModal: React.FC<FeatureSpotlightModalProps> = ({
                       </Text>
                     </TouchableOpacity>
                   )}
+                  {spotlight.asksFeedback ? (
+                    <>
+                      <Text style={styles.feedbackText}>
+                        {t("modals.engage.spotlight.feedbackPrompt")}
+                      </Text>
+                      <TouchableOpacity
+                        onPress={onOpenFeedback}
+                        accessibilityRole="button"
+                        accessibilityLabel={t("profile.info.support.feedback.label")}
+                      >
+                        <Text style={styles.linkText}>
+                          {t("profile.info.support.feedback.label")}
+                        </Text>
+                      </TouchableOpacity>
+                    </>
+                  ) : null}
                 </View>
               ))}
           </ScrollView>
@@ -285,6 +307,21 @@ const makeStyles = (colors: ThemeColors) =>
       fontSize: 56,
       lineHeight: 68,
       marginBottom: 14,
+    },
+    slideThanks: {
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: "700",
+      color: colors.accent,
+      textAlign: "center",
+      marginBottom: 12,
+    },
+    feedbackText: {
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.textDim,
+      textAlign: "center",
+      marginTop: 16,
     },
     slideTitle: {
       fontSize: 22,

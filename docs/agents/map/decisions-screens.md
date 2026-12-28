@@ -56,5 +56,5 @@ Each entry: the comment, then `→` the code line right after it (grep it to jum
   → `const [settingsExpanded, setSettingsExpanded] = useState(false);`
 
 ### `src/screens/profile/SupportSection.tsx`
-- … der the name card. During the Profile-tab merges both rows were briefly folded into the HELP card; the user wants them back at the top of the tab, so this card deliberately stays where it is - don't move it into Help again. Feedback modal state is local; Tip Jar visibility stays in ProfileScreen because the feature spotlight deep link (openSection: "tipJar") has to open it from …  
-  → `import React, { useState } from "react";`
+- … der the name card. During the Profile-tab merges both rows were briefly folded into the HELP card; the user wants them back at the top of the tab, so this card deliberately stays where it is - don't move it into Help again. Both modals' visibility lives in ProfileScreen because the feature spotlight deep links (openSection: "feedback" / "tipJar") have to open them from …  
+  → `import React from "react";`

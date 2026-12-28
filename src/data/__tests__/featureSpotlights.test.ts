@@ -384,6 +384,7 @@ describe("FEATURE_SPOTLIGHTS data", () => {
           "data",
           "language",
           "featureGuide",
+          "feedback",
         ]).toContain(s.cta.section);
       }
     }
@@ -391,8 +392,15 @@ describe("FEATURE_SPOTLIGHTS data", () => {
 });
 
 describe("1.12 debut", () => {
+  it("thanks the reporter of the emergency fund problems and asks for feedback", () => {
+    const slide = FEATURE_SPOTLIGHTS.find((s) => s.id === "emergency-fund");
+    expect(slide?.thanks).toContain("maaz5791");
+    expect(slide?.asksFeedback).toBe(true);
+  });
+
   it("debuts the desktop app and the other 1.12 features, not only card insights", () => {
     expect(selectReplaySpotlights(FEATURE_SPOTLIGHTS, undefined, "1.12.0").map((s) => s.id)).toEqual([
+      "emergency-fund",
       "desktop-app",
       "card-benefits",
       "loan-payments",

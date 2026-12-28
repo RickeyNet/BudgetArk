@@ -14,6 +14,18 @@ import type { Localized } from "../types";
 import type { dataSpotlights as en } from "../en/dataSpotlights";
 
 export const dataSpotlights: Localized<typeof en> = {
+  "emergency-fund": {
+    title: "Dein Notgroschen, aufgeräumt",
+    blurb: "Ein Ziel, ein Saldo auf jedem Bildschirm, und du bestimmst, welche Ersparnisse zählen.",
+    thanks: "Danke an maaz5791 auf GitHub für das Melden der Probleme.",
+    cta: "Zur Brücke",
+    guide: {
+      where: "Brücke-Tab → Notgroschen",
+      step1: "Tippe auf der Brücke auf Notgroschen, um Geld hinzuzufügen, oder gib einen negativen Betrag ein, um etwas zu entnehmen.",
+      step2: "Tippe auf „Ziel in ‚Baue deine Arche‘ ändern“, um deinen Zielbetrag anzupassen.",
+      step3: "Schalte in einer Sparbuchung „Zum Notgroschen zählen“ ein, wenn das Geld für Notfälle ist.",
+    },
+  },
   "card-benefits": {
     title: "Hol dir jedes Guthaben, das dir deine Karte schuldet",
     blurb: "Premium-Karten mit hoher Jahresgebühr bringen Guthaben mit, die leicht verfallen. Karteneinblicke im Schulden-Tab erkennt diese Gutschriften bei der Banksynchronisierung, zeigt, was jetzt noch offen ist, und sagt dir, was bald verfällt, was du immer wieder verpasst und ob die Karte ihre Gebühr wert ist.",

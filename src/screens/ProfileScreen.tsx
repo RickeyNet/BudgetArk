@@ -146,8 +146,8 @@ const noteSyncActivity = async (result: SyncResult): Promise<void> => {
 const setInfoModal = (info: { title: string; message: string }): void =>
   showConfirm(info.title, info.message);
 
-/** Which feature's NEW badge each openSection deep-link target clears. */
-const SECTION_FEATURE_IDS: Record<ProfileSpotlightSection, string> = {
+/** Which feature's NEW badge each openSection deep-link target clears (feedback has none). */
+const SECTION_FEATURE_IDS: Record<Exclude<ProfileSpotlightSection, "feedback">, string> = {
   connections: "bank-connections",
   businesses: "business-expenses",
   people: "people-assignment",
@@ -239,6 +239,7 @@ const ProfileScreen: React.FC = () => {
   /** Tip Jar sheet - mounted only while open so the store connection
    *  (expo-iap) is established on demand, not at app start. */
   const [showTipJar, setShowTipJar] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
 
   /** Expense-tracking check-in settings (row subtext + sheet). */
   const [showTrackingReminders, setShowTrackingReminders] = useState(false);
@@ -396,8 +397,11 @@ const ProfileScreen: React.FC = () => {
         case "featureGuide":
           helpSectionRef.current?.openFeatureGuide();
           break;
+        case "feedback":
+          setShowFeedback(true);
+          break;
       }
-      dismissNewBadge(SECTION_FEATURE_IDS[section]);
+      if (section !== "feedback") dismissNewBadge(SECTION_FEATURE_IDS[section]);
       navigation.setParams({ openSection: undefined });
     });
     return () => task.cancel();
@@ -735,6 +739,9 @@ const ProfileScreen: React.FC = () => {
         <SupportSection
           newFeatureIds={newFeatureIds}
           onDismissNewBadge={dismissNewBadge}
+          showFeedback={showFeedback}
+          onOpenFeedback={() => setShowFeedback(true)}
+          onCloseFeedback={() => setShowFeedback(false)}
           showTipJar={showTipJar}
           onOpenTipJar={() => setShowTipJar(true)}
           onCloseTipJar={() => setShowTipJar(false)}

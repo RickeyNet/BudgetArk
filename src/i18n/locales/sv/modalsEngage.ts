@@ -130,6 +130,7 @@ export const modalsEngage: Localized<typeof en> = {
     nextA11y: "Nästa funktion",
     browseGuide: "Bläddra bland alla funktioner i guiden",
     browseGuideA11y: "Öppna funktionsguiden",
+    feedbackPrompt: "Kom ihåg: Hittar du ett fel eller har en idé till en funktion, använd Skicka feedback i Profil.",
   },
   /** Funktionsguiden (FeatureGuideModal): den bläddrings- och sökbara katalogen över alla funktioner. */
   featureGuide: {
