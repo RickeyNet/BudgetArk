@@ -585,14 +585,19 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
       );
       // A Savings rule that remembers the mark starts the switch on.
       const fundRule = item.merchant ? matchMerchantRule(item.merchant, rules) : undefined;
-      setDraftFund(fundRule?.type === "expense" && fundRule.forEmergencyFund === true);
+      setDraftFund(
+        (fundRule?.type === "expense" && fundRule.forEmergencyFund === true) ||
+          entries.some(
+            (entry) => entry.id === item.suggestedRecurringId && entry.forEmergencyFund === true,
+          ),
+      );
       setRememberRule(false);
       setShowBillSection(false);
       setShowPlanSection(false);
       setShowLentSection(false);
       return item.id;
     });
-  }, [rules, cardLineById, customCategories]);
+  }, [rules, cardLineById, customCategories, entries]);
 
   // A transaction filed against a business's recurring income (a retainer)
   // or bill belongs to that business: prefill the tag so the estimate it
@@ -606,6 +611,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
         const pickedBusinessId = picked.businessId;
         setDraftBusinessId((prev) => prev ?? pickedBusinessId);
       }
+      if (picked?.forEmergencyFund) setDraftFund(true);
       // Recurring rent tagged to a tenant: the deposit is their payment.
       if (picked?.tenantId) {
         const pickedTenantId = picked.tenantId;

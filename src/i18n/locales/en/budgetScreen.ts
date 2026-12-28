@@ -64,6 +64,17 @@ export const budgetScreen = {
     placeholder: "0.00",
     hint: "Leave empty to remove limit.",
   },
+  /** Changing or deleting a repeating Savings entry with past months. */
+  keepSavings: {
+    title: "Keep past savings?",
+    editBody:
+      "This entry repeats and has saved {{amount}} in past months. Keep that as it is and use your change from now on, or change every month?",
+    deleteBody:
+      "You have saved {{amount}} with repeating entries. Keep that money and only stop repeating, or delete every month?",
+    keep: "Keep past savings",
+    editAll: "Change every month",
+    deleteAll: "Delete every month",
+  },
   undo: {
     edited: "Edited \"{{label}}\"",
     deleted: "Deleted \"{{label}}\"",

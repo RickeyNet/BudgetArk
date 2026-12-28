@@ -17,6 +17,8 @@
 // not add the EF amount again in linked mode.
 
 import { AssetAccount, BudgetEntry, SavingsGoal } from "../types";
+import { entryMonthKey, fulfilledMonthsByBill, isFulfillingEntry } from "./billFulfillment";
+import { isUnlinkedSavings, savedAmount } from "./savingsEntries";
 
 export interface EmergencyFundSource {
   /** True when at least one live account is designated as emergency fund. */
@@ -40,32 +42,51 @@ export const getEmergencyFundSource = (
   };
 };
 
-/**
- * A Savings expense whose money isn't already in a tracked account. Entries
- * linked to an account live in that account's balance: to use that money as
- * the emergency fund, the account itself is designated.
- */
-const isUnlinkedSavings = (entry: BudgetEntry): boolean =>
-  entry.type === "expense" &&
-  entry.category === "Savings" &&
-  !entry.linkedAccountId &&
-  !entry.deletedAt;
+/** Saved so far by the matching entries: see utils/savingsEntries. */
+const sumSaved = (
+  entries: BudgetEntry[],
+  counts: (entry: BudgetEntry) => boolean,
+  now?: Date
+): number => {
+  const fulfilled = fulfilledMonthsByBill(entries);
+  return entries
+    .filter(counts)
+    .reduce((sum, entry) => sum + savedAmount(entry, fulfilled, now), 0);
+};
 
 /**
- * Total of the Savings entries the user marked as emergency fund. Unmarked
- * Savings never count: they may be for something else entirely.
+ * Total of the Savings entries the user marked as emergency fund, a repeating
+ * one once per month that has come due. Unmarked Savings never count: they may
+ * be for something else entirely.
  */
-export const sumEmergencyFundEntries = (entries: BudgetEntry[]): number =>
-  entries
-    .filter((entry) => entry.forEmergencyFund === true && isUnlinkedSavings(entry))
-    .reduce((sum, entry) => sum + entry.amount, 0);
+export const sumEmergencyFundEntries = (entries: BudgetEntry[], now?: Date): number =>
+  sumSaved(entries, (entry) => entry.forEmergencyFund === true && isUnlinkedSavings(entry), now);
 
 /** Savings entries from before the switch existed: neither marked nor declined. */
 export const isUndecidedSavingsEntry = (entry: BudgetEntry): boolean =>
   entry.forEmergencyFund === undefined && isUnlinkedSavings(entry);
 
-export const sumUndecidedSavings = (entries: BudgetEntry[]): number =>
-  entries.filter(isUndecidedSavingsEntry).reduce((sum, entry) => sum + entry.amount, 0);
+export const sumUndecidedSavings = (entries: BudgetEntry[], now?: Date): number =>
+  sumSaved(entries, isUndecidedSavingsEntry, now);
+
+/**
+ * Undecided transactions filed against a marked repeating entry, from its
+ * start month on. They take those months' place, so when the user marks the
+ * repeating entry they must be marked with it, or the months would count
+ * nowhere. One the user declined stays declined.
+ */
+export const undecidedFiledAgainst = (entries: BudgetEntry[], marked: BudgetEntry): string[] =>
+  marked.forEmergencyFund === true && isUnlinkedSavings(marked)
+    ? entries
+        .filter(
+          (entry) =>
+            isFulfillingEntry(entry) &&
+            entry.fulfillsRecurringId === marked.id &&
+            isUndecidedSavingsEntry(entry) &&
+            entryMonthKey(entry.date) >= entryMonthKey(marked.date)
+        )
+        .map((entry) => entry.id)
+    : [];
 
 /**
  * What to do about the one-time Bridge notice on this load. "settle" when it

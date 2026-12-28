@@ -20,11 +20,13 @@ import {
   getAllLimitsByMonthIncludingDeleted,
   getBudgetEntries,
   getCategoryBudgetLimits,
+  keepPastSavings,
   mergeLimitHistoryFromSync,
   restoreBudgetEntries,
   restoreBudgetEntry,
   saveBudgetEntries,
   saveCategoryBudgetLimits,
+  setEmergencyFundMark,
   setBudgetEntryCategories,
   updateBudgetEntry,
 } from "../budgetStorage";
@@ -177,6 +179,36 @@ describe("delete / restore", () => {
     const before = mockStore.get(KEY);
     await restoreBudgetEntries([]);
     expect(mockStore.get(KEY)).toBe(before);
+  });
+});
+
+describe("keepPastSavings", () => {
+  it("adds the kept months and tombstones the entry in one write", async () => {
+    seed([entry({ id: "rec" }), entry({ id: "other" })]);
+    const live = await keepPastSavings([entry({ id: "k1" })], { deleteIds: ["rec"] });
+    expect(ids(live)).toEqual(["k1", "other"]);
+    expect(stored().find((e) => e.id === "rec")?.deletedAt).toBeTruthy();
+  });
+
+  it("adds the kept months and saves the changed entry in one write", async () => {
+    seed([entry({ id: "rec", amount: 100 })]);
+    const live = await keepPastSavings([entry({ id: "k1" })], {
+      update: entry({ id: "rec", amount: 150 }),
+    });
+    expect(ids(live)).toEqual(["k1", "rec"]);
+    const changed = live.find((e) => e.id === "rec")!;
+    expect(changed.amount).toBe(150);
+    expect(changed.updatedAt).not.toBe(T0);
+  });
+});
+
+describe("setEmergencyFundMark", () => {
+  it("marks only the given entries, and back to undecided on undo", async () => {
+    seed([entry({ id: "e1" }), entry({ id: "e2" })]);
+    await setEmergencyFundMark(["e1"], true);
+    expect(stored().map((e) => e.forEmergencyFund)).toEqual([true, undefined]);
+    await setEmergencyFundMark(["e1"], undefined);
+    expect(stored().map((e) => e.forEmergencyFund)).toEqual([undefined, undefined]);
   });
 });
 

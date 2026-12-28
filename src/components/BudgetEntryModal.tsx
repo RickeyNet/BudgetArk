@@ -438,6 +438,7 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
       setYearMonth(initialBill.yearMonth);
       setRecurring(false);
       setFulfillsRecurringId(initialBill.bill.id);
+      setForEmergencyFund(initialBill.bill.forEmergencyFund === true);
       // The real charge for a business's bill is the business's expense too.
       setBusinessId(initialBill.bill.businessId);
       setLines([
@@ -610,6 +611,8 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
         : undefined;
       const pickedBusinessId = picked?.businessId;
       if (pickedBusinessId) setBusinessId((prev) => prev ?? pickedBusinessId);
+      // The actual takes the repeating entry's place in the emergency fund.
+      if (picked?.forEmergencyFund) setForEmergencyFund(true);
       // Recurring rent tagged to a tenant: the deposit is that tenant's
       // payment. Dropped at save if the business ends up different.
       const pickedTenantId = picked?.tenantId;

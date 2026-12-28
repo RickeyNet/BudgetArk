@@ -63,6 +63,17 @@ export const budgetScreen: Localized<typeof en> = {
     placeholder: "0,00",
     hint: "La stå tomt for å fjerne grensen.",
   },
+  /** Changing or deleting a repeating Savings entry with past months. */
+  keepSavings: {
+    title: "Beholde tidligere sparing?",
+    editBody:
+      "Denne posten gjentas og har spart {{amount}} i tidligere måneder. Vil du beholde det og bruke endringen fra nå av, eller endre alle måneder?",
+    deleteBody:
+      "Du har spart {{amount}} med gjentakende poster. Vil du beholde pengene og bare stoppe gjentakelsen, eller slette alle måneder?",
+    keep: "Behold sparingen",
+    editAll: "Endre alle måneder",
+    deleteAll: "Slett alle måneder",
+  },
   undo: {
     edited: "Redigerte «{{label}}»",
     deleted: "Slettet «{{label}}»",

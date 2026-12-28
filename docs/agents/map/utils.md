@@ -46,7 +46,7 @@ Pure date math for recurring bills: which budget entries fall on each day of a m
 
 ### **billFulfillment.ts** — Bill Fulfillment
 A recurring expense ("Electric, $120, monthly") is one stored record that PROJECTS into every month of its cadence (see recurrence.ts).
-<sub>~550 lines · exports: `ESTIMATE_SAMPLE_SIZE`, `ESTIMATE_MIN_ACTUALS`, `entryMonthKey`, `isBillCandidate`, `isFulfillingEntry`, `expectedPaychecksInMonth`, `fulfillmentsForMonth`, `projectRecurringForMonth`, `entriesForMonth`, `IncomeProjection`, `describeIncomeProjection`, `IncomeRow`, `incomeRowsForMonth`, `fulfilledMonthsByBill` +7 more · used by 18: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/billFulfillment.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/refunds.test.ts`</sub>
+<sub>~550 lines · exports: `ESTIMATE_SAMPLE_SIZE`, `ESTIMATE_MIN_ACTUALS`, `entryMonthKey`, `isBillCandidate`, `isFulfillingEntry`, `expectedPaychecksInMonth`, `fulfillmentsForMonth`, `projectRecurringForMonth`, `entriesForMonth`, `IncomeProjection`, `describeIncomeProjection`, `IncomeRow`, `incomeRowsForMonth`, `fulfilledMonthsByBill` +7 more · used by 21: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/billFulfillment.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/refunds.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
 
 ### **bridgeMath.ts** — Bridge Tab Math
 Pure derivations behind the Bridge (net worth) tab: the trailing cash-flow series, the per-account rise/drop map, the account/holdings category breakdowns that feed the donut and the section headers, the tracked-total with its emergency-fund double-count …
@@ -186,11 +186,11 @@ The debt "type" the user picks (Credit card, Personal loan, Car, House / Mortgag
 
 ### **emergencyFund.ts** — Emergency Fund Resolution
 Where the emergency-fund value comes from. When the user designates one or more savings accounts as their emergency fund (AssetAccount.isEmergencyFund, set in the Bridge account editor), the fund is "linked": its value is the sum of those accounts' balances - …
-<sub>~200 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `sumEmergencyFundEntries`, `isUndecidedSavingsEntry`, `sumUndecidedSavings`, `fundSavingsNotice`, `resolveEmergencyFundAmount`, `withKeelTarget`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 9: components/BudgetEntryModal.tsx, components/ReviewInboxModal.tsx, data/achievementDefs.ts, screens/BridgeScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`</sub>
+<sub>~200 lines · exports: `EmergencyFundSource`, `getEmergencyFundSource`, `sumEmergencyFundEntries`, `isUndecidedSavingsEntry`, `sumUndecidedSavings`, `undecidedFiledAgainst`, `fundSavingsNotice`, `resolveEmergencyFundAmount`, `withKeelTarget`, `EmergencyFundGoalInputs`, `resolveEmergencyFundGoal` · used by 10: components/BudgetEntryModal.tsx, components/ReviewInboxModal.tsx, data/achievementDefs.ts, screens/BridgeScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/emergencyFund.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
 
 ### **entryDate.ts** — Entry Date Helpers
 Single home for building and reading budget-entry dates. These used to be duplicated in AddBudgetEntryModal and EditBudgetEntryModal, and the copies drifted: the UTC-noon fix (see buildEntryDateISO) landed only in Add, so re-saving an entry in Edit could …
-<sub>~100 lines · exports: `DEFAULT_RECURRENCE_DAY`, `localYearMonth`, `lastDayOfYearMonth`, `buildEntryDateISO`, `dayOfMonthFromIso`, `WEEKDAY_SHORT_LABELS`, `buildMonthDayGrid`, `buildMonthDayRows`, `buildDueDayPickerRows` · used by 12: components/AddDebtModal.tsx, components/BudgetEntryModal.tsx, components/DatePickerFields.tsx, components/MonthDayCalendar.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/entryDate.test.ts`</sub>
+<sub>~100 lines · exports: `DEFAULT_RECURRENCE_DAY`, `localYearMonth`, `lastDayOfYearMonth`, `buildEntryDateISO`, `dayOfMonthFromIso`, `WEEKDAY_SHORT_LABELS`, `buildMonthDayGrid`, `buildMonthDayRows`, `buildDueDayPickerRows` · used by 13: components/AddDebtModal.tsx, components/BudgetEntryModal.tsx, components/DatePickerFields.tsx, components/MonthDayCalendar.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/entryDate.test.ts`</sub>
 
 ### **entryMemory.ts** — Entry Memory
 What the Add Entry form remembers about past entries so the next one is a tap, not a retype: every distinct description the user has logged, with the category it was last filed under.
@@ -310,7 +310,7 @@ The one shared cent-rounding helper. Three independent copies used to exist (con
 
 ### **netWorth.ts** — Net Worth Totals
 Pure net-worth calculation: total assets (asset accounts, savings goals, savings-category budget entries not already credited to an account, and holdings at live quotes) minus total debt.
-<sub>~100 lines · exports: `NetWorthTotals`, `calculateNetWorthTotals` · used by 2: screens/BridgeScreen.tsx, storage/netWorthSnapshotStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/netWorth.test.ts`</sub>
+<sub>~150 lines · exports: `NetWorthTotals`, `calculateNetWorthTotals` · used by 2: screens/BridgeScreen.tsx, storage/netWorthSnapshotStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/netWorth.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
 
 ### **netWorthAttribution.ts** — Net Worth Attribution
 Why: the Bridge chart says net worth moved by some amount, but not whether the user did that or the stock market did. A good month of saving hidden behind a market drop reads as failure, and a lucky month reads as discipline.
@@ -382,7 +382,7 @@ Per-record shape/range validators reused by the JSON import path (src/utils/impo
 
 ### **recurrence.ts** — Recurrence
 Pure recurrence math for recurring budget entries: interval (in months; entries saved before intervals existed count as monthly), whether an entry is active in a month, occurrence counts and occurrence months in a range.
-<sub>~150 lines · exports: `getRecurrenceInterval`, `getRecurrenceTag`, `isEntryActiveInMonth`, `countOccurrencesBetween`, `listOccurrenceMonths` · used by 9: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, components/SpendingCard.tsx, screens/BudgetScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/recurrence.test.ts`</sub>
+<sub>~150 lines · exports: `getRecurrenceInterval`, `getRecurrenceTag`, `isEntryActiveInMonth`, `countOccurrencesBetween`, `listOccurrenceMonths` · used by 10: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, components/SpendingCard.tsx, screens/BudgetScreen.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/recurrence.test.ts`</sub>
 
 ### **recurringBillDetection.ts** — Recurring Bill Detection
 The front half of bill fulfilment (utils/billFulfillment): a merchant that has charged once a month for RECURRING_BILL_MIN_MONTHS consecutive months, with no recurring bill on file for it, is almost certainly a bill the user never set up.
@@ -399,6 +399,10 @@ Groups pending bank transactions into the Review Inbox's SectionList sections: o
 ### **sanitize.ts**
 Strip control characters and null bytes, keeping normal whitespace (space, tab, newline).
 <sub>~10 lines · exports: `sanitizeTextInput` · used by 22: components/AddDebtModal.tsx, components/CardTypeField.tsx, components/FeatureGuideModal.tsx, components/GlobalSearchModal.tsx, … · tests: `npm test -- --runTestsByPath src/services/connections/__tests__/merchant.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/sanitize.test.ts`</sub>
+
+### **savingsEntries.ts** — Saved Money From Entries
+How much money a Savings entry has put aside so far. A repeating entry is one stored record, so its amount alone says what one month saves, not what has been saved: it counts once for every month that has come due.
+<sub>~150 lines · exports: `isUnlinkedSavings`, `savedMonths`, `savedAmount`, `PastSavingsSplit`, `splitPastSavings` · used by 3: screens/BudgetScreen.tsx, emergencyFund.ts, netWorth.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
 
 ### **savingsGoals.ts** — Savings Goal Helpers
 Pure logic for the emergency-fund contribution dialog on the Bridge. The screen keeps only its thin shell of state updates and refresh side effects.

@@ -22,13 +22,15 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import ConfirmHost from "../components/ConfirmHost";
+import ConfirmHost, { showConfirm } from "../components/ConfirmHost";
 import LoadErrorBanner from "../components/LoadErrorBanner";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";
 import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { parseMoneyInput } from "../utils/parseMoneyInput";
 import { generateUUID } from "../utils/uuid";
+import { undecidedFiledAgainst } from "../utils/emergencyFund";
+import { splitPastSavings, type PastSavingsSplit } from "../utils/savingsEntries";
 import BudgetBucketCard from "../components/BudgetBucketCard";
 import ConnectionsAttentionBanner from "../components/ConnectionsAttentionBanner";
 import SpendingCard, {
@@ -80,7 +82,8 @@ import {
   getCategoryBudgetLimits,
   addBudgetEntries,
   saveCategoryBudgetLimits,
-  deleteBudgetEntry,
+  keepPastSavings,
+  setEmergencyFundMark,
   restoreBudgetEntry,
   updateBudgetEntry,
   deleteBudgetEntries,
@@ -130,7 +133,7 @@ import { useUndo } from "../undo/UndoProvider";
 import type { ThemeColors } from "../theme/themes";
 import type { DensityTokens } from "../theme/density";
 import { getRecurrenceTag } from "../utils/recurrence";
-import { entriesForMonth, incomeRowsForMonth } from "../utils/billFulfillment";
+import { entriesForMonth, fulfilledMonthsByBill, incomeRowsForMonth } from "../utils/billFulfillment";
 import { formatDayLabel } from "../utils/dateFormat";
 import { countsAsSpending, isEarnedIncome, spendingAmount } from "../utils/refunds";
 import {
@@ -207,6 +210,9 @@ const billLabelIn = (
   const bill = billId ? all.find((entry) => entry.id === billId) : undefined;
   return bill ? bill.description?.trim() || label(bill.category) : undefined;
 };
+
+const withIds = (kept: PastSavingsSplit["kept"]): BudgetEntry[] =>
+  kept.map((entry) => ({ ...entry, id: generateUUID() }));
 
 const BudgetScreen: React.FC = () => {
   const navigation = useNavigation<BottomTabNavigationProp<RootTabParamList>>();
@@ -954,7 +960,43 @@ const BudgetScreen: React.FC = () => {
     setShowAddModal(true);
   }, [entries, selectedMonthKey]);
 
-  const handleSaveEntry = useCallback(async (updated: BudgetEntry) => {
+  /**
+   * Deleting or changing a repeating Savings entry reaches back into months
+   * already saved, so ask whether those stay (utils/savingsEntries).
+   */
+  const askKeepSavings = useCallback(
+    (
+      action: "edit" | "delete",
+      total: number,
+      handlers: { onKeep: () => void; onAll: () => void; onCancel?: () => void }
+    ) => {
+      showConfirm(
+        t("budget.screen.keepSavings.title"),
+        t(
+          action === "edit"
+            ? "budget.screen.keepSavings.editBody"
+            : "budget.screen.keepSavings.deleteBody",
+          { amount: formatCurrency(total) }
+        ),
+        [
+          { text: t("common.cancel"), style: "cancel", onPress: handlers.onCancel },
+          {
+            text: t(
+              action === "edit"
+                ? "budget.screen.keepSavings.editAll"
+                : "budget.screen.keepSavings.deleteAll"
+            ),
+            style: "destructive",
+            onPress: handlers.onAll,
+          },
+          { text: t("budget.screen.keepSavings.keep"), onPress: handlers.onKeep },
+        ]
+      );
+    },
+    [formatCurrency, t]
+  );
+
+  const saveEditedEntry = useCallback(async (updated: BudgetEntry, kept: BudgetEntry[] = []) => {
     const original = entries.find((e) => e.id === updated.id);
     if (!original) {
       setEditingEntry(null);
@@ -971,7 +1013,14 @@ const BudgetScreen: React.FC = () => {
 
     // Whole-record patch: the edit sheet hands back the full entry, and
     // `updateBudgetEntry` re-stamps updatedAt for LWW.
-    const nextEntries = await updateBudgetEntry(updated.id, updated);
+    // Marking a repeating Savings entry marks the transactions filed against
+    // it that were never asked about.
+    const filedIds = undecidedFiledAgainst(entries, updated);
+    if (filedIds.length > 0) await setEmergencyFundMark(filedIds, true);
+    const nextEntries =
+      kept.length > 0
+        ? await keepPastSavings(kept, { update: updated })
+        : await updateBudgetEntry(updated.id, updated);
     setEntries(nextEntries);
     await applyAssetDeltas(deltas);
     await Promise.all([
@@ -996,6 +1045,8 @@ const BudgetScreen: React.FC = () => {
     pushUndo({
       message: t("budget.screen.undo.edited", { label: original.description || categoryLabel(t, original.category) }),
       onUndo: async () => {
+        if (kept.length > 0) await deleteBudgetEntries(kept.map((entry) => entry.id));
+        if (filedIds.length > 0) await setEmergencyFundMark(filedIds, undefined);
         const reverted = await updateBudgetEntry(updated.id, original);
         setEntries(reverted);
         await applyAssetDeltas(inverseDeltas);
@@ -1008,13 +1059,29 @@ const BudgetScreen: React.FC = () => {
     });
   }, [applyAssetDeltas, entries, noteWin, notifyAchievementCheck, pushUndo, refreshMonthlyReview, refreshNetWorthSnapshots, showNudgeToast, t]);
 
-  const handleDeleteEntry = useCallback(async (id: string) => {
+  const handleSaveEntry = useCallback((updated: BudgetEntry) => {
+    const original = entries.find((e) => e.id === updated.id);
+    const split = original
+      ? splitPastSavings(original, updated, fulfilledMonthsByBill(entries))
+      : null;
+    if (!split?.next) {
+      void saveEditedEntry(updated);
+      return;
+    }
+    const next = split.next;
+    askKeepSavings("edit", split.keptTotal, {
+      onKeep: () => void saveEditedEntry(next, withIds(split.kept)),
+      onAll: () => void saveEditedEntry(updated),
+    });
+  }, [askKeepSavings, entries, saveEditedEntry]);
+
+  const removeEntry = useCallback(async (id: string, kept: BudgetEntry[] = []) => {
     const target = entries.find((entry) => entry.id === id);
 
     // Soft-delete the entry so a paired partner removes its copy on next
-    // sync. `deleteBudgetEntry` returns only live entries, which is what
-    // the screen renders.
-    const nextEntries = await deleteBudgetEntry(id);
+    // sync. Storage returns only live entries, which is what the screen
+    // renders.
+    const nextEntries = await keepPastSavings(kept, { deleteIds: [id] });
     setEntries(nextEntries);
     if (target?.linkedAccountId) {
       await applyAssetDeltas([
@@ -1032,6 +1099,7 @@ const BudgetScreen: React.FC = () => {
         ? t("budget.screen.undo.deleted", { label: target.description || categoryLabel(t, target.category) })
         : t("budget.screen.undo.deletedEntry"),
       onUndo: async () => {
+        if (kept.length > 0) await deleteBudgetEntries(kept.map((entry) => entry.id));
         const restored = await restoreBudgetEntry(id);
         setEntries(restored);
         // The delete pulled `target.amount` out of its linked asset;
@@ -1049,6 +1117,24 @@ const BudgetScreen: React.FC = () => {
       },
     });
   }, [applyAssetDeltas, entries, notifyAchievementCheck, pushUndo, refreshMonthlyReview, refreshNetWorthSnapshots, t]);
+
+  const handleDeleteEntry = useCallback((id: string) => {
+    const target = entries.find((entry) => entry.id === id);
+    const split = target
+      ? splitPastSavings(target, null, fulfilledMonthsByBill(entries))
+      : null;
+    if (!split) {
+      void removeEntry(id);
+      return;
+    }
+    askKeepSavings("delete", split.keptTotal, {
+      onKeep: () => void removeEntry(id, withIds(split.kept)),
+      onAll: () => void removeEntry(id),
+      // The sheet has already dropped photos added in this session, so it
+      // can't go on being edited.
+      onCancel: () => setEditingEntry(null),
+    });
+  }, [askKeepSavings, entries, removeEntry]);
 
   /* ─── Bulk multi-select ─── */
 
@@ -1094,12 +1180,7 @@ const BudgetScreen: React.FC = () => {
     [customCategories, visibleBuiltIns]
   );
 
-  const handleBulkDelete = useCallback(async () => {
-    const ids = Array.from(selectedEntryIds).filter((id) => !isAutoEntryId(id));
-    if (ids.length === 0) {
-      exitSelection();
-      return;
-    }
+  const removeSelected = useCallback(async (ids: string[], kept: BudgetEntry[] = []) => {
     const targets = entries.filter((e) => ids.includes(e.id));
     // Net the linked-account effect of every deleted entry in one pass so
     // the asset balances stay correct (and undo can mirror it).
@@ -1107,7 +1188,7 @@ const BudgetScreen: React.FC = () => {
       .filter((e) => e.linkedAccountId)
       .map((e) => ({ accountId: e.linkedAccountId as string, amount: -e.amount }));
 
-    const nextEntries = await deleteBudgetEntries(ids);
+    const nextEntries = await keepPastSavings(kept, { deleteIds: ids });
     setEntries(nextEntries);
     await applyAssetDeltas(deltas);
     await Promise.all([
@@ -1120,6 +1201,7 @@ const BudgetScreen: React.FC = () => {
     pushUndo({
       message: t("budget.screen.undo.deletedCount", { count: ids.length }),
       onUndo: async () => {
+        if (kept.length > 0) await deleteBudgetEntries(kept.map((entry) => entry.id));
         const restored = await restoreBudgetEntries(ids);
         setEntries(restored);
         await applyAssetDeltas(inverse);
@@ -1130,7 +1212,28 @@ const BudgetScreen: React.FC = () => {
         void notifyAchievementCheck();
       },
     });
-  }, [applyAssetDeltas, entries, exitSelection, notifyAchievementCheck, pushUndo, refreshMonthlyReview, refreshNetWorthSnapshots, selectedEntryIds, t]);
+  }, [applyAssetDeltas, entries, exitSelection, notifyAchievementCheck, pushUndo, refreshMonthlyReview, refreshNetWorthSnapshots, t]);
+
+  const handleBulkDelete = useCallback(() => {
+    const ids = Array.from(selectedEntryIds).filter((id) => !isAutoEntryId(id));
+    if (ids.length === 0) {
+      exitSelection();
+      return;
+    }
+    const fulfilled = fulfilledMonthsByBill(entries);
+    const splits = entries
+      .filter((entry) => ids.includes(entry.id))
+      .map((entry) => splitPastSavings(entry, null, fulfilled))
+      .filter((split): split is PastSavingsSplit => split !== null);
+    if (splits.length === 0) {
+      void removeSelected(ids);
+      return;
+    }
+    askKeepSavings("delete", splits.reduce((sum, split) => sum + split.keptTotal, 0), {
+      onKeep: () => void removeSelected(ids, splits.flatMap((split) => withIds(split.kept))),
+      onAll: () => void removeSelected(ids),
+    });
+  }, [askKeepSavings, entries, exitSelection, removeSelected, selectedEntryIds]);
 
   const handleBulkRecategorize = useCallback(
     async (category: CategoryName) => {

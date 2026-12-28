@@ -63,6 +63,17 @@ export const budgetScreen: Localized<typeof en> = {
     placeholder: "0,00",
     hint: "Leer lassen, um das Limit zu entfernen.",
   },
+  /** Changing or deleting a repeating Savings entry with past months. */
+  keepSavings: {
+    title: "Bisherige Ersparnisse behalten?",
+    editBody:
+      "Diese Buchung wiederholt sich und hat in den vergangenen Monaten {{amount}} angespart. Soll das so bleiben und deine Änderung erst ab jetzt gelten, oder möchtest du alle Monate ändern?",
+    deleteBody:
+      "Du hast mit wiederkehrenden Buchungen {{amount}} angespart. Möchtest du das Geld behalten und nur die Wiederholung beenden, oder alle Monate löschen?",
+    keep: "Ersparnisse behalten",
+    editAll: "Alle Monate ändern",
+    deleteAll: "Alle Monate löschen",
+  },
   undo: {
     edited: "„{{label}}“ bearbeitet",
     deleted: "„{{label}}“ gelöscht",

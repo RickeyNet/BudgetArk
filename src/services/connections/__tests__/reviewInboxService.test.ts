@@ -1948,3 +1948,22 @@ describe("emergency-fund mark (BudgetEntry.forEmergencyFund)", () => {
     expect(rulesNow()[0].forEmergencyFund).toBeUndefined();
   });
 });
+
+it("a transaction filed against a marked repeating entry takes over its emergency-fund mark", async () => {
+  const item = makePendingTransaction();
+  const bill = makeBudgetEntry({
+    id: "rec",
+    category: "Savings",
+    date: item.postedAt,
+    recurring: true,
+    forEmergencyFund: true,
+  });
+  seed(ENTRIES_KEY, [bill]);
+  seed(INBOX_KEY, [item]);
+  const entry = await approvePendingTransaction({
+    pendingId: item.id,
+    category: "Savings",
+    fulfillsRecurringId: "rec",
+  });
+  expect(entry).toMatchObject({ fulfillsRecurringId: "rec", forEmergencyFund: true });
+});

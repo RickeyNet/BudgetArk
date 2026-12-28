@@ -150,7 +150,8 @@ export interface ApproveOptions {
   /**
    * Savings only: the money is (true) or isn't (false) for the emergency
    * fund, see BudgetEntry.forEmergencyFund. undefined = not asked: a merchant
-   * rule that remembers the mark sets it, otherwise the entry stays undecided.
+   * rule that remembers the mark sets it, then the repeating entry it is
+   * filed against; otherwise the entry stays undecided.
    */
   forEmergencyFund?: boolean;
   /**
@@ -285,7 +286,10 @@ export const approvePendingTransaction = async (
   }
   const forEmergencyFund =
     type === "expense" && opts.category === "Savings"
-      ? opts.forEmergencyFund ?? (await rememberedFundMark(item.merchant))
+      ? opts.forEmergencyFund ??
+        (await rememberedFundMark(item.merchant)) ??
+        // Filed against a repeating Savings entry: it takes that month's place.
+        fulfilled?.forEmergencyFund
       : undefined;
   const entry: BudgetEntry = {
     id: generateUUID(),

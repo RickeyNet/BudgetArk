@@ -16,7 +16,9 @@ import type {
   SavingsGoal,
 } from "../types";
 import { holdingsTotalValue } from "./holdingsMath";
+import { fulfilledMonthsByBill } from "./billFulfillment";
 import { getEmergencyFundSource } from "./emergencyFund";
+import { isUnlinkedSavings, savedAmount } from "./savingsEntries";
 
 export type NetWorthTotals = {
   totalAssets: number;
@@ -51,6 +53,8 @@ type NetWorthInput = {
   displayCurrency?: string;
   /** units-per-USD rate table used for the conversion above (static fallback if omitted). */
   rates?: Record<string, number>;
+  /** Decides which months of a repeating Savings entry have come due. */
+  now?: Date;
 };
 
 /**
@@ -74,6 +78,7 @@ export const calculateNetWorthTotals = ({
   quotes = {},
   displayCurrency,
   rates,
+  now,
 }: NetWorthInput): NetWorthTotals => {
   // When the emergency fund is linked to designated savings accounts, its
   // money already lives in those accounts' balances (summed below) - counting
@@ -91,6 +96,10 @@ export const calculateNetWorthTotals = ({
   // applyMissedRecurringLinkedAccountContributions + the Add/Edit handlers in
   // BudgetScreen) - counting them again here would double-count that
   // contribution against the asset balance below.
+  // A repeating Savings entry counts once per month that has come due, like
+  // the emergency fund. Retirement and Investing deliberately still count one
+  // month: that money is usually tracked as an account or holdings too.
+  const fulfilled = fulfilledMonthsByBill(entries);
   const entrySavings = entries
     .filter(
       (entry) =>
@@ -98,7 +107,11 @@ export const calculateNetWorthTotals = ({
         RESERVE_CATEGORIES.has(entry.category) &&
         !entry.linkedAccountId,
     )
-    .reduce((sum, entry) => sum + entry.amount, 0);
+    .reduce(
+      (sum, entry) =>
+        sum + (isUnlinkedSavings(entry) ? savedAmount(entry, fulfilled, now) : entry.amount),
+      0,
+    );
   const totalAssetBalance = assetAccounts.reduce((sum, account) => sum + account.balance, 0);
   // Market value of stock/ETF positions (shares × latest cached price).
   // Unpriced positions contribute 0, so this can only ever add real money.

@@ -70,6 +70,17 @@ export const budgetScreen: LocalizedPlural<typeof en> = {
     placeholder: "0,00",
     hint: "Залиш порожнім, щоб прибрати ліміт.",
   },
+  /** Changing or deleting a repeating Savings entry with past months. */
+  keepSavings: {
+    title: "Зберегти минулі заощадження?",
+    editBody:
+      "Цей запис повторюється, і за минулі місяці заощаджено {{amount}}. Залишити їх як є і застосувати зміну відтепер чи змінити всі місяці?",
+    deleteBody:
+      "Із повторюваними записами заощаджено {{amount}}. Залишити ці гроші й лише припинити повтор чи видалити всі місяці?",
+    keep: "Залишити заощадження",
+    editAll: "Змінити всі місяці",
+    deleteAll: "Видалити всі місяці",
+  },
   undo: {
     edited: "Змінено: «{{label}}»",
     deleted: "Видалено: «{{label}}»",

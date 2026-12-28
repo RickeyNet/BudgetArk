@@ -245,6 +245,32 @@ export const addBudgetEntries = async (
   });
 
 /**
+ * Adds the months kept from repeating Savings entries and, in the same write,
+ * deletes those entries or saves the changed one (utils/savingsEntries
+ * splitPastSavings). One write: a crash between two would count the kept
+ * months twice, or lose them.
+ */
+export const keepPastSavings = async (
+  kept: BudgetEntry[],
+  change: { deleteIds: string[] } | { update: BudgetEntry }
+): Promise<BudgetEntry[]> =>
+  mutateBudgetEntries((stored) => {
+    const now = new Date().toISOString();
+    const deleteIds = new Set("deleteIds" in change ? change.deleteIds : []);
+    const update = "update" in change ? change.update : undefined;
+    return [
+      ...stored.map((entry) =>
+        entry.id === update?.id
+          ? { ...entry, ...update, updatedAt: now }
+          : deleteIds.has(entry.id) && !entry.deletedAt
+            ? tombstone(entry, now)
+            : entry
+      ),
+      ...kept,
+    ];
+  });
+
+/**
  * Soft-deletes a budget entry. See debtStorage.deleteDebt for rationale.
  */
 export const deleteBudgetEntry = async (id: string): Promise<BudgetEntry[]> =>
@@ -381,6 +407,20 @@ export const countUndecidedSavingsTowardEmergencyFund = async (): Promise<Budget
         : entry
     );
   });
+
+/** Marks the given entries as emergency-fund money, or back to undecided. */
+export const setEmergencyFundMark = async (
+  ids: string[],
+  mark: true | undefined
+): Promise<BudgetEntry[]> => {
+  const idSet = new Set(ids);
+  return mutateBudgetEntries((stored) => {
+    const now = new Date().toISOString();
+    return stored.map((entry) =>
+      idSet.has(entry.id) ? { ...entry, forEmergencyFund: mark, updatedAt: now } : entry
+    );
+  });
+};
 
 const isLiveLimit = (limit: CategoryBudgetLimit): boolean => !limit.deletedAt;
 
