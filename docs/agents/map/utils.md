@@ -402,7 +402,7 @@ Strip control characters and null bytes, keeping normal whitespace (space, tab, 
 
 ### **savingsEntries.ts** — Saved Money From Entries
 How much money a Savings entry has put aside so far. A repeating entry is one stored record, so its amount alone says what one month saves, not what has been saved: it counts once for every month that has come due.
-<sub>~200 lines · exports: `isUnlinkedSavings`, `RESERVE_CATEGORIES`, `addsUpMonthly`, `savedMonths`, `savedAmount`, `PastSavingsSplit`, `LinkedPast`, `pastSavingsOnLink`, `splitPastSavings` · used by 3: screens/BudgetScreen.tsx, emergencyFund.ts, netWorth.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
+<sub>~250 lines · exports: `isUnlinkedSavings`, `RESERVE_CATEGORIES`, `addsUpMonthly`, `savedMonths`, `savedAmount`, `PastSavingsSplit`, `LinkedPast`, `pastSavingsOnLink`, `splitPastSavings` · used by 3: screens/BudgetScreen.tsx, emergencyFund.ts, netWorth.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
 
 ### **savingsGoals.ts** — Savings Goal Helpers
 Pure logic for the emergency-fund contribution dialog on the Bridge. The screen keeps only its thin shell of state updates and refresh side effects.

@@ -27,6 +27,7 @@ import {
   saveBudgetEntries,
   saveCategoryBudgetLimits,
   setEmergencyFundMark,
+  setLinkedAccount,
   setBudgetEntryCategories,
   updateBudgetEntry,
 } from "../budgetStorage";
@@ -209,6 +210,16 @@ describe("setEmergencyFundMark", () => {
     expect(stored().map((e) => e.forEmergencyFund)).toEqual([true, undefined]);
     await setEmergencyFundMark(["e1"], undefined);
     expect(stored().map((e) => e.forEmergencyFund)).toEqual([undefined, undefined]);
+  });
+});
+
+describe("setLinkedAccount", () => {
+  it("links only the given entries, and unlinks them on undo", async () => {
+    seed([entry({ id: "e1" }), entry({ id: "e2" })]);
+    await setLinkedAccount(["e1"], "a1");
+    expect(stored().map((e) => e.linkedAccountId)).toEqual(["a1", undefined]);
+    await setLinkedAccount(["e1"], undefined);
+    expect(stored().map((e) => e.linkedAccountId)).toEqual([undefined, undefined]);
   });
 });
 

@@ -2,7 +2,7 @@
 
 import type { AssetAccount, BudgetEntry } from "../../types";
 import { makeAssetAccount, makeBudgetEntry } from "../../__tests__/fixtures";
-import { fulfilledMonthsByBill } from "../billFulfillment";
+import { entriesForMonth, fulfilledMonthsByBill } from "../billFulfillment";
 import { sumEmergencyFundEntries, sumUndecidedSavings, undecidedFiledAgainst } from "../emergencyFund";
 import { applyMissedRecurringLinkedAccountContributions } from "../linkedAccountRecurring";
 import { calculateNetWorthTotals } from "../netWorth";
@@ -196,8 +196,8 @@ describe("pastSavingsOnLink", () => {
   const linked = (over: Partial<BudgetEntry> = {}) => monthly({ linkedAccountId: "a1", ...over });
 
   it("settles every month due, so the catch-up can't add them again", () => {
-    const past = pastSavingsOnLink(monthly(), linked(), none, JUNE_20);
-    expect(past).toEqual({ total: 600, lastAppliedMonth: "2026-06" });
+    const past = pastSavingsOnLink(monthly(), linked(), [monthly()], JUNE_20);
+    expect(past).toEqual({ total: 600, filedIds: [], lastAppliedMonth: "2026-06" });
     const saved = linked({ lastAppliedMonth: past!.lastAppliedMonth });
     const account = makeAssetAccount({ id: "a1", balance: 600 });
     expect(applyMissedRecurringLinkedAccountContributions([saved], [account], JUNE_20).changed).toBe(false);
@@ -206,22 +206,53 @@ describe("pastSavingsOnLink", () => {
   });
 
   it("leaves this month to the catch-up before its day", () => {
-    expect(pastSavingsOnLink(monthly(), linked(), none, JUNE_5)).toEqual({
+    expect(pastSavingsOnLink(monthly(), linked(), [monthly()], JUNE_5)).toEqual({
       total: 500,
+      filedIds: [],
       lastAppliedMonth: "2026-05",
     });
   });
 
-  it("leaves out months a real transaction covers", () => {
-    const fulfilled = fulfilledMonthsByBill([monthly(), actual("2026-02")]);
-    expect(pastSavingsOnLink(monthly(), linked(), fulfilled, JUNE_20)?.total).toBe(500);
+  it("links filed transactions along, once per month everywhere", () => {
+    const entries = [
+      monthly(),
+      actual("2026-02"),
+      actual("2026-03", { linkedAccountId: "a1" }),
+      actual("2026-04", { fulfillsRecurringId: "other" }),
+    ];
+    const past = pastSavingsOnLink(monthly(), linked(), entries, JUNE_20)!;
+    // Four projected months and February's real 130; March is in the account.
+    expect(past).toMatchObject({ total: 530, filedIds: ["actual-2026-02"] });
+    const after = entries.map((e) =>
+      e.id === "rec" ? linked() : past.filedIds.includes(e.id) ? { ...e, linkedAccountId: "a1" } : e
+    );
+    expect(entriesForMonth(after, "2026-02").map((e) => e.id)).toEqual(["actual-2026-02"]);
+    expect(entriesForMonth(after, "2026-05").map((e) => e.id)).toEqual(["rec"]);
+  });
+
+  it("settles this month when its transaction came early", () => {
+    const entries = [monthly(), actual("2026-06")];
+    expect(pastSavingsOnLink(monthly(), linked(), entries, JUNE_5)).toEqual({
+      total: 630,
+      filedIds: ["actual-2026-06"],
+      lastAppliedMonth: "2026-06",
+    });
+  });
+
+  it("asks about a filed transaction even in the entry's first month", () => {
+    const date = "2026-06-01T12:00:00.000Z";
+    const entries = [monthly({ date }), actual("2026-06")];
+    expect(pastSavingsOnLink(monthly({ date }), linked({ date }), entries, JUNE_20)).toMatchObject({
+      total: 130,
+      lastAppliedMonth: "2026-06",
+    });
   });
 
   it("isn't needed without a new link or past months", () => {
-    expect(pastSavingsOnLink(linked(), linked({ linkedAccountId: "a2" }), none, JUNE_20)).toBeNull();
-    expect(pastSavingsOnLink(monthly(), monthly(), none, JUNE_20)).toBeNull();
-    expect(pastSavingsOnLink(monthly(), linked({ recurring: undefined }), none, JUNE_20)).toBeNull();
+    expect(pastSavingsOnLink(linked(), linked({ linkedAccountId: "a2" }), [monthly()], JUNE_20)).toBeNull();
+    expect(pastSavingsOnLink(monthly(), monthly(), [monthly()], JUNE_20)).toBeNull();
+    expect(pastSavingsOnLink(monthly(), linked({ recurring: undefined }), [monthly()], JUNE_20)).toBeNull();
     const date = "2026-06-01T12:00:00.000Z";
-    expect(pastSavingsOnLink(monthly({ date }), linked({ date }), none, JUNE_20)).toBeNull();
+    expect(pastSavingsOnLink(monthly({ date }), linked({ date }), [monthly()], JUNE_20)).toBeNull();
   });
 });

@@ -84,6 +84,7 @@ import {
   saveCategoryBudgetLimits,
   keepPastSavings,
   setEmergencyFundMark,
+  setLinkedAccount,
   restoreBudgetEntry,
   updateBudgetEntry,
   deleteBudgetEntries,
@@ -999,8 +1000,11 @@ const BudgetScreen: React.FC = () => {
   const saveEditedEntry = useCallback(async (
     updated: BudgetEntry,
     kept: BudgetEntry[] = [],
-    /** What a new link adds to the account, when not simply the amount. */
-    linkCredit = updated.amount
+    /**
+     * A new link that settles the past (utils/savingsEntries): what it adds to
+     * the account, and the filed transactions to link along.
+     */
+    link: { credit: number; filedIds: string[] } = { credit: updated.amount, filedIds: [] }
   ) => {
     const original = entries.find((e) => e.id === updated.id);
     if (!original) {
@@ -1013,7 +1017,7 @@ const BudgetScreen: React.FC = () => {
       deltas.push({ accountId: original.linkedAccountId, amount: -original.amount });
     }
     if (updated.linkedAccountId) {
-      deltas.push({ accountId: updated.linkedAccountId, amount: linkCredit });
+      deltas.push({ accountId: updated.linkedAccountId, amount: link.credit });
     }
 
     // Whole-record patch: the edit sheet hands back the full entry, and
@@ -1022,6 +1026,7 @@ const BudgetScreen: React.FC = () => {
     // it that were never asked about.
     const filedIds = undecidedFiledAgainst(entries, updated);
     if (filedIds.length > 0) await setEmergencyFundMark(filedIds, true);
+    if (link.filedIds.length > 0) await setLinkedAccount(link.filedIds, updated.linkedAccountId);
     const nextEntries =
       kept.length > 0
         ? await keepPastSavings(kept, { update: updated })
@@ -1052,6 +1057,7 @@ const BudgetScreen: React.FC = () => {
       onUndo: async () => {
         if (kept.length > 0) await deleteBudgetEntries(kept.map((entry) => entry.id));
         if (filedIds.length > 0) await setEmergencyFundMark(filedIds, undefined);
+        if (link.filedIds.length > 0) await setLinkedAccount(link.filedIds, undefined);
         // The patch merges, so fields this edit added (a linked account)
         // have to be cleared by name.
         const cleared = Object.fromEntries(Object.keys(updated).map((key) => [key, undefined]));
@@ -1069,12 +1075,15 @@ const BudgetScreen: React.FC = () => {
 
   const handleSaveEntry = useCallback((updated: BudgetEntry) => {
     const original = entries.find((e) => e.id === updated.id);
-    const fulfilled = fulfilledMonthsByBill(entries);
-    const past = original ? pastSavingsOnLink(original, updated, fulfilled) : null;
+    const past = original ? pastSavingsOnLink(original, updated, entries) : null;
     if (past) {
-      const linked = { ...updated, lastAppliedMonth: past.lastAppliedMonth };
+      const saveLinked = (credit: number) =>
+        void saveEditedEntry({ ...updated, lastAppliedMonth: past.lastAppliedMonth }, [], {
+          credit,
+          filedIds: past.filedIds,
+        });
       if (past.total === 0) {
-        void saveEditedEntry(linked, [], 0);
+        saveLinked(0);
         return;
       }
       showConfirm(
@@ -1087,17 +1096,19 @@ const BudgetScreen: React.FC = () => {
           { text: t("common.cancel"), style: "cancel" },
           {
             text: t("budget.screen.linkPast.add"),
-            onPress: () => void saveEditedEntry(linked, [], past.total),
+            onPress: () => saveLinked(past.total),
           },
           {
             text: t("budget.screen.linkPast.included"),
-            onPress: () => void saveEditedEntry(linked, [], 0),
+            onPress: () => saveLinked(0),
           },
         ]
       );
       return;
     }
-    const split = original ? splitPastSavings(original, updated, fulfilled, assetAccounts) : null;
+    const split = original
+      ? splitPastSavings(original, updated, fulfilledMonthsByBill(entries), assetAccounts)
+      : null;
     if (!split?.next) {
       void saveEditedEntry(updated);
       return;

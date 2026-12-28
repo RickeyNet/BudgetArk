@@ -19,7 +19,12 @@
  */
 
 import { PURE_HOLDINGS_CATEGORIES, type AssetAccount, type BudgetEntry } from "../types";
-import { entryMonthKey, listUnfulfilledOccurrenceMonths } from "./billFulfillment";
+import {
+  entryMonthKey,
+  fulfilledMonthsByBill,
+  isFulfillingEntry,
+  listUnfulfilledOccurrenceMonths,
+} from "./billFulfillment";
 import { buildEntryDateISO, dayOfMonthFromIso, lastDayOfYearMonth, localYearMonth } from "./entryDate";
 import { getRecurrenceInterval, isEntryActiveInMonth } from "./recurrence";
 
@@ -98,36 +103,49 @@ export interface PastSavingsSplit {
 }
 
 export interface LinkedPast {
-  /** Money saved in past months that the account may or may not hold already. */
+  /** Money saved so far that the account may or may not hold already. */
   total: number;
+  /** Transactions filed against the entry, to link to the account with it. */
+  filedIds: string[];
   /** Months up to here are settled; the monthly catch-up credits later ones. */
   lastAppliedMonth: string;
 }
 
 /**
- * What linking a repeating entry to an account must settle, or null when no
- * past month is involved. The balance may already include those months, and
- * the catch-up (utils/linkedAccountRecurring) would add every one of them, so
- * the user is asked. Months covered by a filed transaction are left out: that
- * money is on the transaction's own entry.
+ * What linking a repeating entry to an account must settle, or null when it
+ * has no past month or filed transaction. The balance may already include that
+ * money, and the catch-up (utils/linkedAccountRecurring) would add every past
+ * month, so the user is asked. Transactions filed against the entry are the
+ * same saving: left unlinked, they would count beside the account.
  */
 export const pastSavingsOnLink = (
   original: BudgetEntry,
   updated: BudgetEntry,
-  fulfilled: FulfilledMonths,
+  entries: readonly BudgetEntry[],
   now: Date = new Date()
 ): LinkedPast | null => {
   if (original.linkedAccountId || !updated.linkedAccountId || !updated.recurring) return null;
+  const filed = entries.filter(
+    (entry) =>
+      isFulfillingEntry(entry) &&
+      entry.fulfillsRecurringId === original.id &&
+      entry.type === "expense" &&
+      RESERVE_CATEGORIES.has(entry.category) &&
+      !entry.linkedAccountId
+  );
   const current = localYearMonth(now);
-  if (entryMonthKey(updated.date) >= current) return null;
-  const dueDay = Math.min(dayOfMonthFromIso(updated.date), lastDayOfYearMonth(current));
-  const due =
-    now.getDate() >= dueDay
-      ? current
-      : localYearMonth(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+  if (entryMonthKey(updated.date) >= current && filed.length === 0) return null;
+  const fulfilled = fulfilledMonthsByBill(entries);
+  const months = savedMonths(updated, fulfilled, now);
+  // This month is settled once it counts, by itself or through a transaction.
+  const settled = months.includes(current) || !!fulfilled.get(original.id)?.has(current);
   return {
-    total: updated.amount * savedMonths(updated, fulfilled, now).length,
-    lastAppliedMonth: due,
+    total:
+      updated.amount * months.length + filed.reduce((sum, entry) => sum + entry.amount, 0),
+    filedIds: filed.map((entry) => entry.id),
+    lastAppliedMonth: settled
+      ? current
+      : localYearMonth(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
   };
 };
 

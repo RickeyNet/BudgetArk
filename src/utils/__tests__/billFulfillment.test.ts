@@ -114,6 +114,27 @@ describe("entriesForMonth", () => {
   });
 });
 
+describe("linked savings", () => {
+  const linkedBill = bill({ linkedAccountId: "acct" });
+  const filed = (over = {}) =>
+    bill({ id: "filed", recurring: undefined, date: "2026-06-10", fulfillsRecurringId: linkedBill.id, ...over });
+
+  it("lets a transaction linked along keep replacing its month", () => {
+    const entries = [linkedBill, filed({ linkedAccountId: "acct" })];
+    expect(entriesForMonth(entries, "2026-06").map((e) => e.id)).toEqual(["filed"]);
+    expect(fulfilledMonthsByBill(entries).get(linkedBill.id)).toEqual(new Set(["2026-06"]));
+  });
+
+  it("still ignores an unlinked transaction, whose money isn't in the account", () => {
+    expect(entriesForMonth([linkedBill, filed()], "2026-06")).toHaveLength(2);
+  });
+
+  it("offers the linked entry only to a transaction already filed against it", () => {
+    expect(rankBillCandidates([linkedBill], "2026-06")).toEqual([]);
+    expect(rankBillCandidates([linkedBill], "2026-06", { keepId: linkedBill.id })).toHaveLength(1);
+  });
+});
+
 describe("fulfilledMonthsByBill / listUnfulfilledOccurrenceMonths", () => {
   it("collects the months a bill was fulfilled and drops them from projections", () => {
     const entries = [

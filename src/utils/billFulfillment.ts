@@ -77,6 +77,22 @@ export const isFulfillingEntry = (
   (entry.type === "expense" || entry.type === "income") &&
   !entry.deletedAt;
 
+/**
+ * Whether an actual stands in for this recurring entry. A linked saving takes
+ * no new actuals (isBillCandidate), but ones filed before it was linked, and
+ * linked along with it, still replace their months: their money is settled in
+ * the account, and showing the projection as well would count the month twice.
+ */
+const canStandInFor = (
+  bill: BudgetEntry,
+  actual: Pick<BudgetEntry, "type" | "linkedAccountId">
+): boolean =>
+  bill.type === actual.type &&
+  (isBillCandidate(bill) || (isLinkedSaving(bill) && !!actual.linkedAccountId));
+
+const isLinkedSaving = (entry: BudgetEntry): boolean =>
+  !!entry.recurring && entry.type === "expense" && !!entry.linkedAccountId && !entry.deletedAt;
+
 /* ─── Paychecks per month ─── */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -149,7 +165,7 @@ export const fulfillmentsForMonth = (
 ): Map<string, BudgetEntry[]> => {
   const billById = new Map<string, BudgetEntry>();
   for (const entry of entries) {
-    if (isBillCandidate(entry) && isEntryActiveInMonth(entry, monthKey)) {
+    if ((isBillCandidate(entry) || isLinkedSaving(entry)) && isEntryActiveInMonth(entry, monthKey)) {
       billById.set(entry.id, entry);
     }
   }
@@ -158,7 +174,7 @@ export const fulfillmentsForMonth = (
   for (const entry of entries) {
     if (!isFulfillingEntry(entry)) continue;
     const bill = billById.get(entry.fulfillsRecurringId);
-    if (!bill || bill.type !== entry.type) continue;
+    if (!bill || !canStandInFor(bill, entry)) continue;
     if (entryMonthKey(entry.date) !== monthKey) continue;
     const list = result.get(entry.fulfillsRecurringId);
     if (list) list.push(entry);
@@ -328,14 +344,14 @@ export const fulfilledMonthsByBill = (
 ): Map<string, Set<string>> => {
   const billById = new Map<string, BudgetEntry>();
   for (const entry of entries) {
-    if (isBillCandidate(entry)) billById.set(entry.id, entry);
+    if (isBillCandidate(entry) || isLinkedSaving(entry)) billById.set(entry.id, entry);
   }
   const result = new Map<string, Set<string>>();
   if (billById.size === 0) return result;
   for (const entry of entries) {
     if (!isFulfillingEntry(entry)) continue;
     const bill = billById.get(entry.fulfillsRecurringId);
-    if (!bill || bill.type !== entry.type) continue;
+    if (!bill || !canStandInFor(bill, entry)) continue;
     const monthKey = entryMonthKey(entry.date);
     if (!isEntryActiveInMonth(bill, monthKey)) continue;
     const months = result.get(bill.id);
@@ -398,7 +414,7 @@ export const rankBillCandidates = (
   const fulfilled = fulfillmentsForMonth(entries, monthKey);
   const candidates = entries.filter(
     (entry) =>
-      isBillCandidate(entry) &&
+      (isBillCandidate(entry) || (entry.id === query.keepId && isLinkedSaving(entry))) &&
       entry.type === type &&
       entry.id !== query.excludeId &&
       isEntryActiveInMonth(entry, monthKey) &&
@@ -450,7 +466,7 @@ export const describeFulfillment = (
 ): FulfillmentSummary | null => {
   if (!isFulfillingEntry(entry)) return null;
   const bill = billById.get(entry.fulfillsRecurringId);
-  if (!bill || !isBillCandidate(bill) || bill.type !== entry.type) return null;
+  if (!bill || !canStandInFor(bill, entry)) return null;
   return {
     billId: bill.id,
     billLabel: bill.description?.trim() || bill.category,

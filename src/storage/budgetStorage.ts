@@ -422,6 +422,20 @@ export const setEmergencyFundMark = async (
   });
 };
 
+/** Links the given entries to an asset account, or unlinks them on undo. */
+export const setLinkedAccount = async (
+  ids: string[],
+  linkedAccountId: string | undefined
+): Promise<BudgetEntry[]> => {
+  const idSet = new Set(ids);
+  return mutateBudgetEntries((stored) => {
+    const now = new Date().toISOString();
+    return stored.map((entry) =>
+      idSet.has(entry.id) ? { ...entry, linkedAccountId, updatedAt: now } : entry
+    );
+  });
+};
+
 const isLiveLimit = (limit: CategoryBudgetLimit): boolean => !limit.deletedAt;
 
 const liveLimitsByMonth = (history: BudgetLimitHistory): BudgetLimitHistory => {
