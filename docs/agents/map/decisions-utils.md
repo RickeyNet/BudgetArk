@@ -146,7 +146,7 @@ Each entry: the comment, then `→` the code line right after it (grep it to jum
   → `export const formatBankBalance = (amount: number, currency?: string): string => {`
 
 ### `src/utils/netWorth.ts`
-- …  here would double-count that contribution against the asset balance below. A repeating entry counts once per month that has come due. Retirement and Investing deliberately count one month while such an account is tracked: its value already holds that money (see …  
+- …  here would double-count that contribution against the asset balance below. A repeating entry counts once per month that has come due. Retirement and Investing deliberately count one month while such an account is tracked: its value already holds that money (see addsUpMonthly). One that starts in a later month counts nothing …  
   → `const fulfilled = fulfilledMonthsByBill(entries);`
 
 ### `src/utils/netWorthAttribution.ts`

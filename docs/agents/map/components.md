@@ -82,7 +82,7 @@ The 50/30/20-style card on the Budget tab: groups this month's spending into nee
 
 ### **BudgetEntryModal.tsx** — Budget Entry Modal (add + edit)
 The one form for creating and editing budget entries. Replaces the former AddBudgetEntryModal/EditBudgetEntryModal pair, which duplicated every field section (~67% of each file) and had already drifted in small ways.
-<sub>~2250 lines · exports: `BudgetEntryModal (default)` · used by 1: screens/BudgetScreen.tsx</sub>
+<sub>~2500 lines · exports: `BudgetEntryModal (default)` · used by 1: screens/BudgetScreen.tsx</sub>
 
 ### **BudgetLimitsModal.tsx** — Budget Limits Modal
 Every expense category's monthly limit on one sheet, for the viewed month. Until now a limit could only be set by long-pressing a Spending row, which exists only once the category has spending - so limits were something you set after the fact.

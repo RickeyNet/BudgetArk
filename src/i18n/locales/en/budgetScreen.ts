@@ -78,6 +78,10 @@ export const budgetScreen = {
       "This entry repeats and has saved {{amount}} in past months. Keep that as it is and use your change from now on, or change every month?",
     deleteBody:
       "You have saved {{amount}} with repeating entries. Keep that money and only stop repeating, or delete every month?",
+    linkedEditBody:
+      "This entry has put {{amount}} into {{account}}. Keep that in the balance and use your change from now on, or change every month and take it out?",
+    linkedDeleteBody:
+      "You have saved {{amount}} with repeating entries that go into a linked account. Keep that money in the balance and only stop repeating, or delete every month and take the money out?",
     keep: "Keep past savings",
     editAll: "Change every month",
     deleteAll: "Delete every month",

@@ -29,6 +29,7 @@ import type {
   SkippedTransaction,
 } from "../../../types";
 import {
+  makeAssetAccount,
   makeBudgetEntry,
   makeBusiness,
   makeDebt,
@@ -92,6 +93,7 @@ const LEDGER_KEY = "@budgetark_connection_ingest_ledger";
 const RULES_KEY = "@budgetark_merchant_rules";
 const LINKS_KEY = "@budgetark_external_account_links";
 const ENTRIES_KEY = "@budgetark_budget_entries";
+const ACCOUNTS_KEY = "@budgetark_asset_accounts";
 const BUSINESSES_KEY = "@budgetark_businesses";
 const GOALS_KEY = "@budgetark_savings_goals";
 const DEBTS_KEY = "@budgetark_debts";
@@ -1059,7 +1061,7 @@ describe("bill fulfilment (BudgetEntry.fulfillsRecurringId)", () => {
         ?.fulfillsRecurringId
     ).toBeUndefined();
 
-    // A one-off, and a contribution linked to an account, are not bills.
+    // A one-off, and a contribution whose account is gone, are not bills.
     seed(ENTRIES_KEY, [
       electric({ id: "oneoff", recurring: false }),
       electric({ id: "linked", linkedAccountId: "acct-1" }),
@@ -1966,4 +1968,66 @@ it("a transaction filed against a marked repeating entry takes over its emergenc
     fulfillsRecurringId: "rec",
   });
   expect(entry).toMatchObject({ fulfillsRecurringId: "rec", forEmergencyFund: true });
+});
+
+describe("filing against a saving linked to an account", () => {
+  const saving = makeBudgetEntry({
+    id: "rec",
+    category: "Savings",
+    amount: 100,
+    date: "2026-03-15T12:00:00",
+    recurring: true,
+    linkedAccountId: "a1",
+    lastAppliedMonth: "2026-06",
+    forEmergencyFund: true,
+  });
+  const deposit = (over: Partial<PendingTransaction> = {}) =>
+    makePendingTransaction({
+      id: "tx-save",
+      merchant: "ALLY",
+      amount: -130,
+      postedAt: "2026-06-16T12:00:00.000Z",
+      ...over,
+    });
+  const balanceNow = () => read<{ balance: number }[]>(ACCOUNTS_KEY, [])[0].balance;
+  const approve = (pendingId = "tx-save") =>
+    approvePendingTransaction({ pendingId, category: "Savings", fulfillsRecurringId: "rec" });
+
+  beforeEach(() => {
+    seed(ENTRIES_KEY, [saving]);
+    seed(ACCOUNTS_KEY, [makeAssetAccount({ id: "a1", balance: 1000 })]);
+    seed(INBOX_KEY, [deposit(), deposit({ id: "tx-second", amount: -50 })]);
+  });
+
+  it("links the entry and credits only the difference from the estimate", async () => {
+    const entry = await approve();
+    expect(entry).toMatchObject({ fulfillsRecurringId: "rec", linkedAccountId: "a1" });
+    expect(entry?.forEmergencyFund).toBeUndefined();
+    expect(balanceNow()).toBe(1030);
+    await approve("tx-second");
+    expect(balanceNow()).toBe(1080);
+  });
+
+  it("does the same hands-free through a merchant rule", async () => {
+    seed(INBOX_KEY, [deposit()]);
+    seed(RULES_KEY, [
+      makeMerchantRule({ merchantKey: "ALLY", action: "approve", category: "Savings", type: "expense", recurringEntryId: "rec" }),
+    ]);
+    expect(await autoApproveInboxByRules()).toBe(1);
+    expect(balanceNow()).toBe(1030);
+  });
+
+  it("leaves a balance the bank keeps up to date alone", async () => {
+    seed(LINKS_KEY, [makeExternalAccountLink({ assetAccountId: "a1", updateBalance: true })]);
+    expect((await approve())?.linkedAccountId).toBe("a1");
+    expect(balanceNow()).toBe(1000);
+  });
+
+  it("follows a corrected amount", async () => {
+    const entry = await approve();
+    await applyEntryAmountCorrections([
+      { budgetEntryId: entry!.id, fromAmount: 130, toAmount: 120 } as Parameters<typeof applyEntryAmountCorrections>[0][number],
+    ]);
+    expect(balanceNow()).toBe(1020);
+  });
 });

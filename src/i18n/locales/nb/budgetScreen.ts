@@ -77,6 +77,10 @@ export const budgetScreen: Localized<typeof en> = {
       "Denne posten gjentas og har spart {{amount}} i tidligere måneder. Vil du beholde det og bruke endringen fra nå av, eller endre alle måneder?",
     deleteBody:
       "Du har spart {{amount}} med gjentakende poster. Vil du beholde pengene og bare stoppe gjentakelsen, eller slette alle måneder?",
+    linkedEditBody:
+      "Denne posten har satt inn {{amount}} på {{account}}. Vil du beholde det i saldoen og bruke endringen fra nå av, eller endre alle måneder og ta pengene ut?",
+    linkedDeleteBody:
+      "Du har spart {{amount}} med gjentakende poster som går inn på en tilknyttet konto. Vil du beholde pengene i saldoen og bare stoppe gjentakelsen, eller slette alle måneder og ta pengene ut?",
     keep: "Behold sparingen",
     editAll: "Endre alle måneder",
     deleteAll: "Slett alle måneder",

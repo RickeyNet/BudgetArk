@@ -6,7 +6,7 @@ import { entriesForMonth, fulfilledMonthsByBill } from "../billFulfillment";
 import { sumEmergencyFundEntries, sumUndecidedSavings, undecidedFiledAgainst } from "../emergencyFund";
 import { applyMissedRecurringLinkedAccountContributions } from "../linkedAccountRecurring";
 import { calculateNetWorthTotals } from "../netWorth";
-import { pastSavingsOnLink, savedAmount, savedMonths, splitPastSavings } from "../savingsEntries";
+import { leaveLinkedAccount, pastSavingsOnLink, savedAmount, savedMonths, splitPastSavings } from "../savingsEntries";
 
 const JUNE_20 = new Date(2026, 5, 20, 12);
 const JUNE_5 = new Date(2026, 5, 5, 12);
@@ -57,7 +57,8 @@ describe("savedMonths", () => {
 
   it("counts the first month at once, like a one-off entry", () => {
     expect(savedMonths(monthly({ date: "2026-06-25T12:00:00.000Z" }), none, JUNE_5)).toEqual(["2026-06"]);
-    expect(savedMonths(monthly({ date: "2026-08-01T12:00:00.000Z" }), none, JUNE_5)).toEqual(["2026-08"]);
+    // One that starts in a later month has saved nothing yet.
+    expect(savedMonths(monthly({ date: "2026-08-01T12:00:00.000Z" }), none, JUNE_5)).toEqual([]);
     expect(savedMonths(monthly({ recurring: undefined }), none, JUNE_20)).toEqual(["2026-01"]);
   });
 });
@@ -254,5 +255,86 @@ describe("pastSavingsOnLink", () => {
     expect(pastSavingsOnLink(monthly(), linked({ recurring: undefined }), [monthly()], JUNE_20)).toBeNull();
     const date = "2026-06-01T12:00:00.000Z";
     expect(pastSavingsOnLink(monthly({ date }), linked({ date }), [monthly()], JUNE_20)).toBeNull();
+  });
+});
+
+describe("leaveLinkedAccount", () => {
+  const accounts = [makeAssetAccount({ id: "a1", balance: 5000 }), makeAssetAccount({ id: "a2" })];
+  const linked = monthly({ linkedAccountId: "a1", lastAppliedMonth: "2026-06", forEmergencyFund: undefined });
+  const leave = (updated: BudgetEntry | null, others: BudgetEntry[] = [], original = linked) =>
+    leaveLinkedAccount(original, updated, fulfilledMonthsByBill([original, ...others]), accounts, JUNE_20);
+  const netWorth = (entries: BudgetEntry[], balance: number) =>
+    calculateNetWorthTotals({
+      entries,
+      debts: [],
+      savingsGoals: [],
+      assetAccounts: [makeAssetAccount({ id: "a1", balance })],
+      now: JUNE_20,
+    }).netWorth;
+  const withIds = (kept: Omit<BudgetEntry, "id">[]): BudgetEntry[] =>
+    kept.map((entry, i) => ({ ...entry, id: `k${i}` }));
+
+  it("keeps the balance or takes out every month on delete", () => {
+    const result = leave(null);
+    expect(result).toMatchObject({ asks: true, total: 600 });
+    expect(result?.keep.deltas).toEqual([]);
+    expect(result?.keep.kept).toHaveLength(6);
+    expect(result?.keep.kept.every((e) => e.linkedAccountId === "a1" && !e.recurring)).toBe(true);
+    expect(result?.all.deltas).toEqual([{ accountId: "a1", amount: -600 }]);
+  });
+
+  it("leaves filed transactions in the account", () => {
+    const filed = actual("2026-02", { linkedAccountId: "a1" });
+    expect(leave(null, [filed])?.all.deltas).toEqual([{ accountId: "a1", amount: -500 }]);
+  });
+
+  it("unlinks without changing net worth, whichever answer", () => {
+    const updated = { ...linked, linkedAccountId: undefined };
+    const result = leave(updated);
+    const next = result?.keep.next as BudgetEntry;
+    expect(next).toMatchObject({ date: expect.stringMatching(/^2026-07-15/), lastAppliedMonth: undefined });
+    expect(netWorth([linked], 5000)).toBe(5000);
+    expect(netWorth([next, ...withIds(result?.keep.kept ?? [])], 5000)).toBe(5000);
+    expect(netWorth([result?.all.next as BudgetEntry], 5000 - 600)).toBe(5000);
+  });
+
+  it("shows every month of the budget once after unlinking", () => {
+    const result = leave({ ...linked, linkedAccountId: undefined });
+    const entries = [result?.keep.next as BudgetEntry, ...withIds(result?.keep.kept ?? [])];
+    for (const month of ["2026-01", "2026-05", "2026-06", "2026-07"]) {
+      expect(entriesForMonth(entries, month)).toHaveLength(1);
+    }
+  });
+
+  it("starts a new account after the months kept in the old one", () => {
+    const result = leave({ ...linked, linkedAccountId: "a2" });
+    const next = result?.keep.next as BudgetEntry;
+    expect(next.lastAppliedMonth).toBe("2026-06");
+    const caughtUp = (now: Date) =>
+      applyMissedRecurringLinkedAccountContributions([next], accounts, now).assetAccounts[1].balance -
+      accounts[1].balance;
+    expect(caughtUp(JUNE_20)).toBe(0);
+    expect(caughtUp(new Date(2026, 6, 20, 12))).toBe(100);
+    expect(result?.all.deltas).toEqual([
+      { accountId: "a1", amount: -600 },
+      { accountId: "a2", amount: 600 },
+    ]);
+  });
+
+  it("moves only its own month out when also turned into a one-off", () => {
+    const result = leave({ ...linked, linkedAccountId: undefined, recurring: undefined });
+    expect(result?.keep.kept).toHaveLength(5);
+    expect(result?.keep.deltas).toEqual([{ accountId: "a1", amount: -100 }]);
+  });
+
+  it("doesn't ask when only this month is at stake", () => {
+    const fresh = monthly({ date: "2026-06-15T12:00:00.000Z", linkedAccountId: "a1", lastAppliedMonth: "2026-06" });
+    expect(leave(null, [], fresh)).toMatchObject({ asks: false, all: { deltas: [{ amount: -100 }] } });
+  });
+
+  it("isn't needed while the entry stays, or without an account", () => {
+    expect(leave({ ...linked, amount: 150 })).toBeNull();
+    expect(leave(null, [], monthly())).toBeNull();
+    expect(leave(null, [], { ...linked, linkedAccountId: "gone" })).toBeNull();
   });
 });

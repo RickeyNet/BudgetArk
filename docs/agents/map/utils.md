@@ -34,7 +34,7 @@ What the Build Your Ark card on the Bridge shows: the current step and one bar s
 
 ### **assetBalanceDeltas.ts** — Asset Balance Deltas
 Pure math for "this entry moved money in/out of a linked account". The Budget screen nets every add / edit / delete / undo into a list of `{ accountId, amount }` deltas; `applyBalanceDeltas` folds them onto the accounts array, stamping `updatedAt` only on …
-<sub>~60 lines · exports: `BalanceDelta`, `netBalanceDeltas`, `applyBalanceDeltas` · used by 2: screens/BudgetScreen.tsx, storage/assetAccountStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/assetBalanceDeltas.test.ts`</sub>
+<sub>~60 lines · exports: `BalanceDelta`, `netBalanceDeltas`, `applyBalanceDeltas` · used by 4: screens/BudgetScreen.tsx, storage/assetAccountStorage.ts, linkedBalance.ts, savingsEntries.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/assetBalanceDeltas.test.ts`</sub>
 
 ### **bankCsvImport.ts** — Bank Statement CSV Import (pure)
 Turns the transaction CSV a bank's website exports into the same NormalizedTransaction shape the bank-connection fetchers produce, so a downloaded statement flows through the Review Inbox exactly like a SimpleFIN or Teller sync: merchant rules, duplicate …
@@ -46,7 +46,7 @@ Pure date math for recurring bills: which budget entries fall on each day of a m
 
 ### **billFulfillment.ts** — Bill Fulfillment
 A recurring expense ("Electric, $120, monthly") is one stored record that PROJECTS into every month of its cadence (see recurrence.ts).
-<sub>~550 lines · exports: `ESTIMATE_SAMPLE_SIZE`, `ESTIMATE_MIN_ACTUALS`, `entryMonthKey`, `isBillCandidate`, `isFulfillingEntry`, `expectedPaychecksInMonth`, `fulfillmentsForMonth`, `projectRecurringForMonth`, `entriesForMonth`, `IncomeProjection`, `describeIncomeProjection`, `IncomeRow`, `incomeRowsForMonth`, `fulfilledMonthsByBill` +7 more · used by 21: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/billFulfillment.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/refunds.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
+<sub>~550 lines · exports: `ESTIMATE_SAMPLE_SIZE`, `ESTIMATE_MIN_ACTUALS`, `entryMonthKey`, `isBillCandidate`, `isLinkedSaving`, `isFulfillingEntry`, `expectedPaychecksInMonth`, `fulfillmentsForMonth`, `projectRecurringForMonth`, `entriesForMonth`, `IncomeProjection`, `describeIncomeProjection`, `IncomeRow`, `incomeRowsForMonth` +8 more · used by 22: components/BillCalendarModal.tsx, components/BudgetEntryModal.tsx, components/MerchantRulesModal.tsx, components/ReviewInboxModal.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/billFulfillment.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/refunds.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
 
 ### **bridgeMath.ts** — Bridge Tab Math
 Pure derivations behind the Bridge (net worth) tab: the trailing cash-flow series, the per-account rise/drop map, the account/holdings category breakdowns that feed the donut and the section headers, the tracked-total with its emergency-fund double-count …
@@ -190,7 +190,7 @@ Where the emergency-fund value comes from. When the user designates one or more 
 
 ### **entryDate.ts** — Entry Date Helpers
 Single home for building and reading budget-entry dates. These used to be duplicated in AddBudgetEntryModal and EditBudgetEntryModal, and the copies drifted: the UTC-noon fix (see buildEntryDateISO) landed only in Add, so re-saving an entry in Edit could …
-<sub>~100 lines · exports: `DEFAULT_RECURRENCE_DAY`, `localYearMonth`, `lastDayOfYearMonth`, `buildEntryDateISO`, `dayOfMonthFromIso`, `WEEKDAY_SHORT_LABELS`, `buildMonthDayGrid`, `buildMonthDayRows`, `buildDueDayPickerRows` · used by 13: components/AddDebtModal.tsx, components/BudgetEntryModal.tsx, components/DatePickerFields.tsx, components/MonthDayCalendar.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/entryDate.test.ts`</sub>
+<sub>~100 lines · exports: `DEFAULT_RECURRENCE_DAY`, `localYearMonth`, `lastDayOfYearMonth`, `buildEntryDateISO`, `dayOfMonthFromIso`, `WEEKDAY_SHORT_LABELS`, `buildMonthDayGrid`, `buildMonthDayRows`, `buildDueDayPickerRows` · used by 15: components/AddDebtModal.tsx, components/BudgetEntryModal.tsx, components/DatePickerFields.tsx, components/MonthDayCalendar.tsx, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/entryDate.test.ts`</sub>
 
 ### **entryMemory.ts** — Entry Memory
 What the Add Entry form remembers about past entries so the next one is a tap, not a retype: every distinct description the user has logged, with the category it was last filed under.
@@ -292,6 +292,10 @@ Catches up recurring budget entries linked to an asset account (e.g. a monthly t
 The one place the apply-then-save sequence for missed recurring contributions lives.
 <sub>~50 lines · exports: `AppliedContributions`, `applyAndPersistMissedContributions` · used by 2: screens/BridgeScreen.tsx, screens/BudgetScreen.tsx · tests: `npm test -- --runTestsByPath src/utils/__tests__/demoDataStartupSmoke.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/linkedAccountRecurringApply.test.ts`</sub>
 
+### **linkedBalance.ts** — Linked Account Balance Changes
+What adding, changing or deleting budget entries does to the balance of the accounts they are linked to.
+<sub>~100 lines · exports: `oneOffBalanceDeltas`, `recurringBalanceDeltas`, `capBalanceDeltas` · used by 2: screens/BudgetScreen.tsx, services/connections/reviewInboxService.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/linkedBalance.test.ts`</sub>
+
 ### **loanInterest.ts** — Loan Interest Split
 Why this exists: a loan's monthly payment is partly (early on, mostly) interest, yet logging one used to take the whole amount off the balance, so a personal loan, car loan or mortgage tracked by hand looked paid off years early.
 <sub>~150 lines · exports: `monthlyInterest`, `shouldSplitLoanInterest`, `PaymentApplication`, `planPaymentApplication`, `amountToClearDebt` · used by 2: components/DebtDuePaymentPromptModal.tsx, storage/debtStorage.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/loanInterest.test.ts`</sub>
@@ -306,7 +310,7 @@ Turns the Merchant Rules editor's draft fields into the change payload `reviewIn
 
 ### **money.ts** — Money Math
 The one shared cent-rounding helper. Three independent copies used to exist (connections/types, paycheckMath, an inline in currencyConversion), which is exactly how rounding rules drift; new money math should import from here.
-<sub>~30 lines · exports: `roundToCents`, `formatBankBalance` · used by 21: components/AddConnectionModal.tsx, components/ConnectionsModal.tsx, components/TipJarModal.tsx, services/connections/debtBalances.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/money.test.ts`</sub>
+<sub>~30 lines · exports: `roundToCents`, `formatBankBalance` · used by 22: components/AddConnectionModal.tsx, components/ConnectionsModal.tsx, components/TipJarModal.tsx, services/connections/debtBalances.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/money.test.ts`</sub>
 
 ### **netWorth.ts** — Net Worth Totals
 Pure net-worth calculation: total assets (asset accounts, savings goals, savings-category budget entries not already credited to an account, and holdings at live quotes) minus total debt.
@@ -402,7 +406,7 @@ Strip control characters and null bytes, keeping normal whitespace (space, tab, 
 
 ### **savingsEntries.ts** — Saved Money From Entries
 How much money a Savings entry has put aside so far. A repeating entry is one stored record, so its amount alone says what one month saves, not what has been saved: it counts once for every month that has come due.
-<sub>~250 lines · exports: `isUnlinkedSavings`, `RESERVE_CATEGORIES`, `addsUpMonthly`, `savedMonths`, `savedAmount`, `PastSavingsSplit`, `LinkedPast`, `pastSavingsOnLink`, `splitPastSavings` · used by 3: screens/BudgetScreen.tsx, emergencyFund.ts, netWorth.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
+<sub>~300 lines · exports: `isUnlinkedSavings`, `RESERVE_CATEGORIES`, `addsUpMonthly`, `savedMonths`, `savedAmount`, `PastSavingsSplit`, `LinkedPast`, `pastSavingsOnLink`, `splitPastSavings`, `LeavingAccount`, `leaveLinkedAccount` · used by 3: screens/BudgetScreen.tsx, emergencyFund.ts, netWorth.ts · tests: `npm test -- --runTestsByPath src/utils/__tests__/savingsEntries.test.ts`</sub>
 
 ### **savingsGoals.ts** — Savings Goal Helpers
 Pure logic for the emergency-fund contribution dialog on the Bridge. The screen keeps only its thin shell of state updates and refresh side effects.

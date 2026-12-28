@@ -30,7 +30,14 @@ import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { parseMoneyInput } from "../utils/parseMoneyInput";
 import { generateUUID } from "../utils/uuid";
 import { undecidedFiledAgainst } from "../utils/emergencyFund";
-import { pastSavingsOnLink, splitPastSavings, type PastSavingsSplit } from "../utils/savingsEntries";
+import {
+  leaveLinkedAccount,
+  pastSavingsOnLink,
+  splitPastSavings,
+  type LeavingAccount,
+  type PastSavingsSplit,
+} from "../utils/savingsEntries";
+import { capBalanceDeltas, oneOffBalanceDeltas, recurringBalanceDeltas } from "../utils/linkedBalance";
 import BudgetBucketCard from "../components/BudgetBucketCard";
 import ConnectionsAttentionBanner from "../components/ConnectionsAttentionBanner";
 import SpendingCard, {
@@ -792,12 +799,15 @@ const BudgetScreen: React.FC = () => {
       lastAppliedMonth: input.linkedAccountId ? monthKey : undefined,
     }));
 
-    const deltas: BalanceDelta[] = newEntries
-      .filter((entry) => entry.linkedAccountId)
-      .map((entry) => ({
-        accountId: entry.linkedAccountId as string,
-        amount: entry.amount,
-      }));
+    const deltas = capBalanceDeltas(
+      [
+        ...oneOffBalanceDeltas(entries, [...entries, ...newEntries]),
+        ...newEntries
+          .filter((entry) => entry.recurring && entry.linkedAccountId)
+          .map((entry) => ({ accountId: entry.linkedAccountId as string, amount: entry.amount })),
+      ],
+      assetAccounts
+    );
 
     // Entries first, then balances - same order the recurring-apply shell
     // relies on, so a crash between the two can't double-credit.
@@ -827,7 +837,7 @@ const BudgetScreen: React.FC = () => {
       });
       if (nudge) showNudgeToast(nudge);
     }
-  }, [applyAssetDeltas, noteWin, notifyAchievementCheck, refreshMonthlyReview, refreshNetWorthSnapshots, showNudgeToast, t]);
+  }, [applyAssetDeltas, assetAccounts, entries, noteWin, notifyAchievementCheck, refreshMonthlyReview, refreshNetWorthSnapshots, showNudgeToast, t]);
 
   /**
    * Reload entries after Review Inbox approvals - they're written by
@@ -836,13 +846,16 @@ const BudgetScreen: React.FC = () => {
    */
   const reloadAfterInboxChange = useCallback(async () => {
     // Debts and payments too: an inbox row logged as a debt payment changes
-    // the Debt Payments rows here (utils/inboxDebtPayments), not entries.
-    const [storedEntries, storedDebts, storedPayments] = await Promise.all([
+    // the Debt Payments rows here (utils/inboxDebtPayments), not entries. And
+    // accounts: a deposit filed against a linked saving moves its balance.
+    const [storedEntries, storedDebts, storedPayments, storedAccounts] = await Promise.all([
       getBudgetEntries(),
       getDebts(),
       getPayments(),
+      getAssetAccounts(),
     ]);
     setEntries(storedEntries);
+    setAssetAccounts(storedAccounts);
     setDebts(storedDebts);
     setPayments(storedPayments);
     await Promise.all([
@@ -969,16 +982,25 @@ const BudgetScreen: React.FC = () => {
     (
       action: "edit" | "delete",
       total: number,
+      /** Set when the money sits in a linked account, whose name an edit shows. */
+      linked: { account: string } | null,
       handlers: { onKeep: () => void; onAll: () => void; onCancel?: () => void }
     ) => {
       showConfirm(
         t("budget.screen.keepSavings.title"),
-        t(
-          action === "edit"
-            ? "budget.screen.keepSavings.editBody"
-            : "budget.screen.keepSavings.deleteBody",
-          { amount: formatCurrency(total) }
-        ),
+        action === "edit"
+          ? linked
+            ? t("budget.screen.keepSavings.linkedEditBody", {
+                amount: formatCurrency(total),
+                account: linked.account,
+              })
+            : t("budget.screen.keepSavings.editBody", { amount: formatCurrency(total) })
+          : t(
+              linked
+                ? "budget.screen.keepSavings.linkedDeleteBody"
+                : "budget.screen.keepSavings.deleteBody",
+              { amount: formatCurrency(total) }
+            ),
         [
           { text: t("common.cancel"), style: "cancel", onPress: handlers.onCancel },
           {
@@ -1001,10 +1023,11 @@ const BudgetScreen: React.FC = () => {
     updated: BudgetEntry,
     kept: BudgetEntry[] = [],
     /**
-     * A new link that settles the past (utils/savingsEntries): what it adds to
-     * the account, and the filed transactions to link along.
+     * An edit that settles the past of a linked account (utils/savingsEntries):
+     * what the repeating entry changes in balances, and the filed transactions
+     * to link along.
      */
-    link: { credit: number; filedIds: string[] } = { credit: updated.amount, filedIds: [] }
+    settled?: { deltas: BalanceDelta[]; filedIds: string[] }
   ) => {
     const original = entries.find((e) => e.id === updated.id);
     if (!original) {
@@ -1012,13 +1035,14 @@ const BudgetScreen: React.FC = () => {
       return;
     }
 
-    const deltas: BalanceDelta[] = [];
-    if (original.linkedAccountId) {
-      deltas.push({ accountId: original.linkedAccountId, amount: -original.amount });
-    }
-    if (updated.linkedAccountId) {
-      deltas.push({ accountId: updated.linkedAccountId, amount: link.credit });
-    }
+    const linkIds = settled?.filedIds ?? [];
+    const deltas = capBalanceDeltas(
+      [
+        ...oneOffBalanceDeltas(entries, entries.map((e) => (e.id === updated.id ? updated : e))),
+        ...(settled?.deltas ?? recurringBalanceDeltas(original, updated, entries)),
+      ],
+      assetAccounts
+    );
 
     // Whole-record patch: the edit sheet hands back the full entry, and
     // `updateBudgetEntry` re-stamps updatedAt for LWW.
@@ -1026,7 +1050,7 @@ const BudgetScreen: React.FC = () => {
     // it that were never asked about.
     const filedIds = undecidedFiledAgainst(entries, updated);
     if (filedIds.length > 0) await setEmergencyFundMark(filedIds, true);
-    if (link.filedIds.length > 0) await setLinkedAccount(link.filedIds, updated.linkedAccountId);
+    if (linkIds.length > 0) await setLinkedAccount(linkIds, updated.linkedAccountId);
     const nextEntries =
       kept.length > 0
         ? await keepPastSavings(kept, { update: updated })
@@ -1057,7 +1081,7 @@ const BudgetScreen: React.FC = () => {
       onUndo: async () => {
         if (kept.length > 0) await deleteBudgetEntries(kept.map((entry) => entry.id));
         if (filedIds.length > 0) await setEmergencyFundMark(filedIds, undefined);
-        if (link.filedIds.length > 0) await setLinkedAccount(link.filedIds, undefined);
+        if (linkIds.length > 0) await setLinkedAccount(linkIds, undefined);
         // The patch merges, so fields this edit added (a linked account)
         // have to be cleared by name.
         const cleared = Object.fromEntries(Object.keys(updated).map((key) => [key, undefined]));
@@ -1071,7 +1095,7 @@ const BudgetScreen: React.FC = () => {
         void notifyAchievementCheck();
       },
     });
-  }, [applyAssetDeltas, entries, noteWin, notifyAchievementCheck, pushUndo, refreshMonthlyReview, refreshNetWorthSnapshots, showNudgeToast, t]);
+  }, [applyAssetDeltas, assetAccounts, entries, noteWin, notifyAchievementCheck, pushUndo, refreshMonthlyReview, refreshNetWorthSnapshots, showNudgeToast, t]);
 
   const handleSaveEntry = useCallback((updated: BudgetEntry) => {
     const original = entries.find((e) => e.id === updated.id);
@@ -1079,7 +1103,7 @@ const BudgetScreen: React.FC = () => {
     if (past) {
       const saveLinked = (credit: number) =>
         void saveEditedEntry({ ...updated, lastAppliedMonth: past.lastAppliedMonth }, [], {
-          credit,
+          deltas: [{ accountId: updated.linkedAccountId as string, amount: credit }],
           filedIds: past.filedIds,
         });
       if (past.total === 0) {
@@ -1106,6 +1130,32 @@ const BudgetScreen: React.FC = () => {
       );
       return;
     }
+    const leaving = original
+      ? leaveLinkedAccount(original, updated, fulfilledMonthsByBill(entries), assetAccounts)
+      : null;
+    if (leaving) {
+      const { keep, all, total, asks } = leaving;
+      const onAll = () =>
+        void saveEditedEntry(all.next ?? updated, [], { deltas: all.deltas, filedIds: [] });
+      if (!asks) {
+        onAll();
+        return;
+      }
+      askKeepSavings(
+        "edit",
+        total,
+        { account: assetAccounts.find((a) => a.id === original?.linkedAccountId)?.name ?? "" },
+        {
+          onKeep: () =>
+            void saveEditedEntry(keep.next ?? updated, withIds(keep.kept), {
+              deltas: keep.deltas,
+              filedIds: [],
+            }),
+          onAll,
+        }
+      );
+      return;
+    }
     const split = original
       ? splitPastSavings(original, updated, fulfilledMonthsByBill(entries), assetAccounts)
       : null;
@@ -1114,25 +1164,33 @@ const BudgetScreen: React.FC = () => {
       return;
     }
     const next = split.next;
-    askKeepSavings("edit", split.keptTotal, {
+    askKeepSavings("edit", split.keptTotal, null, {
       onKeep: () => void saveEditedEntry(next, withIds(split.kept)),
       onAll: () => void saveEditedEntry(updated),
     });
   }, [askKeepSavings, assetAccounts, entries, formatCurrency, saveEditedEntry, t]);
 
-  const removeEntry = useCallback(async (id: string, kept: BudgetEntry[] = []) => {
+  const removeEntry = useCallback(async (
+    id: string,
+    kept: BudgetEntry[] = [],
+    /** What a repeating linked entry takes out of its account. */
+    repeatingDeltas: BalanceDelta[] = []
+  ) => {
     const target = entries.find((entry) => entry.id === id);
+    const deltas = capBalanceDeltas(
+      [
+        ...oneOffBalanceDeltas(entries, entries.filter((entry) => entry.id !== id)),
+        ...repeatingDeltas,
+      ],
+      assetAccounts
+    );
 
     // Soft-delete the entry so a paired partner removes its copy on next
     // sync. Storage returns only live entries, which is what the screen
     // renders.
     const nextEntries = await keepPastSavings(kept, { deleteIds: [id] });
     setEntries(nextEntries);
-    if (target?.linkedAccountId) {
-      await applyAssetDeltas([
-        { accountId: target.linkedAccountId, amount: -target.amount },
-      ]);
-    }
+    await applyAssetDeltas(deltas);
     await Promise.all([
       refreshNetWorthSnapshots(),
       refreshMonthlyReview(nextEntries),
@@ -1147,13 +1205,7 @@ const BudgetScreen: React.FC = () => {
         if (kept.length > 0) await deleteBudgetEntries(kept.map((entry) => entry.id));
         const restored = await restoreBudgetEntry(id);
         setEntries(restored);
-        // The delete pulled `target.amount` out of its linked asset;
-        // putting the entry back must add it again.
-        if (target?.linkedAccountId) {
-          await applyAssetDeltas([
-            { accountId: target.linkedAccountId, amount: target.amount },
-          ]);
-        }
+        await applyAssetDeltas(deltas.map((d) => ({ ...d, amount: -d.amount })));
         await Promise.all([
           refreshNetWorthSnapshots(),
           refreshMonthlyReview(restored),
@@ -1161,24 +1213,31 @@ const BudgetScreen: React.FC = () => {
         void notifyAchievementCheck();
       },
     });
-  }, [applyAssetDeltas, entries, notifyAchievementCheck, pushUndo, refreshMonthlyReview, refreshNetWorthSnapshots, t]);
+  }, [applyAssetDeltas, assetAccounts, entries, notifyAchievementCheck, pushUndo, refreshMonthlyReview, refreshNetWorthSnapshots, t]);
 
   const handleDeleteEntry = useCallback((id: string) => {
     const target = entries.find((entry) => entry.id === id);
-    const split = target
-      ? splitPastSavings(target, null, fulfilledMonthsByBill(entries), assetAccounts)
-      : null;
-    if (!split) {
-      void removeEntry(id);
+    const fulfilled = fulfilledMonthsByBill(entries);
+    const leaving = target ? leaveLinkedAccount(target, null, fulfilled, assetAccounts) : null;
+    const split = target ? splitPastSavings(target, null, fulfilled, assetAccounts) : null;
+    const onAll = () => void removeEntry(id, [], leaving?.all.deltas);
+    if (!split && !leaving?.asks) {
+      onAll();
       return;
     }
-    askKeepSavings("delete", split.keptTotal, {
-      onKeep: () => void removeEntry(id, withIds(split.kept)),
-      onAll: () => void removeEntry(id),
-      // The sheet has already dropped photos added in this session, so it
-      // can't go on being edited.
-      onCancel: () => setEditingEntry(null),
-    });
+    const kept = leaving ? leaving.keep.kept : split?.kept ?? [];
+    askKeepSavings(
+      "delete",
+      leaving ? leaving.total : split?.keptTotal ?? 0,
+      leaving ? { account: "" } : null,
+      {
+        onKeep: () => void removeEntry(id, withIds(kept)),
+        onAll,
+        // The sheet has already dropped photos added in this session, so it
+        // can't go on being edited.
+        onCancel: () => setEditingEntry(null),
+      }
+    );
   }, [askKeepSavings, assetAccounts, entries, removeEntry]);
 
   /* ─── Bulk multi-select ─── */
@@ -1225,13 +1284,21 @@ const BudgetScreen: React.FC = () => {
     [customCategories, visibleBuiltIns]
   );
 
-  const removeSelected = useCallback(async (ids: string[], kept: BudgetEntry[] = []) => {
-    const targets = entries.filter((e) => ids.includes(e.id));
+  const removeSelected = useCallback(async (
+    ids: string[],
+    kept: BudgetEntry[] = [],
+    /** What repeating linked entries take out of their accounts. */
+    repeatingDeltas: BalanceDelta[] = []
+  ) => {
     // Net the linked-account effect of every deleted entry in one pass so
     // the asset balances stay correct (and undo can mirror it).
-    const deltas = targets
-      .filter((e) => e.linkedAccountId)
-      .map((e) => ({ accountId: e.linkedAccountId as string, amount: -e.amount }));
+    const deltas = capBalanceDeltas(
+      [
+        ...oneOffBalanceDeltas(entries, entries.filter((e) => !ids.includes(e.id))),
+        ...repeatingDeltas,
+      ],
+      assetAccounts
+    );
 
     const nextEntries = await keepPastSavings(kept, { deleteIds: ids });
     setEntries(nextEntries);
@@ -1257,7 +1324,7 @@ const BudgetScreen: React.FC = () => {
         void notifyAchievementCheck();
       },
     });
-  }, [applyAssetDeltas, entries, exitSelection, notifyAchievementCheck, pushUndo, refreshMonthlyReview, refreshNetWorthSnapshots, t]);
+  }, [applyAssetDeltas, assetAccounts, entries, exitSelection, notifyAchievementCheck, pushUndo, refreshMonthlyReview, refreshNetWorthSnapshots, t]);
 
   const handleBulkDelete = useCallback(() => {
     const ids = Array.from(selectedEntryIds).filter((id) => !isAutoEntryId(id));
@@ -1270,14 +1337,36 @@ const BudgetScreen: React.FC = () => {
       .filter((entry) => ids.includes(entry.id))
       .map((entry) => splitPastSavings(entry, null, fulfilled, assetAccounts))
       .filter((split): split is PastSavingsSplit => split !== null);
-    if (splits.length === 0) {
-      void removeSelected(ids);
+    const leaving = entries
+      .filter((entry) => ids.includes(entry.id))
+      .map((entry) => leaveLinkedAccount(entry, null, fulfilled, assetAccounts))
+      .filter((left): left is LeavingAccount => left !== null);
+    const asking = leaving.filter((left) => left.asks);
+    // Entries with only this month at stake are deleted whole either way.
+    const silentDeltas = leaving.filter((left) => !left.asks).flatMap((left) => left.all.deltas);
+    const onAll = () => void removeSelected(ids, [], leaving.flatMap((left) => left.all.deltas));
+    if (splits.length === 0 && asking.length === 0) {
+      onAll();
       return;
     }
-    askKeepSavings("delete", splits.reduce((sum, split) => sum + split.keptTotal, 0), {
-      onKeep: () => void removeSelected(ids, splits.flatMap((split) => withIds(split.kept))),
-      onAll: () => void removeSelected(ids),
-    });
+    askKeepSavings(
+      "delete",
+      splits.reduce((sum, split) => sum + split.keptTotal, 0) +
+        asking.reduce((sum, left) => sum + left.total, 0),
+      asking.length > 0 ? { account: "" } : null,
+      {
+        onKeep: () =>
+          void removeSelected(
+            ids,
+            withIds([
+              ...splits.flatMap((split) => split.kept),
+              ...asking.flatMap((left) => left.keep.kept),
+            ]),
+            silentDeltas
+          ),
+        onAll,
+      }
+    );
   }, [askKeepSavings, assetAccounts, entries, exitSelection, removeSelected, selectedEntryIds]);
 
   const handleBulkRecategorize = useCallback(

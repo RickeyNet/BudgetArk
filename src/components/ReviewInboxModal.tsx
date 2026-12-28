@@ -150,6 +150,7 @@ import TipJarNudgeCard from "./TipJarNudgeCard";
 import {
   entryMonthKey,
   isBillCandidate,
+  isLinkedSaving,
   rankBillCandidates,
 } from "../utils/billFulfillment";
 import {
@@ -435,7 +436,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
   const billNameById = useMemo(() => {
     const map = new Map<string, string>();
     for (const entry of entries) {
-      if (!isBillCandidate(entry)) continue;
+      if (!isBillCandidate(entry) && !isLinkedSaving(entry)) continue;
       const earner =
         entry.type === "income" && entry.personId
           ? personNameById.get(entry.personId)
@@ -612,6 +613,8 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
         setDraftBusinessId((prev) => prev ?? pickedBusinessId);
       }
       if (picked?.forEmergencyFund) setDraftFund(true);
+      // It went into the saving's account, so it is that kind of money.
+      if (picked && isLinkedSaving(picked)) setDraftCategory(picked.category);
       // Recurring rent tagged to a tenant: the deposit is their payment.
       if (picked?.tenantId) {
         const pickedTenantId = picked.tenantId;
@@ -1186,6 +1189,7 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
           category: draftCategory,
           amount: Math.abs(item.amount),
           keepId: draftRecurringId,
+          includeLinked: true,
         })
       : [];
     // Debts the outflow could be a payment on (utils/inboxDebtPayments) -
@@ -1252,7 +1256,8 @@ const ReviewInboxModal: React.FC<ReviewInboxModalProps> = ({
       item.suggestedType === "expense" &&
       draftCategory === "Savings" &&
       !draftDebtId &&
-      !fundLinked;
+      !fundLinked &&
+      !entries.some((entry) => entry.id === draftRecurringId && isLinkedSaving(entry));
     return (
       <View
         style={styles.itemCard}

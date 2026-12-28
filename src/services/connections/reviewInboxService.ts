@@ -30,9 +30,11 @@ import {
   getBudgetEntriesIncludingDeleted,
   updateBudgetEntry,
 } from "../../storage/budgetStorage";
-import { entryMonthKey, isBillCandidate } from "../../utils/billFulfillment";
+import { entryMonthKey, isBillCandidate, isLinkedSaving } from "../../utils/billFulfillment";
 import { isEntryActiveInMonth } from "../../utils/recurrence";
+import { adjustAssetAccountBalances, getAssetAccounts } from "../../storage/assetAccountStorage";
 import { getLinks } from "../../storage/externalAccountLinksStorage";
+import { capBalanceDeltas, oneOffBalanceDeltas } from "../../utils/linkedBalance";
 import { getSavingsGoals, updateSavingsGoal } from "../../storage/savingsGoalStorage";
 import {
   deletePayment,
@@ -183,9 +185,10 @@ const ledgerEntryFor = (
  * The recurring entry an approval may stand in for - a bill for an outflow,
  * an earner's recurring income for a deposit - or undefined when the
  * requested one can't be fulfilled in the transaction's month. Reads the
- * live entries so a stale rule (record deleted, made one-off, linked to an
- * account, or pointing across the income/expense line) never produces a
- * dangling link that hides nothing and confuses the badge.
+ * live entries so a stale rule (record deleted, made one-off, or pointing
+ * across the income/expense line) never produces a dangling link that hides
+ * nothing and confuses the badge. A saving linked to an account counts only
+ * while that account exists: the transaction is linked to it as well.
  */
 const resolveFulfillment = async (
   billId: string | undefined,
@@ -195,9 +198,35 @@ const resolveFulfillment = async (
   if (!billId) return undefined;
   const entries = await getBudgetEntries();
   const bill = entries.find((entry) => entry.id === billId);
-  if (!bill || !isBillCandidate(bill) || bill.type !== type) return undefined;
+  if (!bill || bill.type !== type) return undefined;
   if (!isEntryActiveInMonth(bill, entryMonthKey(postedAt))) return undefined;
-  return bill;
+  if (isLinkedSaving(bill)) {
+    const accounts = await getAssetAccounts();
+    return accounts.some((account) => account.id === bill.linkedAccountId) ? bill : undefined;
+  }
+  return isBillCandidate(bill) ? bill : undefined;
+};
+
+/**
+ * Moves linked accounts by what one entry change is worth. An account whose
+ * balance the bank keeps up to date is left alone: it already holds the money.
+ */
+const settleLinkedBalances = async (
+  before: readonly BudgetEntry[],
+  after: readonly BudgetEntry[],
+): Promise<void> => {
+  const deltas = oneOffBalanceDeltas(before, after);
+  if (deltas.length === 0) return;
+  const [accounts, links] = await Promise.all([getAssetAccounts(), getLinks()]);
+  const bankKept = new Set(
+    links.filter((link) => link.updateBalance).map((link) => link.assetAccountId),
+  );
+  await adjustAssetAccountBalances(
+    capBalanceDeltas(
+      deltas.filter((delta) => !bankKept.has(delta.accountId)),
+      accounts,
+    ),
+  );
 };
 
 /**
@@ -251,6 +280,9 @@ export const approvePendingTransaction = async (
     type,
   );
   const fulfillsRecurringId = fulfilled?.id;
+  // The money went where the repeating saving goes.
+  const linkedAccountId =
+    fulfilled && isLinkedSaving(fulfilled) ? fulfilled.linkedAccountId : undefined;
   // Expenses: who spent it. Income: the earner, inherited from the
   // recurring income the deposit is filed against (one person, never a
   // shared list - see BudgetEntry.personId).
@@ -285,7 +317,7 @@ export const approvePendingTransaction = async (
     }
   }
   const forEmergencyFund =
-    type === "expense" && opts.category === "Savings"
+    type === "expense" && opts.category === "Savings" && !linkedAccountId
       ? opts.forEmergencyFund ??
         (await rememberedFundMark(item.merchant)) ??
         // Filed against a repeating Savings entry: it takes that month's place.
@@ -308,12 +340,17 @@ export const approvePendingTransaction = async (
     ...(tenantId ? { tenantId } : {}),
     ...people,
     fulfillsRecurringId,
+    ...(linkedAccountId ? { linkedAccountId } : {}),
     lentTo,
     ...(refund ? { refund: true } : {}),
     ...(forEmergencyFund === undefined ? {} : { forEmergencyFund }),
   };
 
-  await addBudgetEntry(entry);
+  const saved = await addBudgetEntry(entry);
+  // Entry first, then balance: a crash in between can't credit it twice.
+  if (linkedAccountId) {
+    await settleLinkedBalances(saved.filter((other) => other.id !== entry.id), saved);
+  }
   await recordLedgerEntries({
     [item.id]: ledgerEntryFor(item, "approved", entry.id),
   });
@@ -468,9 +505,15 @@ export const applyEntryAmountCorrections = async (
       const entry = byId.get(correction.budgetEntryId);
       if (!entry || entry.amount !== correction.fromAmount) continue;
       if (!(correction.toAmount > 0)) continue;
-      await updateBudgetEntry(entry.id, {
+      const saved = await updateBudgetEntry(entry.id, {
         amount: roundToCents(correction.toAmount),
       });
+      if (entry.linkedAccountId) {
+        await settleLinkedBalances(
+          saved.map((other) => (other.id === entry.id ? entry : other)),
+          saved,
+        );
+      }
       applied += 1;
     }
   } catch (error) {

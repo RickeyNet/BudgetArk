@@ -16,8 +16,9 @@ import type {
   SavingsGoal,
 } from "../types";
 import { holdingsTotalValue } from "./holdingsMath";
-import { fulfilledMonthsByBill } from "./billFulfillment";
+import { entryMonthKey, fulfilledMonthsByBill } from "./billFulfillment";
 import { getEmergencyFundSource } from "./emergencyFund";
+import { localYearMonth } from "./entryDate";
 import { addsUpMonthly, RESERVE_CATEGORIES, savedAmount } from "./savingsEntries";
 
 export type NetWorthTotals = {
@@ -86,8 +87,12 @@ export const calculateNetWorthTotals = ({
   // contribution against the asset balance below.
   // A repeating entry counts once per month that has come due. Retirement and
   // Investing deliberately count one month while such an account is tracked:
-  // its value already holds that money (see addsUpMonthly).
+  // its value already holds that money (see addsUpMonthly). One that starts in
+  // a later month counts nothing yet.
   const fulfilled = fulfilledMonthsByBill(entries);
+  const currentMonth = localYearMonth(now ?? new Date());
+  const startsLater = (entry: BudgetEntry): boolean =>
+    !!entry.recurring && entryMonthKey(entry.date) > currentMonth;
   const entrySavings = entries
     .filter(
       (entry) =>
@@ -97,7 +102,9 @@ export const calculateNetWorthTotals = ({
     )
     .reduce(
       (sum, entry) =>
-        sum + (addsUpMonthly(entry, assetAccounts) ? savedAmount(entry, fulfilled, now) : entry.amount),
+        sum + (addsUpMonthly(entry, assetAccounts) || startsLater(entry)
+          ? savedAmount(entry, fulfilled, now)
+          : entry.amount),
       0,
     );
   const totalAssetBalance = assetAccounts.reduce((sum, account) => sum + account.balance, 0);

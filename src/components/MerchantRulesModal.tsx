@@ -47,7 +47,7 @@ import { entryPersonIds } from "../utils/entryPeople";
 import { useTheme } from "../theme/ThemeProvider";
 import { useDensity } from "../theme/DensityProvider";
 import { useCurrency } from "../currency/CurrencyProvider";
-import { isBillCandidate } from "../utils/billFulfillment";
+import { isBillCandidate, isLinkedSaving } from "../utils/billFulfillment";
 import type { ThemeColors } from "../theme/themes";
 import type { DensityTokens } from "../theme/density";
 import { useConnections } from "../connections/ConnectionsProvider";
@@ -180,7 +180,9 @@ const MerchantRulesModal: React.FC<MerchantRulesModalProps> = ({
   const billOptions = useMemo(
     () =>
       entries
-        .filter((bill) => isBillCandidate(bill) && bill.type === "expense")
+        .filter(
+          (bill) => (isBillCandidate(bill) && bill.type === "expense") || isLinkedSaving(bill),
+        )
         .map((bill) => ({
           id: bill.id,
           name: t("modals.data.rules.billOption", {

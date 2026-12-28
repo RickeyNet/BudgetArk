@@ -64,6 +64,16 @@ export const isBillCandidate = (
   !entry.deletedAt;
 
 /**
+ * A repeating expense that goes into an account. The Review Inbox files real
+ * transactions against it by linking them to the same account, which corrects
+ * the balance by the difference (utils/linkedBalance).
+ */
+export const isLinkedSaving = (
+  entry: Pick<BudgetEntry, "recurring" | "type" | "linkedAccountId" | "deletedAt">
+): boolean =>
+  !!entry.recurring && entry.type === "expense" && !!entry.linkedAccountId && !entry.deletedAt;
+
+/**
  * Whether an entry counts as an actual for a recurring one: a live one-off
  * carrying a recurring id. A recurring entry can't fulfil another. The
  * type match against the recurring entry is checked where the two meet
@@ -78,10 +88,9 @@ export const isFulfillingEntry = (
   !entry.deletedAt;
 
 /**
- * Whether an actual stands in for this recurring entry. A linked saving takes
- * no new actuals (isBillCandidate), but ones filed before it was linked, and
- * linked along with it, still replace their months: their money is settled in
- * the account, and showing the projection as well would count the month twice.
+ * Whether an actual stands in for this recurring entry. For a linked saving
+ * only an actual that is linked too: its money is settled in the account, and
+ * showing the projection as well would count the month twice.
  */
 const canStandInFor = (
   bill: BudgetEntry,
@@ -89,9 +98,6 @@ const canStandInFor = (
 ): boolean =>
   bill.type === actual.type &&
   (isBillCandidate(bill) || (isLinkedSaving(bill) && !!actual.linkedAccountId));
-
-const isLinkedSaving = (entry: BudgetEntry): boolean =>
-  !!entry.recurring && entry.type === "expense" && !!entry.linkedAccountId && !entry.deletedAt;
 
 /* ─── Paychecks per month ─── */
 
@@ -393,6 +399,11 @@ export interface BillCandidateQuery {
   excludeId?: string;
   /** Currently linked bill: kept in the list even if already fulfilled. */
   keepId?: string;
+  /**
+   * Also offer linked savings. Only for a caller that links the actual to the
+   * same account and settles the balance (the Review Inbox).
+   */
+  includeLinked?: boolean;
 }
 
 /**
@@ -414,7 +425,7 @@ export const rankBillCandidates = (
   const fulfilled = fulfillmentsForMonth(entries, monthKey);
   const candidates = entries.filter(
     (entry) =>
-      (isBillCandidate(entry) || (entry.id === query.keepId && isLinkedSaving(entry))) &&
+      (isBillCandidate(entry) || ((query.includeLinked || entry.id === query.keepId) && isLinkedSaving(entry))) &&
       entry.type === type &&
       entry.id !== query.excludeId &&
       isEntryActiveInMonth(entry, monthKey) &&

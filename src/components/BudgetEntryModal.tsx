@@ -438,6 +438,7 @@ const BudgetEntryModal: React.FC<BudgetEntryModalProps> = ({
       setYearMonth(initialBill.yearMonth);
       setRecurring(false);
       setFulfillsRecurringId(initialBill.bill.id);
+      setLinkedAccountId(initialBill.bill.linkedAccountId);
       setForEmergencyFund(initialBill.bill.forEmergencyFund === true);
       // The real charge for a business's bill is the business's expense too.
       setBusinessId(initialBill.bill.businessId);

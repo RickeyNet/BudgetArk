@@ -15,10 +15,12 @@
  *
  * Because the past is derived from the one record, removing or changing it
  * would rewrite money already saved. splitPastSavings turns those months into
- * ordinary entries, so the user can stop or change the saving and keep them.
+ * ordinary entries, so the user can stop or change the saving and keep them;
+ * leaveLinkedAccount does the same for months saved into a linked account.
  */
 
 import { PURE_HOLDINGS_CATEGORIES, type AssetAccount, type BudgetEntry } from "../types";
+import type { BalanceDelta } from "./assetBalanceDeltas";
 import {
   entryMonthKey,
   fulfilledMonthsByBill,
@@ -67,7 +69,8 @@ export const addsUpMonthly = (
 /**
  * The months this entry has saved money in, up to today. `fulfilled` is
  * fulfilledMonthsByBill of ALL entries. The first month counts even before its
- * day, as a one-off entry does; a later one counts once its day has come.
+ * day, as a one-off entry does; a later one counts once its day has come. An
+ * entry that starts in a later month has saved nothing yet.
  */
 export const savedMonths = (
   entry: BudgetEntry,
@@ -77,12 +80,13 @@ export const savedMonths = (
   const start = entryMonthKey(entry.date);
   if (!entry.recurring) return [start];
   const current = localYearMonth(now);
+  if (start > current) return [];
   const dueDay = Math.min(dayOfMonthFromIso(entry.date), lastDayOfYearMonth(current));
   return listUnfulfilledOccurrenceMonths(
     entry,
     fulfilled,
     start,
-    start > current ? start : current
+    current
   ).filter((month) => month === start || month < current || now.getDate() >= dueDay);
 };
 
@@ -187,6 +191,19 @@ export const splitPastSavings = (
       : saved.filter((month) => month !== entryMonthKey(updated.date));
   if (months.length === 0) return null;
 
+  return {
+    kept: oneOffCopies(original, months, now),
+    keptTotal: original.amount * (updated?.recurring ? months : saved).length,
+    next: updated?.recurring ? startFrom(updated, current) : updated,
+  };
+};
+
+/** The given months of a repeating entry as ordinary entries. */
+const oneOffCopies = (
+  original: BudgetEntry,
+  months: readonly string[],
+  now: Date
+): Omit<BudgetEntry, "id">[] => {
   // What belongs to the repeating record or to one bank transaction stays off
   // the copies, and so do receipts (two entries must not own one photo).
   const {
@@ -202,15 +219,88 @@ export const splitPastSavings = (
   } = original;
   const day = dayOfMonthFromIso(original.date);
   const stamp = now.toISOString();
+  return months.map((month) => ({
+    ...rest,
+    date: buildEntryDateISO(month, day),
+    createdAt: stamp,
+    updatedAt: stamp,
+  }));
+};
+
+const monthAfter = (month: string): string => {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return localYearMonth(new Date(year, monthNumber, 1));
+};
+
+export interface LeavingAccount {
+  /** False when only this month is at stake: apply `all` without asking. */
+  asks: boolean;
+  /** Money the entry has put into the account, without filed transactions. */
+  total: number;
+  /** Keep the months saved: they stay in the account as ordinary entries. */
+  keep: {
+    kept: Omit<BudgetEntry, "id">[];
+    next: BudgetEntry | null;
+    deltas: BalanceDelta[];
+  };
+  /** Delete or change every month: the money leaves the account. */
+  all: { next: BudgetEntry | null; deltas: BalanceDelta[] };
+}
+
+/**
+ * What deleting a repeating entry that is linked to an account (`updated`
+ * null), unlinking it or linking it to another account does to the money it
+ * already put there. The entry credited one amount per month, so taking out one
+ * month would leave a balance that matches neither answer. Null when the entry
+ * stays in its account or the account is gone. Deltas cover the repeating entry
+ * only; one-off entries are utils/linkedBalance's oneOffBalanceDeltas.
+ */
+export const leaveLinkedAccount = (
+  original: BudgetEntry,
+  updated: BudgetEntry | null,
+  fulfilled: FulfilledMonths,
+  accounts: readonly AssetAccount[],
+  now: Date = new Date()
+): LeavingAccount | null => {
+  const from = original.linkedAccountId;
+  if (!original.recurring || !from || updated?.linkedAccountId === from) return null;
+  if (!accounts.some((account) => account.id === from && !account.deletedAt)) return null;
+
+  const start = entryMonthKey(original.date);
+  const applied = original.lastAppliedMonth ?? start;
+  const through = applied > start ? applied : start;
+  const months = listUnfulfilledOccurrenceMonths(original, fulfilled, start, through);
+  const total = original.amount * months.length;
+  const into = updated?.linkedAccountId;
+  const out = (count: number): BalanceDelta[] =>
+    count > 0 ? [{ accountId: from, amount: -original.amount * count }] : [];
+
+  // Turned into a one-off as well: the entry itself is its own month.
+  const own = updated && !updated.recurring ? entryMonthKey(updated.date) : null;
+  const keptMonths = months.filter((month) => month !== own);
   return {
-    kept: months.map((month) => ({
-      ...rest,
-      date: buildEntryDateISO(month, day),
-      createdAt: stamp,
-      updatedAt: stamp,
-    })),
-    keptTotal: original.amount * (updated?.recurring ? months : saved).length,
-    next: updated?.recurring ? startFrom(updated, current) : updated,
+    asks: months.some((month) => month < localYearMonth(now)),
+    total,
+    keep: {
+      kept: oneOffCopies(original, keptMonths, now),
+      next: updated?.recurring
+        ? {
+            ...startFrom(updated, monthAfter(through)),
+            // The new account's catch-up starts after the months kept here.
+            lastAppliedMonth: into ? through : undefined,
+          }
+        : updated,
+      deltas: out(months.length - keptMonths.length),
+    },
+    all: {
+      next: updated && { ...updated, lastAppliedMonth: into ? updated.lastAppliedMonth : undefined },
+      deltas: [
+        ...out(months.length),
+        ...(into && updated.recurring
+          ? [{ accountId: into, amount: updated.amount * months.length }]
+          : []),
+      ],
+    },
   };
 };
 

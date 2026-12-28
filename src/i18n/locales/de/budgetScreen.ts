@@ -77,6 +77,10 @@ export const budgetScreen: Localized<typeof en> = {
       "Diese Buchung wiederholt sich und hat in den vergangenen Monaten {{amount}} angespart. Soll das so bleiben und deine Änderung erst ab jetzt gelten, oder möchtest du alle Monate ändern?",
     deleteBody:
       "Du hast mit wiederkehrenden Buchungen {{amount}} angespart. Möchtest du das Geld behalten und nur die Wiederholung beenden, oder alle Monate löschen?",
+    linkedEditBody:
+      "Diese Buchung hat {{amount}} auf {{account}} eingezahlt. Soll das im Kontostand bleiben und deine Änderung erst ab jetzt gelten, oder möchtest du alle Monate ändern und das Geld herausnehmen?",
+    linkedDeleteBody:
+      "Du hast mit wiederkehrenden Buchungen, die auf ein verknüpftes Konto gehen, {{amount}} angespart. Möchtest du das Geld im Kontostand behalten und nur die Wiederholung beenden, oder alle Monate löschen und das Geld herausnehmen?",
     keep: "Ersparnisse behalten",
     editAll: "Alle Monate ändern",
     deleteAll: "Alle Monate löschen",

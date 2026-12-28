@@ -133,6 +133,12 @@ describe("linked savings", () => {
     expect(rankBillCandidates([linkedBill], "2026-06")).toEqual([]);
     expect(rankBillCandidates([linkedBill], "2026-06", { keepId: linkedBill.id })).toHaveLength(1);
   });
+
+  it("offers it to the inbox until the month is filed", () => {
+    const linked = { includeLinked: true };
+    expect(rankBillCandidates([linkedBill], "2026-06", linked)).toHaveLength(1);
+    expect(rankBillCandidates([linkedBill, filed({ linkedAccountId: "acct" })], "2026-06", linked)).toEqual([]);
+  });
 });
 
 describe("fulfilledMonthsByBill / listUnfulfilledOccurrenceMonths", () => {
