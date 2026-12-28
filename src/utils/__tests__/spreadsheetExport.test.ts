@@ -85,6 +85,7 @@ jest.mock("../../storage/assetAccountStorage", () => ({
 jest.mock("../../storage/holdingsStorage", () => ({
   getHoldings: jest.fn(async () => []),
 }));
+jest.mock("../../storage/userStorage", () => ({ getOrCreateUser: jest.fn(async () => null) }));
 jest.mock("../../storage/debtMilestoneStorage", () => ({
   getDebtMilestonePlan: jest.fn(async () => null),
 }));

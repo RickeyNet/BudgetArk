@@ -178,6 +178,7 @@ jest.mock("../../storage/assetAccountStorage", () => ({ getAssetAccounts: jest.f
 jest.mock("../../storage/holdingsStorage", () => ({ getHoldings: jest.fn(async () => holdingsRef) }));
 jest.mock("../../storage/businessStorage", () => ({ getBusinesses: jest.fn(async () => businessesRef) }));
 jest.mock("../../storage/personStorage", () => ({ getPeople: jest.fn(async () => peopleRef) }));
+jest.mock("../../storage/userStorage", () => ({ getOrCreateUser: jest.fn(async () => null) }));
 jest.mock("../../storage/debtMilestoneStorage", () => ({ getDebtMilestonePlan: jest.fn(async () => null) }));
 jest.mock("../../storage/backupReminderStorage", () => ({ recordBackup: jest.fn(async () => {}) }));
 

@@ -273,9 +273,6 @@ const DebtTrackerScreen: React.FC = () => {
   // savings account is flagged as the emergency fund, Keel/Deck progress
   // tracks the flagged accounts' combined balance instead of Savings entries.
   const [assetAccounts, setAssetAccounts] = useState<AssetAccount[]>([]);
-  const [retirementInvestingMonthly, setRetirementInvestingMonthly] = useState(0);
-  const [monthlyEssentialsEstimate, setMonthlyEssentialsEstimate] = useState(3000);
-  const [essentialsAssumed, setEssentialsAssumed] = useState(true);
   const [expandedMilestones, setExpandedMilestones] = useState<
     Record<DebtMilestoneKey, boolean>
   >({
@@ -481,10 +478,6 @@ const DebtTrackerScreen: React.FC = () => {
           // because those funds aren't liquid emergency money.
           setMarkedSavings(sumEmergencyFundEntries(budgetEntries));
 
-          const spend = milestoneSpendInputs(budgetEntries);
-          setRetirementInvestingMonthly(spend.retirementInvestingMonthly);
-          setMonthlyEssentialsEstimate(spend.monthlyEssentialsEstimate);
-          setEssentialsAssumed(spend.essentialsAssumed);
           setLoadError(false);
         } catch (error) {
           if (cancelled) return;
@@ -599,6 +592,13 @@ const DebtTrackerScreen: React.FC = () => {
   const effectiveReserve = efSource.linked
     ? efSource.linkedAmount
     : Math.max(0, storedReserve);
+
+  // Computed here, not in the loader, so a currency change reaches it at once.
+  const { monthlyEssentialsEstimate, essentialsAssumed, retirementInvestingMonthly } =
+    React.useMemo(
+      () => milestoneSpendInputs(entriesForSearch, preference.currencyCode),
+      [entriesForSearch, preference.currencyCode]
+    );
 
   const computedMilestones = React.useMemo<ComputedMilestone[]>(
     () =>

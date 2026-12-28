@@ -21,6 +21,7 @@ import {
   summarizeDebtTotals,
   type MilestoneProgressInput,
 } from "../debtTrackerMath";
+import { localizeUsdTarget } from "../currencyConversion";
 
 /** Stand-in for the CurrencyProvider formatter; stable and locale-free. */
 const formatCurrency = (value: number): string => `$${value}`;
@@ -523,7 +524,7 @@ describe("milestoneSpendInputs", () => {
       ...over,
     });
   const essentials = (entries: ReturnType<typeof spend>[]) =>
-    milestoneSpendInputs(entries, NOW).monthlyEssentialsEstimate;
+    milestoneSpendInputs(entries, "USD", NOW).monthlyEssentialsEstimate;
 
   it("averages over the months that have such spending", () => {
     expect(
@@ -535,6 +536,7 @@ describe("milestoneSpendInputs", () => {
           spend("Investing", 300, "2026-03-06"),
           spend("Restaurant", 999, "2026-02-06"),
         ],
+        "USD",
         NOW
       )
     ).toEqual({
@@ -575,11 +577,19 @@ describe("milestoneSpendInputs", () => {
   });
 
   it("assumes 3,000 of essentials and no investing without data", () => {
-    expect(milestoneSpendInputs([], NOW)).toEqual({
+    expect(milestoneSpendInputs([], "USD", NOW)).toEqual({
       monthlyEssentialsEstimate: 3000,
       essentialsAssumed: true,
       retirementInvestingMonthly: 0,
     });
+  });
+
+  it("converts only the assumed amount into the user's currency", () => {
+    const assumed = milestoneSpendInputs([], "SEK", NOW).monthlyEssentialsEstimate;
+    expect(assumed).toBe(localizeUsdTarget(3000, "SEK"));
+    expect(assumed).toBeGreaterThan(3000);
+    const logged = [spend("Grocery", 600, "2026-03-03")];
+    expect(milestoneSpendInputs(logged, "SEK", NOW).monthlyEssentialsEstimate).toBe(600);
   });
 });
 

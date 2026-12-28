@@ -146,7 +146,7 @@ Pure logic behind the crash screen (components/AppErrorBoundary). Before it exis
 
 ### **currencyConversion.ts** — Currency Conversion
 Pure conversion math plus the built-in static rate table. The "Convert my amounts" currency switch feeds live rates in (see exchangeRates.ts); these functions take an optional rates table and default to the static one, so they work offline and in tests with …
-<sub>~90 lines · exports: `USD_EXCHANGE_RATES`, `convertFromUsd`, `roundLocalTarget`, `localizeUsdTarget`, `convertAmount` · used by 8: components/CurrencyExchangeCard.tsx, currency/CurrencyProvider.tsx, storage/debtMilestoneStorage.ts, arkProgress.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/arkProgress.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/currencyConversion.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/exchangeCalculator.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/exchangeRates.test.ts`</sub>
+<sub>~90 lines · exports: `USD_EXCHANGE_RATES`, `convertFromUsd`, `roundLocalTarget`, `localizeUsdTarget`, `convertAmount` · used by 9: components/CurrencyExchangeCard.tsx, currency/CurrencyProvider.tsx, storage/debtMilestoneStorage.ts, arkProgress.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/arkProgress.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/currencyConversion.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/debtTrackerMath.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/exchangeCalculator.test.ts`, `npm test -- --runTestsByPath src/utils/__tests__/exchangeRates.test.ts`</sub>
 
 ### **currencyMigration.ts** — Currency Migration
 One-time conversion of every stored monetary value from one currency to another, used by the "Convert my amounts" option when the user changes their currency in Profile.
@@ -154,7 +154,7 @@ One-time conversion of every stored monetary value from one currency to another,
 
 ### **currencyPreferences.ts** — Currency Preference Lookup
 Validates and resolves currency preference ids against the supported options list. The lookup map has no prototype, so ids like "toString" can never match.
-<sub>~40 lines · exports: `isCurrencyPreferenceId`, `getCurrencyPreferenceOption` · used by 6: currency/CurrencyProvider.tsx, screens/profile/SettingsSection.tsx, storage/debtMilestoneStorage.ts, storage/netWorthSnapshotStorage.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/currencyPreferences.test.ts`</sub>
+<sub>~40 lines · exports: `isCurrencyPreferenceId`, `getCurrencyPreferenceOption` · used by 7: currency/CurrencyProvider.tsx, screens/profile/SettingsSection.tsx, storage/debtMilestoneStorage.ts, storage/netWorthSnapshotStorage.ts, … · tests: `npm test -- --runTestsByPath src/utils/__tests__/currencyPreferences.test.ts`</sub>
 
 ### **dateFormat.ts** — Date Display Formatters
 Shared, display-only date formatting. MONTH_LABELS + formatYearMonthLabel used to be declared verbatim in three modals (Add/Edit budget entry, AddDebt) and formatDayLabel twice more - per-file copies of locale behavior are exactly how one screen ends up …

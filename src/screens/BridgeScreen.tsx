@@ -566,7 +566,10 @@ const BridgeScreen: React.FC = () => {
   // utils/emergencyFund.resolveEmergencyFundGoal.
   const efSource = useMemo(() => getEmergencyFundSource(assetAccounts), [assetAccounts]);
 
-  const spendInputs = useMemo(() => milestoneSpendInputs(entries), [entries]);
+  const spendInputs = useMemo(
+    () => milestoneSpendInputs(entries, preference.currencyCode),
+    [entries, preference.currencyCode]
+  );
   const fundTarget = emergencyFundTarget(
     milestonePlan,
     spendInputs.monthlyEssentialsEstimate

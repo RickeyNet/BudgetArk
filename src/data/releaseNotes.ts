@@ -18,25 +18,18 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
-    version: "1.12.3",
-    title: "Your Full Emergency Fund",
-    releasedAt: "2026-12-27",
-    highlights: [
-      "On the Deck step or later, your emergency fund now aims for your Deck target.",
-      "New: set your own Deck target, or tap 3 or 6 months of essentials.",
-      "The Deck step now shows how your target is worked out from your essentials.",
-      "Repeating bills now count every month toward your essentials, so your Deck target may go up.",
-      "Edit target opens the step you're on: Keel to start, Deck after that.",
-    ],
-  },
-  {
     version: "1.12.2",
     title: "Emergency Fund, Fixed Up",
     releasedAt: "2026-12-27",
     highlights: [
       "Thank you to maaz5791 on GitHub for reporting the emergency fund problems.",
+      "On the Deck step or later, your emergency fund now aims for your Deck target.",
+      "New: set your own Deck target, or tap 3 or 6 months of essentials.",
+      "The Deck step shows how your target is worked out from your essentials.",
+      "Repeating bills now count every month toward your essentials, so your Deck target may go up.",
+      "The starting Deck target fits your currency when no essentials are logged.",
       "Emergency fund withdrawals work again. Enter a negative amount, like -100.",
-      "Set your emergency fund target in one place: the Keel step of Build Your Ark.",
+      "Set your emergency fund target in Build Your Ark: Keel to start, then Deck.",
       "Your emergency fund shows the same balance on every screen.",
       "You choose which savings count toward your emergency fund. Older entries aren't counted until you say so.",
       "Repeating savings now add up every month. Your net worth may go up.",

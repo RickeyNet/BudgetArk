@@ -26,6 +26,7 @@ import type {
 } from "../types";
 import { t } from "../i18n/translate";
 import { entriesForMonth } from "./billFulfillment";
+import { localizeUsdTarget } from "./currencyConversion";
 import { localYearMonth } from "./entryDate";
 import { shiftMonthKey } from "./recurringBillDetection";
 
@@ -105,8 +106,8 @@ export const ESSENTIAL_CATEGORIES: readonly string[] = [
   "Healthcare",
 ];
 
-/** Assumed monthly essentials until any have been logged. */
-const DEFAULT_MONTHLY_ESSENTIALS = 3000;
+/** Assumed monthly essentials (USD anchor) until any have been logged. */
+const DEFAULT_MONTHLY_ESSENTIALS_USD = 3000;
 
 /** Complete months the averages look back over. */
 const SPEND_LOOKBACK_MONTHS = 12;
@@ -144,6 +145,8 @@ const averageMonthlySpend = (
 /** The entry-based inputs of the milestones, for the Debts tab and the Bridge. */
 export const milestoneSpendInputs = (
   entries: BudgetEntry[],
+  /** The user's currency: the assumed amount is converted into it. */
+  currencyCode: string,
   now: Date = new Date()
 ): Pick<
   MilestoneProgressInput,
@@ -154,7 +157,8 @@ export const milestoneSpendInputs = (
 } => {
   const essentials = averageMonthlySpend(entries, ESSENTIAL_CATEGORIES, now);
   return {
-    monthlyEssentialsEstimate: essentials ?? DEFAULT_MONTHLY_ESSENTIALS,
+    monthlyEssentialsEstimate:
+      essentials ?? localizeUsdTarget(DEFAULT_MONTHLY_ESSENTIALS_USD, currencyCode),
     essentialsAssumed: essentials === null,
     retirementInvestingMonthly: averageMonthlySpend(entries, ["Retirement", "Investing"], now) ?? 0,
   };

@@ -34,6 +34,7 @@ import { getHoldings } from "../storage/holdingsStorage";
 import { getBusinesses } from "../storage/businessStorage";
 import { getPeople } from "../storage/personStorage";
 import { getDebtMilestonePlan } from "../storage/debtMilestoneStorage";
+import { getOrCreateUser } from "../storage/userStorage";
 import { recordBackup } from "../storage/backupReminderStorage";
 import { CURRENT_APP_VERSION } from "../data/releaseNotes";
 import {
@@ -48,6 +49,7 @@ import {
   Payment,
   SavingsGoal,
 } from "../types";
+import { getCurrencyPreferenceOption } from "./currencyPreferences";
 import { getRecurrenceInterval } from "./recurrence";
 import { resolveEmergencyFundAmount, getEmergencyFundSource, withFundTarget } from "./emergencyFund";
 import { t } from "../i18n/translate";
@@ -1276,9 +1278,21 @@ export const exportSpreadsheet = async (
   // Accounts UI displays. The synthetic row carries DERIVED_EMERGENCY_FUND_ID
   // so spreadsheetImport.rowToSavingsGoal can skip it on round-trip.
   // An explicit fund shows the live Build Your Ark target, as the app does.
+  // The currency only matters for Deck's assumed essentials, so an unreadable
+  // profile must not fail the export.
+  const user = milestonePlan
+    ? await withTimeout(
+        getOrCreateUser(),
+        DATA_LOAD_TIMEOUT_MS,
+        t("helpers.import.export.loadTimeout.milestonePlan")
+      ).catch(() => null)
+    : null;
   const fundTarget = emergencyFundTarget(
     milestonePlan,
-    milestoneSpendInputs(budgetEntries).monthlyEssentialsEstimate
+    milestoneSpendInputs(
+      budgetEntries,
+      getCurrencyPreferenceOption(user?.currencyPreferenceId).currencyCode
+    ).monthlyEssentialsEstimate
   ).amount;
   const goalsForSheet: SavingsGoal[] = [...withFundTarget(savingsGoals, fundTarget)];
   const hasExplicitEmergencyFund = savingsGoals.some(
