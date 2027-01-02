@@ -62,7 +62,7 @@ The Custom Categories row and its manage modal, rendered inside the ORGANIZE car
 
 ### **ConnectionsSection.tsx** — Bank Connections Section
 The CONNECTIONS card (one Bank Connections row), the first-use off-device disclosure, the connections manager modal, and the add/resume wizard.
-<sub>~350 lines · exports: `ConnectionsSectionHandle`, `ConnectionsSection (default)` · used by 1: ProfileScreen.tsx</sub>
+<sub>~400 lines · exports: `ConnectionsSectionHandle`, `ConnectionsSection (default)` · used by 1: ProfileScreen.tsx</sub>
 
 ### **DataSection.tsx** — Data Section
 The DATA card (Export & Backups, Import, Reset) and every modal in those flows. Export and Import are single rows that open a hub sheet listing the concrete options (encrypted backup / spreadsheet / automatic backups; backup file / pasted backup / spreadsheet …

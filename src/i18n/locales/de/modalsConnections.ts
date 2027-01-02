@@ -219,12 +219,12 @@ export const modalsConnections: Localized<typeof en> = {
       saveError: "Die Kontozuordnung konnte nicht gespeichert werden. Versuch es noch einmal.",
     },
     done: {
-      allSetTitle: "✅ Alles bereit",
+      allSetTitle: "Alles bereit",
       rediscoverNothing:
         "Keine neuen Konten gefunden - alles auf deiner Bridge ist bereits zugeordnet. Wenn du gerade eine Bank auf deiner SimpleFIN Bridge hinzugefügt hast, gib ihr ein paar Minuten zum Verknüpfen und such dann erneut.",
       addBankNothing:
         "Die Konten dieser Bank waren bereits verbunden, es hat sich also nichts geändert.",
-      connectedTitle: "✅ Verbunden",
+      connectedTitle: "Verbunden",
       summary_one:
         "{{count}} Konto importiert Umsätze in deinen Prüfposteingang. Neue Einträge erscheinen nach jedem Sync.",
       summary_other:

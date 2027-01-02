@@ -23,6 +23,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     releasedAt: "2027-01-01",
     highlights: [
       "Avalanche now lists your highest-interest debt first, with your home loan always last.",
+      "Connecting a bank now ends on the Bank Connections page, not on a screen that could freeze.",
     ],
   },
   {

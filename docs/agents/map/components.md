@@ -13,7 +13,7 @@ Celebrates a newly-unlocked badge with confetti, pulse, and haptic. Consumers pa
 <sub>~200 lines · exports: `AchievementUnlockModal (default)` · used by 1: achievements/AchievementsProvider.tsx</sub>
 
 ### **AddConnectionModal.tsx** — Add Connection Wizard
-Multi-step modal for connecting a bank with the user's OWN credentials: provider -> simplefinToken -> mapAccounts -> done provider -> tellerSetup -> tellerEnroll -> mapAccounts -> done
+Multi-step modal for connecting a bank with the user's OWN credentials: provider -> simplefinToken -> mapAccounts provider -> tellerSetup -> tellerEnroll -> mapAccounts
 <sub>~1500 lines · exports: `AddConnectionModal (default)` · used by 1: screens/profile/ConnectionsSection.tsx</sub>
 
 ### **AddDebtModal.tsx** — AddDebtModal Component
@@ -183,6 +183,10 @@ The centered card - title, message, buttons - that every confirmation and messag
 ### **ConfirmHost.tsx** — Confirm Host (shows `showConfirm` dialogs)
 `showConfirm(title, message, buttons)` is the app-wide replacement for the system `Alert.alert`: same arguments, but the themed ConfirmDialogCard. `<ConfirmHost />` is what shows it.
 <sub>~150 lines · exports: `showConfirm`, `ConfirmHost (default)` · used by 58: App.tsx, AchievementUnlockModal.tsx, AddDebtModal.tsx, AppLockGate.tsx, …</sub>
+
+### **ConnectionResultCard.tsx** — Connection Result Card
+"Connected" / "All set" after the bank wizard, shown on the Bank Connections page once the wizard has closed.
+<sub>~150 lines · exports: `ConnectionSetupResult`, `ConnectionResultCard (default)` · used by 3: AddConnectionModal.tsx, ConnectionsModal.tsx, screens/profile/ConnectionsSection.tsx</sub>
 
 ### **ConnectionsAttentionBanner.tsx** — bank connections attention banner.
 Before this, "a bank connection needs attention" (re-auth, a failed sync, or the SimpleFIN Bridge reporting a bank that wants a fresh login) only showed as a small label on Profile -> Bank Connections - easy to miss for days while imports silently stopped.

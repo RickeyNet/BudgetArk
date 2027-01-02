@@ -220,12 +220,12 @@ export const modalsConnections = {
       saveError: "Saving the account mapping failed. Try again.",
     },
     done: {
-      allSetTitle: "✅ All Set",
+      allSetTitle: "All Set",
       rediscoverNothing:
         "No new accounts found - everything on your bridge is already mapped. If you just added a bank on your SimpleFIN Bridge, give it a few minutes to finish linking and check again.",
       addBankNothing:
         "That bank's accounts were already connected, so nothing changed.",
-      connectedTitle: "✅ Connected",
+      connectedTitle: "Connected",
       summary_one:
         "{{count}} account will import transactions to your Review Inbox. New items appear after each sync.",
       summary_other:

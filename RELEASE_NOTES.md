@@ -3,6 +3,7 @@
 ## v1.12.3 - Avalanche, In Order (2027-01-01)
 
 - **Avalanche goes by APR, home loan last (bug fix, user report).** `sortDebtsForPayoff` in `utils/debtTrackerMath.ts` (tested) applied the card / car / house tiers before the strategy, so a 15% camper loan sat below an 8% personal loan. Avalanche now ranks every debt with a balance by APR and type only breaks APR ties, except that a home loan comes after all other debts even at a higher rate. `simulatePayoffPlan` in `utils/calculations.ts` (tested) follows the same rule, so projections match the list. Snowball and Custom keep the tiers, and paid-off debts stay last. The strategy guide text is updated in all six locales.
+- **Bank wizard no longer ends on the "Connected" screen that froze the app (bug fix, user report).** Earlier fixes re-sequenced the sync after it (1.10.x) and moved the wizard out of its stacked `Modal` (1.11.0), and phones still froze. The cause is native and was not pinned down: the same flow completes in the desktop build. `AddConnectionModal` therefore has no final step any more. It closes once the links are saved, as Cancel does, and the result shows as a themed card on the Bank Connections page (new `ConnectionResultCard`), for "Check for New Accounts" and "add a bank" too. The wizard's overlay also stops taking touches as soon as it starts closing, and a 600 ms timer unmounts it if the animation never reports its end. Needs checking on a phone.
 
 ## v1.12.2 - Emergency Fund, Fixed Up (2026-12-27)
 

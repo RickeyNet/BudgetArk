@@ -224,12 +224,12 @@ export const modalsConnections: LocalizedPlural<typeof en> = {
       saveError: "Не вдалося зберегти прив'язку рахунку. Спробуй ще раз.",
     },
     done: {
-      allSetTitle: "✅ Усе готово",
+      allSetTitle: "Усе готово",
       rediscoverNothing:
         "Нових рахунків не знайдено - усе на твоєму bridge уже прив'язано. Якщо ти щойно додав банк на SimpleFIN Bridge, зачекай кілька хвилин, поки він підключиться, і перевір знову.",
       addBankNothing:
         "Рахунки цього банку вже були підключені, тому нічого не змінилося.",
-      connectedTitle: "✅ Підключено",
+      connectedTitle: "Підключено",
       summary_one:
         "{{count}} рахунок імпортуватиме операції у «Вхідні на перевірку». Нові елементи з'являються після кожної синхронізації.",
       summary_few:

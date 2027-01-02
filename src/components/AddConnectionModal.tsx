@@ -3,8 +3,8 @@
  * File: src/components/AddConnectionModal.tsx
  *
  * Multi-step modal for connecting a bank with the user's OWN credentials:
- *   provider -> simplefinToken -> mapAccounts -> done
- *   provider -> tellerSetup -> tellerEnroll -> mapAccounts -> done
+ *   provider -> simplefinToken -> mapAccounts
+ *   provider -> tellerSetup -> tellerEnroll -> mapAccounts
  *
  * Layout follows AddBudgetEntryModal's sheet (scrollable body, pinned button
  * row); errors render inline under the active field, never as Alerts. On the
@@ -12,22 +12,19 @@
  * (tap to edit), except a lone account.
  *
  * Deliberately NOT a React Native Modal. The wizard only ever opens on top
- * of the (still visible) Connections manager, which is itself a Modal, and
- * presenting a second native dialog/view controller over it is the one
- * configuration in this app that repeatedly froze the whole app on the
- * wizard's Done screen: the ✅ step rendered inside that stacked dialog
- * and then nothing responded - Done did nothing, force-close required
- * (four Android reports). No JS runs after that screen paints (no timers,
- * effects or provider refresh are scheduled by the done step), so the
- * wedge is native, in the stacked dialog. Three rounds of re-sequencing
- * the post-Done JS work never touched that, so the wizard now renders as
- * an absolutely-positioned overlay INSIDE the manager's own tree - same
- * fix as the onboarding walkthrough - with a plain JS slide animation.
- * Its buttons live in the manager's own dialog (whose touches demonstrably
- * work), there is no second native presentation left, and `onDismissed`
- * fires from the animation's completion on both platforms. The hardware
- * back button reaches the manager's onRequestClose, which
+ * of the (still visible) Connections manager, which is itself a Modal, so
+ * it renders as an absolutely-positioned overlay INSIDE the manager's own
+ * tree, with a slide animation, instead of stacking a second native dialog.
+ * The hardware back button reaches the manager's onRequestClose, which
  * ConnectionsSection routes to this wizard while it is showing.
+ *
+ * Deliberately has no "Connected" step. Phones froze on that screen through
+ * every fix to the code around it: re-sequencing the sync, then leaving the
+ * stacked Modal. The native cause was never pinned down (the same flow runs
+ * fine in the desktop build), so the screen itself is gone: the wizard
+ * closes as soon as it has finished, exactly as Cancel does, and the result
+ * shows on the manager page (ConnectionResultCard). Don't add a final step
+ * back without testing it on a phone.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -55,6 +52,7 @@ import {
 } from "../types";
 import { useTheme } from "../theme/ThemeProvider";
 import type { ThemeColors } from "../theme/themes";
+import type { ConnectionSetupResult } from "./ConnectionResultCard";
 import ProviderSetupGuideModal from "./ProviderSetupGuideModal";
 import SheetKeyboardAvoider from "./SheetKeyboardAvoider";
 import {
@@ -89,8 +87,10 @@ type WizardStep =
   | "simplefinToken"
   | "tellerSetup"
   | "tellerEnroll"
-  | "mapAccounts"
-  | "done";
+  | "mapAccounts";
+
+/** Longest wait for the slide-out (220 ms) before unmounting regardless. */
+const DISMISS_FALLBACK_MS = 600;
 
 const TELLER_ENVIRONMENTS: TellerEnvironment[] = [
   "development",
@@ -117,8 +117,8 @@ interface DraftSelection {
 interface AddConnectionModalProps {
   visible: boolean;
   onClose: () => void;
-  /** Called after a connection is fully set up (links saved). */
-  onComplete: (connectionId: string) => void;
+  /** Called once a run has finished (links saved, or nothing new to map). */
+  onComplete: (connectionId: string, result: ConnectionSetupResult) => void;
   /**
    * Fires once the sheet's slide-out animation has finished and the wizard
    * has unmounted its content (both platforms). The post-setup sync is
@@ -171,8 +171,8 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
   /* ── Presentation (in-tree overlay, see the file header) ── */
 
   // `rendered` keeps the content mounted through the slide-out so the
-  // last step doesn't vanish on the Done tap; it flips false from the
-  // animation's completion, which is also where onDismissed fires.
+  // last step doesn't vanish on the Save tap; it flips false once the slide
+  // has finished, which is also where onDismissed fires.
   const [rendered, setRendered] = useState(visible);
   if (useValueChanged(visible) && visible && !rendered) setRendered(true);
   // useAnimatedValue instead of useRef(new Animated.Value()).current so no
@@ -188,6 +188,12 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
   useEffect(() => {
     if (!visible && !rendered) return; // nothing showing, nothing to hide
     dismissPending.current = !visible;
+    const settleDismiss = () => {
+      if (!dismissPending.current) return; // the other signal got here first
+      dismissPending.current = false;
+      setRendered(false);
+      onDismissedRef.current?.();
+    };
     const animation = Animated.timing(progress, {
       toValue: visible ? 1 : 0,
       duration: visible ? 280 : 220,
@@ -195,15 +201,21 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
       useNativeDriver: true,
     });
     animation.start(({ finished }) => {
-      if (visible || !finished) return;
-      dismissPending.current = false;
-      setRendered(false);
-      onDismissedRef.current?.();
+      if (!visible && finished) settleDismiss();
     });
-    return () => animation.stop();
+    // The native driver reports the end of the slide. Were that report ever
+    // lost, an invisible full-screen layer would stay behind, so a timer
+    // finishes the job regardless.
+    const fallback = visible
+      ? null
+      : setTimeout(settleDismiss, DISMISS_FALLBACK_MS);
+    return () => {
+      if (fallback) clearTimeout(fallback);
+      animation.stop();
+    };
   }, [visible, rendered, progress]);
 
-  // Unmounting mid-slide-out (tab switch right after Done) must still hand
+  // Unmounting mid-slide-out (tab switch right after Save) must still hand
   // the queued post-setup work back, or the first sync never runs.
   useEffect(
     () => () => {
@@ -377,14 +389,14 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
       const linkedIds = new Set(existing.map((l) => l.externalAccountId));
       accounts = accounts.filter((a) => !linkedIds.has(a.externalAccountId));
       if (accounts.length === 0) {
-        setBusy(false);
-        setStep("done");
+        // Stays busy while it slides away; reset() clears that on reopen.
+        onComplete(connectionId, { kind: "nothingNew", source: "rediscover" });
         return;
       }
     }
     setBusy(false);
     enterMapStep(result.connectionId, accounts);
-  }, [connectionId, enterMapStep, rediscoverSimplefin]);
+  }, [connectionId, enterMapStep, onComplete, rediscoverSimplefin]);
 
   /* ── Teller ── */
 
@@ -454,15 +466,14 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
         accounts = accounts.filter((a) => !linkedIds.has(a.externalAccountId));
         if (accounts.length === 0) {
           // The new bank's accounts are all already mapped - nothing to do.
-          setBusy(false);
-          setStep("done");
+          onComplete(connectionId, { kind: "nothingNew", source: "addBank" });
           return;
         }
       }
       setBusy(false);
       enterMapStep(result.connectionId, accounts);
     },
-    [addBank, connectionId, enterMapStep],
+    [addBank, connectionId, enterMapStep, onComplete],
   );
 
   /* ── Account mapping ── */
@@ -568,21 +579,18 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
         debtId: s.debtId,
       }));
       await finalizeAccountLinks(connectionId, finalSelections);
-      setStep("done");
     } catch {
       setError(t("modals.connections.wizard.map.saveError"));
-    } finally {
       setBusy(false);
+      return;
     }
-  }, [connectionId, selections, t]);
-
-  // Same no-reset rule as handleClose - and connectionId must survive the
-  // press, so a repeat tap (e.g. while the close animation is still pending)
-  // stays a valid onComplete instead of silently doing nothing.
-  const finish = useCallback(() => {
-    if (connectionId) onComplete(connectionId);
-    else onClose();
-  }, [connectionId, onComplete, onClose]);
+    // Stays busy on success, so a second tap during the slide-out can't save
+    // twice; reset() clears it on the next open.
+    onComplete(connectionId, {
+      kind: "connected",
+      importingCount: selections.filter((s) => s.importTransactions).length,
+    });
+  }, [connectionId, onComplete, selections, t]);
 
   /* ── Rendering ── */
 
@@ -1072,32 +1080,6 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
     </>
   );
 
-  const renderDoneStep = () => {
-    const importing = selections.filter((s) => s.importTransactions).length;
-    // Rediscover/add-bank runs that found nothing new end here with zero
-    // selections - say so instead of claiming a connection happened.
-    if ((addBank || rediscoverSimplefin) && selections.length === 0) {
-      return (
-        <>
-          <Text style={styles.title}>{t("modals.connections.wizard.done.allSetTitle")}</Text>
-          <Text style={styles.subtitle}>
-            {rediscoverSimplefin
-              ? t("modals.connections.wizard.done.rediscoverNothing")
-              : t("modals.connections.wizard.done.addBankNothing")}
-          </Text>
-        </>
-      );
-    }
-    return (
-      <>
-        <Text style={styles.title}>{t("modals.connections.wizard.done.connectedTitle")}</Text>
-        <Text style={styles.subtitle}>
-          {t("modals.connections.wizard.done.summary", { count: importing })}
-        </Text>
-      </>
-    );
-  };
-
   const primaryAction: {
     label: string;
     onPress: () => void;
@@ -1144,15 +1126,14 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
           onPress: () => void submitMapping(),
           disabled: busy,
         };
-      case "done":
-        return { label: t("common.done"), onPress: finish };
     }
   })();
 
   if (!rendered) return null;
 
   return (
-    <View style={styles.host}>
+    // Touches pass through from the moment it starts closing.
+    <View style={styles.host} pointerEvents={visible ? "auto" : "none"}>
       <Animated.View style={[styles.backdrop, { opacity: progress }]} />
       <Animated.View
         style={[
@@ -1173,7 +1154,6 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
               {step === "tellerSetup" && renderTellerSetupStep()}
               {step === "tellerEnroll" && renderTellerEnrollStep()}
               {step === "mapAccounts" && renderMapAccountsStep()}
-              {step === "done" && renderDoneStep()}
             </ScrollView>
   
             <View
@@ -1184,11 +1164,9 @@ const AddConnectionModal: React.FC<AddConnectionModalProps> = ({
                   : null,
               ]}
             >
-              {step !== "done" ? (
-                <TouchableOpacity style={styles.cancelButton} onPress={handleClose}>
-                  <Text style={styles.cancelText}>{t("common.cancel")}</Text>
-                </TouchableOpacity>
-              ) : null}
+              <TouchableOpacity style={styles.cancelButton} onPress={handleClose}>
+                <Text style={styles.cancelText}>{t("common.cancel")}</Text>
+              </TouchableOpacity>
               {!primaryAction.hidden ? (
                 <TouchableOpacity
                   style={[

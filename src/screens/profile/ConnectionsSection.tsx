@@ -40,6 +40,7 @@ import {
 } from "../../storage/connectionsSettingsStorage";
 import { useConnections } from "../../connections/ConnectionsProvider";
 import ConnectionsModal from "../../components/ConnectionsModal";
+import type { ConnectionSetupResult } from "../../components/ConnectionResultCard";
 import AddConnectionModal from "../../components/AddConnectionModal";
 import NewFeatureBadge from "../../components/NewFeatureBadge";
 import { syncConnections } from "../../services/connections/connectionsSyncService";
@@ -82,6 +83,10 @@ const ConnectionsSection = forwardRef<
     useState(false);
   const [showConnectionsModal, setShowConnectionsModal] = useState(false);
   const [showAddConnection, setShowAddConnection] = useState(false);
+  /** How the last wizard run ended, shown on the manager page. */
+  const [setupResult, setSetupResult] = useState<ConnectionSetupResult | null>(
+    null,
+  );
   const [wizardAssetAccounts, setWizardAssetAccounts] = useState<
     AssetAccount[]
   >([]);
@@ -161,22 +166,13 @@ const ConnectionsSection = forwardRef<
   }, []);
 
   /**
-   * Wizard teardown sequencing. The wizard used to be a second native
-   * Modal presented on top of the (still visible) manager Modal, and that
-   * stacked presentation froze the whole app the moment the wizard's Done
-   * screen rendered on Android - Done never responded - no matter how the
-   * follow-up work was deferred (provider refresh via syncNow, then
-   * InteractionManager, then a 700 ms timer - three fixes, same freeze,
-   * because none of that JS ever ran before the freeze). The wizard is
-   * now an in-tree overlay inside the manager (see AddConnectionModal's
-   * header), so there is no native dialog of its own any more;
-   * `afterDismiss` simply runs from the wizard's onDismissed once its JS
-   * slide-out completes, on both platforms. Kept as a deferral (rather
-   * than running inline on Done) so the post-setup sync's provider-wide
-   * refresh lands on a settled manager instead of re-rendering it
-   * mid-animation.
+   * Wizard teardown sequencing. The wizard is an in-tree overlay inside the
+   * manager (see AddConnectionModal's header); `afterDismiss` runs from its
+   * onDismissed once the slide-out is over. Kept as a deferral so the
+   * post-setup refresh and the result card land on a settled manager
+   * instead of re-rendering it mid-animation.
    *
-   * The queued callback is replaced, never stacked, so a repeat Done tap
+   * The queued callback is replaced, never stacked, so finishing twice
    * runs one sync.
    */
   const afterWizardDismissed = useRef<(() => void) | null>(null);
@@ -192,6 +188,7 @@ const ConnectionsSection = forwardRef<
     setAddBankInfo(null);
     setResumeSimplefinId(null);
     setRediscoverSimplefinId(null);
+    setSetupResult(null);
     afterWizardDismissed.current = afterDismiss;
   }, []);
 
@@ -213,12 +210,19 @@ const ConnectionsSection = forwardRef<
     [refreshConnections],
   );
 
-  /** Done on the wizard's "Connected" screen: close, then populate the Review Inbox. */
+  /**
+   * The wizard finished: close it, then show the result, list the new
+   * connection and populate the Review Inbox.
+   */
   const handleConnectionComplete = useCallback(
-    (connectionId: string) => {
-      closeWizard(() => kickPostSetupSync(connectionId));
+    (connectionId: string, result: ConnectionSetupResult) => {
+      closeWizard(() => {
+        setSetupResult(result);
+        void refreshConnections();
+        kickPostSetupSync(connectionId);
+      });
     },
-    [closeWizard, kickPostSetupSync],
+    [closeWizard, kickPostSetupSync, refreshConnections],
   );
 
   /** Cancel / back: close, then pick up any connection the wizard saved before bailing. */
@@ -328,11 +332,16 @@ const ConnectionsSection = forwardRef<
 
       {/* ── Bank Connections manager, with the wizard as its overlay ──
           The wizard lives inside the manager's Modal tree on purpose: every
-          way to open it starts from the manager, and presenting it as a
-          sibling Modal on top was the freeze (see AddConnectionModal). */}
+          way to open it starts from the manager, and a sibling Modal on top
+          would stack two native dialogs (see AddConnectionModal). */}
       <ConnectionsModal
         visible={showConnectionsModal}
-        onClose={() => setShowConnectionsModal(false)}
+        onClose={() => {
+          setShowConnectionsModal(false);
+          setSetupResult(null);
+        }}
+        setupResult={showAddConnection ? null : setupResult}
+        onDismissSetupResult={() => setSetupResult(null)}
         onAddConnection={() => void openAddConnection()}
         onAddBank={(connectionId) => void openAddBank(connectionId)}
         onFinishSetup={(connectionId) => void openFinishSetup(connectionId)}

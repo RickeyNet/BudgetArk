@@ -219,12 +219,12 @@ export const modalsConnections: Localized<typeof en> = {
       saveError: "Det gick inte att spara kontomatchningen. Försök igen.",
     },
     done: {
-      allSetTitle: "✅ Allt klart",
+      allSetTitle: "Allt klart",
       rediscoverNothing:
         "Inga nya konton hittades - allt på din bridge är redan matchat. Om du precis lagt till en bank på din SimpleFIN Bridge, ge den några minuter att kopplas klart och sök igen.",
       addBankNothing:
         "Bankens konton var redan kopplade, så inget ändrades.",
-      connectedTitle: "✅ Kopplad",
+      connectedTitle: "Kopplad",
       summary_one:
         "{{count}} konto importerar transaktioner till din granskningsinkorg. Nya poster visas efter varje synk.",
       summary_other:

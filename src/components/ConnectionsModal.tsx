@@ -36,6 +36,9 @@ import {
 } from "react-native";
 import ConfirmDialog from "./ConfirmDialog";
 import ConfirmHost from "./ConfirmHost";
+import ConnectionResultCard, {
+  type ConnectionSetupResult,
+} from "./ConnectionResultCard";
 import { useTranslation } from "react-i18next";
 import {
   type AssetAccount,
@@ -98,10 +101,9 @@ interface ConnectionsModalProps {
   onRediscover: (connectionId: string) => void;
   /**
    * The add-connection wizard, rendered INSIDE this Modal's tree as an
-   * overlay rather than presented as a second native Modal beside it -
-   * stacking two native modals is what froze the app on the wizard's Done
-   * screen (see AddConnectionModal's header). Rendered last, above the
-   * list and Close button.
+   * overlay rather than presented as a second native Modal beside it
+   * (see AddConnectionModal's header). Rendered last, above the list and
+   * Close button.
    */
   overlay?: React.ReactNode;
   /**
@@ -110,6 +112,9 @@ interface ConnectionsModalProps {
    * sees it) goes here instead of closing the manager.
    */
   onOverlayRequestClose?: () => void;
+  /** How the last wizard run ended; shown above Close until dismissed. */
+  setupResult?: ConnectionSetupResult | null;
+  onDismissSetupResult?: () => void;
 }
 
 const PROVIDER_GLYPHS: Record<string, string> = {
@@ -260,6 +265,8 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
   onRediscover,
   overlay,
   onOverlayRequestClose,
+  setupResult,
+  onDismissSetupResult,
 }) => {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
@@ -1069,6 +1076,12 @@ const ConnectionsModal: React.FC<ConnectionsModalProps> = ({
         <ScrollView contentContainerStyle={styles.scrollContent}>
           {selected ? renderDetail(selected) : renderList()}
         </ScrollView>
+        {setupResult ? (
+          <ConnectionResultCard
+            result={setupResult}
+            onDismiss={() => onDismissSetupResult?.()}
+          />
+        ) : null}
         <TouchableOpacity style={styles.closeButton} onPress={handleClose}>
           <Text style={styles.closeButtonText}>{t("common.close")}</Text>
         </TouchableOpacity>

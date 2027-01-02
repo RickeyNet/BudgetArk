@@ -220,12 +220,12 @@ export const modalsConnections: Localized<typeof en> = {
       saveError: "Kunne ikke lagre kontotilknytningen. Prøv igjen.",
     },
     done: {
-      allSetTitle: "✅ Alt klart",
+      allSetTitle: "Alt klart",
       rediscoverNothing:
         "Ingen nye kontoer funnet - alt på bridgen din er allerede knyttet til. Hvis du nettopp la til en bank på SimpleFIN Bridge, gi den noen minutter til å bli ferdig koblet og se etter igjen.",
       addBankNothing:
         "Bankens kontoer var allerede koblet til, så ingenting ble endret.",
-      connectedTitle: "✅ Tilkoblet",
+      connectedTitle: "Tilkoblet",
       summary_one:
         "{{count}} konto importerer transaksjoner til gjennomgangsinnboksen din. Nye poster vises etter hver synk.",
       summary_other:
