@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.12.3](https://github.com/RickeyNet/BudgetArk/compare/v1.12.1...v1.12.3) (2027-01-02)
+
+
+### Features
+
+* **ark:** aim the emergency fund at the Deck target once reached ([77d88d5](https://github.com/RickeyNet/BudgetArk/commit/77d88d57628924e7e36a069403bdd45d9bb469b1)), closes [#98](https://github.com/RickeyNet/BudgetArk/issues/98)
+* **ark:** explain how the Deck target is worked out ([034b877](https://github.com/RickeyNet/BudgetArk/commit/034b87719231006c6eac9cf4c04ece065d6f4166)), closes [#98](https://github.com/RickeyNet/BudgetArk/issues/98)
+* **bridge:** explain a lower emergency fund after the update ([730a57e](https://github.com/RickeyNet/BudgetArk/commit/730a57e5788267e4ccdc12407ca4a5874bc4500d)), closes [#98](https://github.com/RickeyNet/BudgetArk/issues/98)
+* **bridge:** show Ark progress, hide This Month, uncap Keel ([bf04ec6](https://github.com/RickeyNet/BudgetArk/commit/bf04ec6f89e592eff9e75466a74f231571defddd)), closes [#98](https://github.com/RickeyNet/BudgetArk/issues/98)
+* **budget:** count savings toward the emergency fund only when marked ([a88ff9a](https://github.com/RickeyNet/BudgetArk/commit/a88ff9a7586fdf9f6aad95fef22b202d216a1a0a)), closes [#98](https://github.com/RickeyNet/BudgetArk/issues/98)
+* **spotlight:** introduce the emergency fund fixes in 1.12.2 ([1f44573](https://github.com/RickeyNet/BudgetArk/commit/1f44573ffc616e2690b66df3939554c7f0c4884f)), closes [#98](https://github.com/RickeyNet/BudgetArk/issues/98)
+
+
+### Bug Fixes
+
+* **ark:** convert the assumed essentials, fold notes into 1.12.2 ([2815481](https://github.com/RickeyNet/BudgetArk/commit/2815481ce3633593b1b51257b26c1b58c45ac181)), closes [#98](https://github.com/RickeyNet/BudgetArk/issues/98)
+* **bridge:** emergency fund withdrawals and stale target ([f44414a](https://github.com/RickeyNet/BudgetArk/commit/f44414ae0203faf20481f1e973a6b4de105b8719))
+* **budget:** count repeating savings once per month saved ([7dfb526](https://github.com/RickeyNet/BudgetArk/commit/7dfb5268ad099ff14932e3f5cff86953a71e6728)), closes [#98](https://github.com/RickeyNet/BudgetArk/issues/98)
+* **budget:** link filed transactions with their repeating entry ([71831bc](https://github.com/RickeyNet/BudgetArk/commit/71831bcb812835b07c1ab872e4eea5fc7c31f784)), closes [#98](https://github.com/RickeyNet/BudgetArk/issues/98)
+* **budget:** settle linked accounts when savings are filed or removed ([95b8867](https://github.com/RickeyNet/BudgetArk/commit/95b8867e6cea0dd1fd5ef5bbc32918d74f30aa3a)), closes [#98](https://github.com/RickeyNet/BudgetArk/issues/98)
+* **budget:** stop repeating savings double counting in net worth ([e85f1ac](https://github.com/RickeyNet/BudgetArk/commit/e85f1ac1c2c1dd725e8a35dad5a6690957a3d554)), closes [#98](https://github.com/RickeyNet/BudgetArk/issues/98)
+* **connections:** end the bank wizard without its "Connected" screen ([ef1a000](https://github.com/RickeyNet/BudgetArk/commit/ef1a0005013f34fec69a0d75e45f7eff0abec79a))
+* **debts:** rank avalanche by APR, home loan last ([02ab6cf](https://github.com/RickeyNet/BudgetArk/commit/02ab6cfa255153fab5820cad46898e9669630cf1))
+
+
+### Miscellaneous Chores
+
+* **release:** release as 1.12.2 ([ba8d2d6](https://github.com/RickeyNet/BudgetArk/commit/ba8d2d67bd99b2f6c2261b45f7a0567a4556df69))
+
 ## [1.12.1](https://github.com/RickeyNet/BudgetArk/compare/v1.12.0...v1.12.1) (2026-12-23)
 
 
