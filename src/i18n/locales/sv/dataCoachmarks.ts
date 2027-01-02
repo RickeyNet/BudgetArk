@@ -47,7 +47,7 @@ export const dataCoachmarks: Localized<typeof en> = {
       "debts-strategy": {
         title: "Välj en återbetalningsstrategi",
         body: "Välj Lavin (högst ränta först), Snöboll (minst saldo först) eller behåll din egen ordning. Din strategi styr återbetalningsprognoserna här och i verktygen på fliken Sjökort.",
-        detail: "Lavin betalar matematiskt minst ränta genom att angripa den högsta räntan först; Snöboll köper motivation genom att beta av de minsta saldona först; Egen behåller den ordning du själv lägger. Den valda strategin avgör vilken skuld som är ditt fokus (dess kort startar utfällt), formar skuldfri-prognoserna och är det som verktyget Tänk om på fliken Sjökort räknar med när det visar hur omdirigerade utgifter skulle snabba på din återbetalning. Bolån hanteras separat så att ett hus inte begraver planen.",
+        detail: "Lavin betalar matematiskt minst ränta genom att angripa den högsta räntan först; Snöboll köper motivation genom att beta av de minsta saldona först; Egen behåller den ordning du själv lägger. Den valda strategin avgör vilken skuld som är ditt fokus (dess kort startar utfällt), formar skuldfri-prognoserna och är det som verktyget Tänk om på fliken Sjökort räknar med när det visar hur omdirigerade utgifter skulle snabba på din återbetalning. Lavin rangordnar skulder efter ränta, oavsett typ, med bolånet sist; med Snöboll och Egen kommer billån och bolån normalt efter kreditkort och privatlån.",
         location: "Fliken Skulder (strategiraden under sammanfattningen)",
         keywords: "lavin, snöboll, strategi, ordning, ränta, fokus, prognos",
       },

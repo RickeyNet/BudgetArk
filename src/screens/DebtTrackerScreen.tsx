@@ -1373,11 +1373,11 @@ const DebtTrackerScreen: React.FC = () => {
 
   /** Sort debts based on payoff strategy.
    *
-   * Tier order is applied first (credit/personal → car → house). Car and
-   * mortgage only promote above credit once Hull is complete AND every
-   * credit / personal-loan debt has a zero balance. Within each tier the
-   * chosen strategy decides ordering: avalanche by APR desc, snowball by
-   * balance asc, custom by creation order. */
+   * Avalanche is APR desc across every debt type except the home loan,
+   * which always comes last. Snowball (balance asc) and
+   * custom (creation order) apply tier order first (credit/personal → car →
+   * house); car and mortgage only promote above credit once Hull is complete
+   * AND every credit / personal-loan debt has a zero balance. */
   const promoteSecured = React.useMemo(
     () => shouldPromoteSecuredDebts(debts, milestonePlan),
     [debts, milestonePlan]

@@ -292,6 +292,16 @@ describe("simulatePayoffPlan", () => {
       expect(avalanche.debtsClearedInFirstYear).toBe(0);
     });
 
+    it("avalanche targets a home loan only after every other debt, even at a higher rate", () => {
+      const house = { id: "house", balance: 1000, rate: 9, minPayment: 10, debtClass: "house" as const };
+      const car = { id: "car", balance: 500, rate: 4, minPayment: 10, debtClass: "car" as const };
+
+      // One month: the extra clears the car only if it goes there first.
+      for (const debts of [[house, car], [car, house]]) {
+        expect(simulatePayoffPlan(debts, "avalanche", 600, 1).debtsClearedInFirstYear).toBe(1);
+      }
+    });
+
     it("avalanche accrues less total interest than snowball on a mixed rate/balance debt set", () => {
       const debts: PayoffDebtInput[] = [
         { id: "X", balance: 3000, rate: 24, minPayment: 60 },

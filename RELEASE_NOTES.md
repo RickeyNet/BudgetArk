@@ -1,5 +1,9 @@
 # BudgetArk Release Notes
 
+## v1.12.3 - Avalanche, In Order (2027-01-01)
+
+- **Avalanche goes by APR, home loan last (bug fix, user report).** `sortDebtsForPayoff` in `utils/debtTrackerMath.ts` (tested) applied the card / car / house tiers before the strategy, so a 15% camper loan sat below an 8% personal loan. Avalanche now ranks every debt with a balance by APR and type only breaks APR ties, except that a home loan comes after all other debts even at a higher rate. `simulatePayoffPlan` in `utils/calculations.ts` (tested) follows the same rule, so projections match the list. Snowball and Custom keep the tiers, and paid-off debts stay last. The strategy guide text is updated in all six locales.
+
 ## v1.12.2 - Emergency Fund, Fixed Up (2026-12-27)
 
 Thank you to maaz5791 on GitHub for reporting the emergency fund problems (#98).

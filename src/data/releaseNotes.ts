@@ -18,6 +18,14 @@ export type ReleaseNote = {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.12.3",
+    title: "Avalanche, In Order",
+    releasedAt: "2027-01-01",
+    highlights: [
+      "Avalanche now lists your highest-interest debt first, with your home loan always last.",
+    ],
+  },
+  {
     version: "1.12.2",
     title: "Emergency Fund, Fixed Up",
     releasedAt: "2026-12-27",

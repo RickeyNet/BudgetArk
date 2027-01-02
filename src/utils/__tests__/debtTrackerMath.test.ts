@@ -384,16 +384,10 @@ describe("sortDebtsForPayoff", () => {
 
   const all = [house, car, loan, card];
 
-  it("puts credit first, then car, then house regardless of strategy", () => {
+  it("puts credit first, then car, then house for custom and snowball", () => {
     expect(ids(sortDebtsForPayoff(all, "custom", false))).toEqual([
       "loan",
       "card",
-      "car",
-      "house",
-    ]);
-    expect(ids(sortDebtsForPayoff(all, "avalanche", false))).toEqual([
-      "card",
-      "loan",
       "car",
       "house",
     ]);
@@ -403,6 +397,29 @@ describe("sortDebtsForPayoff", () => {
       "car",
       "house",
     ]);
+  });
+
+  it("orders avalanche by rate across debt types, then the home loan, then paid-off debts", () => {
+    const debts = [
+      makeDebt({ id: "personal", debtClass: "personal_credit", creditKind: "loan", rate: 8, balance: 3000 }),
+      makeDebt({ id: "paid-car", debtClass: "car", rate: 29, balance: 0 }),
+      makeDebt({ id: "house", debtClass: "house", rate: 9, balance: 200000 }),
+      makeDebt({ id: "camper", debtClass: "car", rate: 15, balance: 20000 }),
+      makeDebt({ id: "card", debtClass: "personal_credit", rate: 12, balance: 500 }),
+    ];
+    const expected = ["camper", "card", "personal", "house", "paid-car"];
+
+    expect(ids(sortDebtsForPayoff(debts, "avalanche", false))).toEqual(expected);
+    expect(ids(sortDebtsForPayoff(debts, "avalanche", true))).toEqual(expected);
+  });
+
+  it("breaks avalanche rate ties across types by tier", () => {
+    const debts = [
+      makeDebt({ id: "car", debtClass: "car", rate: 10, balance: 100 }),
+      makeDebt({ id: "card", debtClass: "personal_credit", rate: 10, balance: 900 }),
+    ];
+
+    expect(ids(sortDebtsForPayoff(debts, "avalanche", false))).toEqual(["card", "car"]);
   });
 
   it("orders avalanche by rate descending within a tier", () => {
@@ -470,7 +487,7 @@ describe("sortDebtsForPayoff", () => {
       car,
     ];
 
-    expect(ids(sortDebtsForPayoff(promoted, "avalanche", true))).toEqual([
+    expect(ids(sortDebtsForPayoff(promoted, "snowball", true))).toEqual([
       "car",
       "house",
       "card",

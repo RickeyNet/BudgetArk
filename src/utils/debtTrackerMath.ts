@@ -393,7 +393,8 @@ export const computeMilestoneProgress = (
 export type PayoffStrategy = "custom" | "avalanche" | "snowball";
 
 /**
- * Tier ordering for the debt list. Lower tier = listed first.
+ * Tier ordering for the debt list. Lower tier = listed first. Avalanche
+ * ranks by APR with the house last, so there it only breaks APR ties.
  *
  * Default: credit cards / personal loans first, then car loans, then house.
  *
@@ -435,10 +436,12 @@ export const shouldPromoteSecuredDebts = (
  * Order the debt list for payoff.
  *
  * Paid-off debts (balance <= 0) always sink to the bottom in their existing
- * order. Among the active ones, tier is applied first, and only within a tier
- * does the strategy decide: avalanche by APR descending, snowball by balance
- * ascending, custom by the order the caller supplied (the sort is stable, so
- * equal-ranked debts keep their relative positions in every strategy).
+ * order. Among the active ones, avalanche goes by APR descending whatever the
+ * debt type, with tier only breaking ties. The one exception is the home loan,
+ * which deliberately comes after every other debt even at a higher APR
+ * (simulatePayoffPlan picks its targets the same way). Snowball and custom apply tier first, then balance ascending or the
+ * order the caller supplied. The sort is stable, so equal-ranked debts keep
+ * their relative positions in every strategy.
  *
  * Does not mutate the input array.
  */
@@ -451,9 +454,14 @@ export const sortDebtsForPayoff = (
   const paidOff = debts.filter((debt) => debt.balance <= 0);
 
   active.sort((a, b) => {
+    if (strategy === "avalanche") {
+      const houseDiff =
+        Number(a.debtClass === "house") - Number(b.debtClass === "house");
+      if (houseDiff !== 0) return houseDiff;
+      if (a.rate !== b.rate) return b.rate - a.rate;
+    }
     const tierDiff = getDebtTier(a, promoteSecured) - getDebtTier(b, promoteSecured);
     if (tierDiff !== 0) return tierDiff;
-    if (strategy === "avalanche") return b.rate - a.rate;
     if (strategy === "snowball") return a.balance - b.balance;
     return 0;
   });

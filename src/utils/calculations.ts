@@ -69,6 +69,13 @@ const pickTargetDebtIndex = (
     const best = debts[bestIndex];
 
     if (method === "avalanche") {
+      // The home loan deliberately comes last even at a higher APR, matching
+      // the Debts tab order (sortDebtsForPayoff).
+      const currentIsHouse = current.debtClass === "house";
+      if (currentIsHouse !== (best.debtClass === "house")) {
+        if (!currentIsHouse) bestIndex = i;
+        continue;
+      }
       if (current.rate > best.rate) {
         bestIndex = i;
         continue;

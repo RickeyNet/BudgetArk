@@ -43,7 +43,7 @@ export const dataCoachmarks = {
       "debts-strategy": {
         title: "Pick a payoff strategy",
         body: "Choose Avalanche (highest interest rate first), Snowball (smallest balance first), or keep your own custom order. Your strategy drives the payoff projections here and in the Charts tools.",
-        detail: "Avalanche pays the mathematically least interest by attacking the highest APR first; Snowball buys motivation by clearing the smallest balances first; Custom keeps whatever order you arrange. The chosen strategy decides which debt is your 'focus' (its card starts expanded), shapes the debt-free timeline projections, and is what the Charts tab's What-If tool uses when it shows how redirecting spending would speed up your payoff. Mortgages are handled separately so a house doesn't bury the plan.",
+        detail: "Avalanche pays the mathematically least interest by attacking the highest APR first; Snowball buys motivation by clearing the smallest balances first; Custom keeps whatever order you arrange. The chosen strategy decides which debt is your 'focus' (its card starts expanded), shapes the debt-free timeline projections, and is what the Charts tab's What-If tool uses when it shows how redirecting spending would speed up your payoff. Avalanche ranks debts by APR, whatever their type, with the home loan last; with Snowball and Custom, car loans and mortgages normally come after cards and personal loans.",
         location: "Debts tab (strategy row below the summary)",
         keywords: "avalanche, snowball, strategy, order, interest, focus, projection",
       },

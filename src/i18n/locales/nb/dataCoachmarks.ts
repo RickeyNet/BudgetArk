@@ -47,7 +47,7 @@ export const dataCoachmarks: Localized<typeof en> = {
       "debts-strategy": {
         title: "Velg en nedbetalingsstrategi",
         body: "Velg Snøskred (høyest rente først), Snøball (lavest saldo først), eller behold din egen rekkefølge. Strategien styrer nedbetalingsprognosene her og i verktøyene på Sjøkart-fanen.",
-        detail: "Snøskred betaler matematisk minst rente ved å angripe den høyeste renten først; Snøball kjøper motivasjon ved å kvitte seg med de minste saldoene først; Egen beholder den rekkefølgen du selv setter opp. Den valgte strategien avgjør hvilken gjeldspost som er «fokuset» ditt (kortet starter utvidet), former gjeldfri-prognosene og er det verktøyet Hva om på Sjøkart-fanen bruker når det viser hvordan omdirigert forbruk ville fått fart på nedbetalingen. Boliglån håndteres separat, så et hus ikke begraver planen.",
+        detail: "Snøskred betaler matematisk minst rente ved å angripe den høyeste renten først; Snøball kjøper motivasjon ved å kvitte seg med de minste saldoene først; Egen beholder den rekkefølgen du selv setter opp. Den valgte strategien avgjør hvilken gjeldspost som er «fokuset» ditt (kortet starter utvidet), former gjeldfri-prognosene og er det verktøyet Hva om på Sjøkart-fanen bruker når det viser hvordan omdirigert forbruk ville fått fart på nedbetalingen. Snøskred rangerer gjeld etter rente, uansett type, med boliglånet til slutt; med Snøball og Egen kommer billån og boliglån vanligvis etter kredittkort og forbrukslån.",
         location: "Gjeld-fanen (strategiraden under oppsummeringen)",
         keywords: "snøskred, snøball, strategi, rekkefølge, rente, fokus, prognose",
       },
